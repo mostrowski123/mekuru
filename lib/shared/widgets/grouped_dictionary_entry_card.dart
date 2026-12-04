@@ -394,28 +394,19 @@ class _GroupedDictionaryEntryHeaderState
   }
 
   Future<void> _checkIfInAnki({bool force = false}) async {
+    // A card screen can return after its lookup sheet has closed.
+    if (!mounted) return;
     final lookup = _buildAnkiDuplicateLookup();
     final cacheKey = lookup?.cacheKey;
     if (!force && cacheKey == _lastAnkiLookupCacheKey) return;
     _lastAnkiLookupCacheKey = cacheKey;
 
     final requestId = ++_ankiLookupRequestId;
-    if (lookup == null) {
-      if (mounted) {
-        setState(() {
-          _isInAnki = false;
-          _isCheckingAnki = false;
-        });
-      }
-      return;
-    }
-
-    if (mounted) {
-      setState(() {
-        _isInAnki = false;
-        _isCheckingAnki = true;
-      });
-    }
+    setState(() {
+      _isInAnki = false;
+      _isCheckingAnki = lookup != null;
+    });
+    if (lookup == null) return;
 
     final exists = await ref
         .read(ankidroidServiceProvider)
@@ -439,6 +430,9 @@ class _GroupedDictionaryEntryHeaderState
     final target = translationTargetFor(Localizations.localeOf(context));
     // Taken now: this header's messenger is the lookup sheet's when it has one.
     final messenger = ScaffoldMessenger.of(context);
+    // The sheet, and this header with it, can close while the card screen is
+    // open, so the result is read through the container, not [ref].
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _preparingAnkiNote = true);
     final (glossaries, sentenceTranslation, wordAudioClipId) =
         await (
@@ -486,7 +480,8 @@ class _GroupedDictionaryEntryHeaderState
                 content: Text(
                   result == AnkiCardResult.sentWithoutAudio
                       ? l10n.wordAudioAnkiFailed
-                      : ref.read(ankidroidServiceProvider) is AnkiMobileService
+                      : container.read(ankidroidServiceProvider)
+                            is AnkiMobileService
                       ? l10n.dictionarySentToAnkiMobile(expression: expression)
                       : l10n.dictionaryAddedToAnki(expression: expression),
                 ),

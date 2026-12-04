@@ -822,13 +822,17 @@ void main() {
   );
 
   /// Sends 猫 through the card screen with [service] and returns once the
-  /// card has popped.
+  /// card has popped. With [closeLookupFirst] the lookup is gone before the
+  /// card is sent.
   Future<void> sendToAnki(
     WidgetTester tester,
     AnkidroidService service, {
     required int modelId,
     required int deckId,
+    bool closeLookupFirst = false,
   }) async {
+    final lookupOpen = ValueNotifier(true);
+    addTearDown(lookupOpen.dispose);
     await tester.pumpWidget(
       _buildTestApp(
         db: db,
@@ -848,20 +852,32 @@ void main() {
             ),
           ),
         ],
-        child: GroupedDictionaryEntryCard(
-          entries: [
-            DictionaryEntryWithSource(
-              entry: _buildEntry(id: 1, expression: '猫', reading: 'ねこ'),
-              dictionaryName: 'JMdict',
-            ),
-          ],
-          pitchAccents: const [],
+        child: ValueListenableBuilder<bool>(
+          valueListenable: lookupOpen,
+          builder: (context, open, card) => open ? card! : const SizedBox(),
+          child: GroupedDictionaryEntryCard(
+            entries: [
+              DictionaryEntryWithSource(
+                entry: _buildEntry(id: 1, expression: '猫', reading: 'ねこ'),
+                dictionaryName: 'JMdict',
+              ),
+            ],
+            pitchAccents: const [],
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.electric_bolt_outlined));
     await tester.pumpAndSettle();
+    if (closeLookupFirst) {
+      lookupOpen.value = false;
+      await tester.pump();
+      expect(
+        find.byType(GroupedDictionaryEntryCard, skipOffstage: false),
+        findsNothing,
+      );
+    }
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     expect(find.byType(AnkiCardCreationScreen), findsNothing);
@@ -869,6 +885,20 @@ void main() {
 
   testWidgets('a card AnkiDroid took says it was added', (tester) async {
     await sendToAnki(tester, FakeAnkidroidService(), modelId: 5, deckId: 1);
+
+    expect(find.text('Added "猫" to Anki'), findsOneWidget);
+  });
+
+  testWidgets('a card sent after its lookup closed still says it was added', (
+    tester,
+  ) async {
+    await sendToAnki(
+      tester,
+      FakeAnkidroidService(),
+      modelId: 5,
+      deckId: 1,
+      closeLookupFirst: true,
+    );
 
     expect(find.text('Added "猫" to Anki'), findsOneWidget);
   });
