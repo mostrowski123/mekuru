@@ -90,11 +90,14 @@ jobs:
           --sentryDsn=
           --sentryEnvironment=ci
 
+      # The iPhone is named, not "the first one listed": the runner image's
+      # order changed on 2026-11-23 and put an iPhone 18 Pro Max first, where
+      # two vertical-text reader tests fail. No match stops the job here.
       - name: Boot a simulator
         id: simulator
         run: |
           udid=$(xcrun simctl list devices available --json |
-            python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Duo' not in x['name']))")
+            python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'] == 'iPhone 18 Pro'))")
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
