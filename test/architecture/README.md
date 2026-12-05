@@ -29,6 +29,8 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Feature-first layout | nothing |
 | `AppDatabase` built only in `lib/main.dart` | nothing |
 | Tests use `createTestDatabase()` | `test/architecture/raw_api_test.dart` |
+| Material comes from `package:material_ui`, never `package:flutter/material.dart` | `checks.yml` "Run static analysis" (its deprecated_member_use info) |
+| Packages on the old Material library get the theme through `MaterialUiCompatibilityBridge` | nothing |
 | Pure-logic files import no Flutter above `foundation.dart` | nothing |
 | No personal data in telemetry; book and manga titles and their file or folder names are allowed anywhere | partly: `test/core/usage_telemetry_test.dart` (paths in error text; a file error's path, a platform error's message and a socket error's host never sent), `test/server_settings_screen_test.dart` (a Komga or Kavita server's address) |
 | Firebase Analytics reports only from release-workflow builds on real devices | `test/architecture/analytics_gate_test.dart` |
@@ -51,6 +53,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Bridge protocol and Dart handlers change together | partly: `tool/bridge_test/run.mjs` (names, not arguments) |
 | Bridge test after changing `reader_bridge.js` or `epub.js` | `bridge-test.yml` |
 | MeCab libs and `libc++_shared.so` in every Android artifact | `scripts/verify_native_libs.py` in `build-pr.yml` and `build-release.yml` |
+| A library the app's Kotlin calls is declared in `android/app/build.gradle.kts` (AGP 9) | the Kotlin compiler, in `build-pr.yml` |
 | `ocr.play_entitlement` cleared only by a successful query without the SKU | `test/features/manga/data/services/ocr_store_service_test.dart` |
 | No `billingApiV2` bypass; no consumable acknowledged without the grant | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | AnkiDroid only on Android; iOS behind `AnkidroidService` | nothing |
@@ -75,7 +78,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | iOS ownership from `SK2Transaction.transactions()`, not `restorePurchases()` | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | iOS workflows on `xcode-27` | nothing |
 | Pushed screens through `namedRoute`; full-bleed ones in `_fullBleedRoutes` | partly: `test/shared/app_routes_test.dart` (the first half) |
-| The Flutter pin moves with its migration, in all seven workflows at once | nothing |
+| The Flutter pin moves in all seven workflows at once, after a local check on the new version | partly: `test/architecture/flutter_pin_test.dart` (the seven pins match) |
 | No ad-ID Analytics frameworks in `Runner.app` | "Verify native frameworks" in `build-ios-pr.yml` and `release-ios.yml` |
 | No `--build-name`, no Runner `MARKETING_VERSION` | nothing |
 | `version:` moves on after an App Store approval | partly: `release-ios.yml`, at the TestFlight upload |
