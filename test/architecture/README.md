@@ -54,6 +54,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Bridge test after changing `reader_bridge.js` or `epub.js` | `bridge-test.yml` |
 | MeCab libs and `libc++_shared.so` in every Android artifact | `scripts/verify_native_libs.py` in `build-pr.yml` and `build-release.yml` |
 | A library the app's Kotlin calls is declared in `android/app/build.gradle.kts` (AGP 9) | the Kotlin compiler, in `build-pr.yml` |
+| After a Flutter or AGP move, a release APK is opened on an emulator | nothing |
 | `ocr.play_entitlement` cleared only by a successful query without the SKU | `test/features/manga/data/services/ocr_store_service_test.dart` |
 | No `billingApiV2` bypass; no consumable acknowledged without the grant | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | AnkiDroid only on Android; iOS behind `AnkidroidService` | nothing |
