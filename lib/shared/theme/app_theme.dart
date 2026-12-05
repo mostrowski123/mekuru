@@ -83,6 +83,11 @@ class AppTheme {
     );
   }
 
+  /// The dimming behind dialogs, modal sheets and drawers. material_ui
+  /// defaults it to the scheme's scrim at 32%; the app keeps the black54 of
+  /// Flutter's own Material library.
+  static const _barrierColor = Colors.black54;
+
   /// [pureBlack]: black backgrounds for AMOLED screens. Raised surfaces stay
   /// near-black so cards, menus and dialogs keep an edge.
   static ThemeData darkTheme(Color seedColor, {bool pureBlack = false}) {
@@ -128,7 +133,10 @@ class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
+        modalBarrierColor: _barrierColor,
       ),
+      dialogTheme: const DialogThemeData(barrierColor: _barrierColor),
+      drawerTheme: const DrawerThemeData(scrimColor: _barrierColor),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
@@ -165,7 +173,10 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
+        modalBarrierColor: _barrierColor,
       ),
+      dialogTheme: const DialogThemeData(barrierColor: _barrierColor),
+      drawerTheme: const DrawerThemeData(scrimColor: _barrierColor),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
