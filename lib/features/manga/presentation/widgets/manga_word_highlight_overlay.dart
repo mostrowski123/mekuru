@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/manga/presentation/utils/crop_display_geometry.dart';
 
 /// Draws the word-lookup highlight over a manga page.

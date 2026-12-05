@@ -1,7 +1,7 @@
 // ignore_for_file: discarded_futures
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mekuru/features/settings/data/services/kanjivg_download_service.dart';
 import 'package:mekuru/l10n/l10n.dart';

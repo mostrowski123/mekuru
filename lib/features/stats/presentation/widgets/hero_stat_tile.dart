@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Large headline stat with a one-shot count-up entrance.
 class HeroStatTile extends StatelessWidget {

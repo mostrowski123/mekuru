@@ -2,7 +2,7 @@
 // in 1.74.5; with it off the next page is shown in the next frame, so
 // e-reader displays never draw a page half way across.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';

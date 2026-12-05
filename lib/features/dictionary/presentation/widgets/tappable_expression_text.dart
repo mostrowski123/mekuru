@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/hit_testable_rich_text.dart';
 import 'package:mekuru/shared/widgets/furigana_text.dart';

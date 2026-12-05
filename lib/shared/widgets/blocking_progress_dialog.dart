@@ -1,5 +1,5 @@
 // ignore_for_file: discarded_futures
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a non-dismissible spinner dialog with [message] next to it, and
 /// returns the function that closes it.

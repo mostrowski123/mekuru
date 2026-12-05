@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens a reader quick-settings bottom sheet with the sizing and scroll
 /// behavior shared by the EPUB and manga readers. Always scroll-controlled so

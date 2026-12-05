@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 
 /// Asks whether to delete the dictionary called [name] and all its entries,

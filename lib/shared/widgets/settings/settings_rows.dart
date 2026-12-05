@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 
 /// Section header shared by the settings screens and reader settings sheets.

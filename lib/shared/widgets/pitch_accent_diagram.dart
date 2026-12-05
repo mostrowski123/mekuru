@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/shared/theme/app_theme.dart';
 
 /// Splits a Japanese reading into morae (rhythmic units).

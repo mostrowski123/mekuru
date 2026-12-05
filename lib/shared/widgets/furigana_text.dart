@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/utils/japanese_text.dart';
 
 /// A segment of text that may have furigana (reading) displayed above it.

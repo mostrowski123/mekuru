@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable loading indicator with optional message.
 class LoadingIndicator extends StatelessWidget {

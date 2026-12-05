@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 
 /// A Free books tab's search box. [onChanged] runs once typing pauses for

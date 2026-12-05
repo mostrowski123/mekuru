@@ -1,7 +1,7 @@
 // ignore_for_file: discarded_futures
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:package_info_plus/package_info_plus.dart';

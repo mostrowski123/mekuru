@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/reader/presentation/reader_interaction_logic.dart';
 
 /// Horizontal movement past a zoomed page's edge, in logical pixels, before

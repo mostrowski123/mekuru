@@ -1,6 +1,6 @@
 import 'dart:io' show FileSystemException;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/platform/file_pick.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';

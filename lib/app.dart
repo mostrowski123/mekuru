@@ -1,8 +1,7 @@
 // ignore_for_file: discarded_futures
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -272,12 +271,7 @@ class _MekuruAppState extends ConsumerState<MekuruApp>
       themeMode: themeMode,
       locale: appLanguageLocaleOverride(appLanguage),
       localeResolutionCallback: resolveSupportedAppLocale,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       scaffoldMessengerKey: scaffoldMessengerKey,
       navigatorKey: navigatorKey,
@@ -294,17 +288,22 @@ class _MekuruAppState extends ConsumerState<MekuruApp>
         // Low RAM mode stills what follows the system's reduce motion
         // setting: the cover tilt, manga page turns, the stats charts.
         // Always wrapped, so turning it on keeps the navigator's state.
-        return MediaQuery(
-          data: mediaQuery.copyWith(
-            disableAnimations: mediaQuery.disableAnimations || lowRamMode,
-          ),
-          // Covers every route and dialog while a full backup or restore
-          // runs.
-          child: FullBackupJobGate(
-            child: usesGlassTabBar
-                // Moves the glass tab bar into iPhone Duo's strip.
-                ? GlassNavigationShell(child: child ?? const SizedBox.shrink())
-                : child ?? const SizedBox.shrink(),
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(
+          child: MediaQuery(
+            data: mediaQuery.copyWith(
+              disableAnimations: mediaQuery.disableAnimations || lowRamMode,
+            ),
+            // Covers every route and dialog while a full backup or restore
+            // runs.
+            child: FullBackupJobGate(
+              child: usesGlassTabBar
+                  // Moves the glass tab bar into iPhone Duo's strip.
+                  ? GlassNavigationShell(
+                      child: child ?? const SizedBox.shrink(),
+                    )
+                  : child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
