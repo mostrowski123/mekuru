@@ -355,7 +355,7 @@ android {
             // its NDK resolver silently returns no tools and the workaround
             // ships nothing, so we bundle it ourselves through a regular AGP
             // jniLibs source set.
-            jniLibs.srcDir(bundledLibCppSharedJniLibsDir)
+            jniLibs.srcDir(bundledLibCppSharedJniLibsDir.get().asFile)
         }
     }
 
@@ -392,6 +392,9 @@ android {
         // metadata to the bundle, not to what users download.
         ndk { debugSymbolLevel = "SYMBOL_TABLE" }
     }
+
+    // AGP 9 turns resValue() off by default; the flavors set app_name with it.
+    buildFeatures { resValues = true }
 
     flavorDimensions += "variant"
 
@@ -432,6 +435,8 @@ android {
 }
 
 dependencies {
+    // AGP 9 no longer lifts the compile classpath to the runtime versions.
+    implementation("androidx.core:core-ktx:1.18.0")
     implementation("com.github.ankidroid:Anki-Android:v2.17.4")
     // High-quality sentence translation: Gemma 4 in Google's LiteRT-LM (GemmaBridge).
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.17.1")
