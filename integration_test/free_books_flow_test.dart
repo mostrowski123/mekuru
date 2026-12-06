@@ -166,6 +166,7 @@ void main() {
     await pumpUntilGone(
       tester,
       find.byKey(const Key('reader-loading-overlay')),
+      timeout: readerOpenWait,
     );
   });
 

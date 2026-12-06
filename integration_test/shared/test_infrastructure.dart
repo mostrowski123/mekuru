@@ -17,6 +17,7 @@ import 'package:mekuru/features/manga/presentation/providers/pro_access_provider
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/reader_settings_storage.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/reader/presentation/screens/reader_screen.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
@@ -337,6 +338,16 @@ void _unmountAtTearDown() {
   });
 }
 
+/// How long the reader gives a book to show in these tests, where the app
+/// itself gives 15 seconds. A CI simulator's WebView took 4 to 10 seconds
+/// just to start, and once more than 15 (reader_bad_href_test, 2026-12-05):
+/// the reader said the book took too long before its page had run a line.
+const readerLoadTimeoutInTests = Duration(seconds: 60);
+
+/// How long a test waits for the reader's loading overlay to go when it
+/// opens a book: [readerLoadTimeoutInTests], and time to notice.
+const readerOpenWait = Duration(seconds: 70);
+
 /// Builds a test app with standard provider overrides for integration tests.
 ///
 /// The [home] widget is wrapped in a localized MaterialApp with ProviderScope.
@@ -353,6 +364,7 @@ Widget buildIntegrationTestApp({
   GlobalKey<NavigatorState>? navigatorKey,
 }) {
   _unmountAtTearDown();
+  ReaderScreen.debugLoadTimeout = readerLoadTimeoutInTests;
   return ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
@@ -379,6 +391,7 @@ Widget buildIntegrationTestRealApp({
   List<Override> extraOverrides = const [],
 }) {
   _unmountAtTearDown();
+  ReaderScreen.debugLoadTimeout = readerLoadTimeoutInTests;
   return ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),

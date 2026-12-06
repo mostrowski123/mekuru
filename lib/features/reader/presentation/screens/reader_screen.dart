@@ -66,6 +66,12 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
   const ReaderScreen({super.key, required this.book, this.initialCfi});
 
+  /// Test-only: how long a viewer has to show the book, in place of the
+  /// reader's own limit. A CI simulator can take longer than that just to
+  /// start its WebView.
+  @visibleForTesting
+  static Duration? debugLoadTimeout;
+
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
@@ -1027,7 +1033,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         timedOut: _onViewerTimedOut,
         rendererGone: _onRendererGone,
       ),
-      loadTimeout: _kReaderLoadTimeout,
+      loadTimeout: ReaderScreen.debugLoadTimeout ?? _kReaderLoadTimeout,
       framesDrawn: WidgetsBinding.instance.framesEnabled,
     );
   }

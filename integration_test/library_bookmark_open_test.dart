@@ -80,7 +80,7 @@ void main() {
     await pumpUntilGone(
       tester,
       find.byKey(const Key('reader-loading-overlay')),
-      timeout: const Duration(seconds: 20),
+      timeout: readerOpenWait,
     );
     final controller = tester
         .widget<CustomEpubViewer>(find.byType(CustomEpubViewer))

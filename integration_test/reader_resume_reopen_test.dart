@@ -112,7 +112,7 @@ void main() {
       await pumpUntilGone(
         tester,
         find.byKey(const Key('reader-loading-overlay')),
-        timeout: const Duration(seconds: 20),
+        timeout: readerOpenWait,
       );
 
       // Back to library. The reader opens with its controls (and so its back

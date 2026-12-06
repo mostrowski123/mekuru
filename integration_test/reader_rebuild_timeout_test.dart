@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/reader/presentation/screens/reader_screen.dart';
 import 'package:mekuru/features/reader/presentation/widgets/custom_epub_viewer.dart';
 
 import 'shared/scroll_view_fixture.dart' show openReader, writeScrollViewEpub;
@@ -46,7 +47,9 @@ void main() {
       tester.element(find.byType(CustomEpubViewer)),
     );
 
-    // Past the reader's 15 s load timeout: the call is as good as lost.
+    // Past the reader's 15 s load timeout: the call is as good as lost. The
+    // rebuilt viewer gets that timeout, not the longer one tests open with.
+    ReaderScreen.debugLoadTimeout = null;
     CustomEpubViewer.debugLoadedDelay = const Duration(minutes: 2);
     container.read(readerSettingsProvider.notifier).setScrollView(true);
 

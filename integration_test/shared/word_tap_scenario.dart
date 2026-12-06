@@ -255,6 +255,7 @@ void registerWordTapScenario(
     await pumpUntilGone(
       tester,
       find.byKey(const Key('reader-loading-overlay')),
+      timeout: readerOpenWait,
     );
 
     // Give the section content hook time to attach listeners and render.
