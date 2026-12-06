@@ -4065,7 +4065,7 @@ class default_DefaultViewManager {
   }
   addEventListeners() {
     var scroller;
-    window.addEventListener("unload", function (e) {
+    window.addEventListener("pagehide", function (e) {
       this.destroy();
     }.bind(this));
     if (!this.settings.fullsize) {
@@ -10866,7 +10866,7 @@ class continuous_ContinuousViewManager extends managers_default["a" /* default *
     }
   }
   addEventListeners(stage) {
-    window.addEventListener("unload", function (e) {
+    window.addEventListener("pagehide", function (e) {
       this.ignore = true;
       // this.scrollTo(0,0);
       this.destroy();
