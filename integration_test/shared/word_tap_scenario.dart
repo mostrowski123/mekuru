@@ -261,17 +261,47 @@ void registerWordTapScenario(
     // Give the section content hook time to attach listeners and render.
     await tester.pump(const Duration(seconds: 2));
 
-    // Tap the center of the viewer where the repeated paragraph text is.
-    await tester.tap(find.byType(CustomEpubViewer), warnIfMissed: false);
-
-    // Wait for bridge → Dart → MeCab → sheet.
-    var sheetShown = false;
-    for (var tick = 0; tick < 40; tick++) {
-      await tester.pump(const Duration(milliseconds: 250));
-      if (find.byType(LookupSheet).evaluate().isNotEmpty) {
-        sheetShown = true;
-        break;
+    // Tap the center of the viewer where the repeated paragraph text is,
+    // then wait for bridge → Dart → MeCab → sheet.
+    final viewer = find.byType(CustomEpubViewer);
+    Future<bool> tapAndWaitForSheet() async {
+      await tester.tap(viewer, warnIfMissed: false);
+      for (var tick = 0; tick < 40; tick++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        if (find.byType(LookupSheet).evaluate().isNotEmpty) return true;
       }
+      return false;
+    }
+
+    // Clears a selection in the page through the bridge; true if there was
+    // one.
+    Future<bool> clearStraySelection() async =>
+        await tester
+            .widget<CustomEpubViewer>(viewer)
+            .controller
+            .debugEvaluateJavascript(
+              '(function () {'
+              '  var had = rendition.getContents().some(function (c) {'
+              '    return c.window.getSelection().toString().length > 0;'
+              '  });'
+              '  clearSelection();'
+              '  return had;'
+              '})()',
+            ) ==
+        true;
+
+    var sheetShown = await tapAndWaitForSheet();
+    // On CI (2026-12-06) the tap's touch ended on a selection, which the
+    // bridge ignores by design ("touchUp(touch) skipped — selection
+    // active"). Likely cause: a slow emulator delivered the tap's up after
+    // Chromium's long-press timeout, and the long press selected a word.
+    // Locally, a press held that long leaves a selection too, though its
+    // touch is cancelled instead. Either way, clear it and tap once more.
+    if (!sheetShown && await clearStraySelection()) {
+      // ignore: avoid_print
+      print('The tap became a long press that selected text; tapping again');
+      await tester.pump(const Duration(milliseconds: 500));
+      sheetShown = await tapAndWaitForSheet();
     }
 
     // Diagnostics: surface the relevant log lines regardless of outcome.
