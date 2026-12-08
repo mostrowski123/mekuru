@@ -190,20 +190,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// In an open draw pad, draws one stroke down its middle in small steps,
-  /// as a finger does, then taps what it was read as, then Done. On the
-  /// sheet around the pad that drag would pull the sheet down, so the pad
-  /// must not have moved.
+  /// In an open draw pad, draws one stroke down its upper half (the lower
+  /// half can be below the screen) in small steps, as a finger does, then
+  /// taps what it was read as, then Done. On the sheet around the pad that
+  /// drag would pull the sheet down, so the pad must not have moved.
   Future<void> drawAndPick(WidgetTester tester, String kanji) async {
     final pad = find.byKey(HandwritingPad.drawingAreaKey);
     await pumpUntilVisible(tester, pad);
-    final before = tester.getRect(pad);
+    // On iOS the keyboard may still be going away, moving the sheet with it:
+    // wait until the pad stays put.
+    var before = tester.getRect(pad);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final now = tester.getRect(pad);
+      if (now == before) break;
+      before = now;
+    }
     final gesture = await tester.startGesture(
       before.topCenter + Offset(0, before.height * 0.1),
     );
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(
-        before.topCenter + Offset(0, before.height * (0.1 + 0.08 * i)),
+        before.topCenter + Offset(0, before.height * (0.1 + 0.04 * i)),
       );
       await tester.pump(const Duration(milliseconds: 16));
     }
