@@ -7,11 +7,26 @@ kanji Shift_JIS (cp932) can encode; drops Latin so the system font still
 draws it. Needs fontTools (pip install fonttools).
 """
 
+import json
+from pathlib import Path
+
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
+# The radical picker's components. Some have no Shift_JIS code (亻, 辶, ⺌),
+# and the phones this font is for would draw them in Chinese forms.
+RADICALS = {
+    ord(r['display'])
+    for r in json.loads(
+        (Path(__file__).resolve().parents[1] / 'assets/radicals/radicals.json')
+        .read_text(encoding='utf-8')
+    )['radicals']
+}
+
 
 def wanted(cp):
+    if cp in RADICALS:
+        return True
     if 0x3000 <= cp <= 0x30FF or 0x31F0 <= cp <= 0x31FF or 0xFF00 <= cp <= 0xFFEF:
         return True
     if 0x3400 <= cp <= 0x9FFF or 0xF900 <= cp <= 0xFAFF:

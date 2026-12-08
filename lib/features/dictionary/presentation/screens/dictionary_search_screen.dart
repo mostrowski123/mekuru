@@ -9,7 +9,10 @@ import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/kanji_input.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_stroke_order.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/radical_picker.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/user_definition_dialog.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
@@ -17,6 +20,7 @@ import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/utils/text_insert.dart';
 import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 
@@ -189,6 +193,32 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
         _searchFocusNode.requestFocus();
       }
     });
+  }
+
+  /// Opens a way to enter kanji (the radical picker or the draw pad) over
+  /// the screen, leaving the search field in view. Each kanji picked goes in
+  /// at the cursor and searches.
+  Future<void> _openKanjiInput(KanjiInput input) async {
+    _searchFocusNode.unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => FractionallySizedBox(
+        heightFactor: 0.65,
+        child: input.build(
+          onPicked: (kanji) => _insertKanji(kanji, input),
+          onDone: Navigator.of(context).pop,
+        ),
+      ),
+    );
+  }
+
+  void _insertKanji(String kanji, KanjiInput input) {
+    insertAtCursor(_controller, kanji);
+    _onSearchChanged(_controller.text);
+    logKanjiPicked(input, from: 'search');
   }
 
   Future<void> _performSearch(String term) async {
@@ -382,13 +412,23 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
               decoration: InputDecoration(
                 hintText: context.l10n.dictionarySearchHint,
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _controller.text.isNotEmpty
-                    ? IconButton(
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadicalPickerButton(
+                      onPressed: () => _openKanjiInput(KanjiInput.radicals),
+                    ),
+                    HandwritingPadButton(
+                      onPressed: () => _openKanjiInput(KanjiInput.handwriting),
+                    ),
+                    if (_controller.text.isNotEmpty)
+                      IconButton(
                         icon: const Icon(Icons.clear),
                         tooltip: context.l10n.commonClearSearch,
                         onPressed: _clearSearch,
-                      )
-                    : null,
+                      ),
+                  ],
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

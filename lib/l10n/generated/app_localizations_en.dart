@@ -4755,4 +4755,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundWorkWordAudio => 'Downloading word audio';
+
+  @override
+  String get dictionarySearchByRadical => 'Search by radical';
+
+  @override
+  String get radicalPickerHint => 'Tap the parts you can see in the kanji';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString matching kanji',
+      one: '$countString matching kanji',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => 'Search by radical (RADKFILE/KRADFILE): ';
+
+  @override
+  String get dictionarySearchByHandwriting => 'Draw a kanji';
+
+  @override
+  String get handwritingHint => 'Write one kanji, in stroke order if you can';
+
+  @override
+  String get handwritingUndoStroke => 'Undo stroke';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return 'Reading handwriting needs a one-time download of about $size from Google.';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return 'The handwriting model is about $size. You\'re on mobile data or a hotspot, so downloading it may use your data plan.';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => 'Handwriting Recognition';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return 'Draw kanji to look them up. Google\'s ML Kit model, about $size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded =>
+      'Draw kanji in dictionary search and lookups';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip => 'Delete handwriting model';
+
+  @override
+  String get downloadsDeleteHandwritingTitle => 'Delete Handwriting Model';
+
+  @override
+  String get downloadsDeleteHandwritingBody =>
+      'Delete the handwriting recognition model? You can download it again later.';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix =>
+      'Handwriting recognition by ';
 }

@@ -3091,5 +3091,21 @@
   "mangaBackgroundGray": "Gris",
   "mangaBackgroundWhite": "Blanco",
   "mangaBackgroundAuto": "Automático",
-  "mangaBackgroundBlur": "Desenfoque"
+  "mangaBackgroundBlur": "Desenfoque",
+  "dictionarySearchByRadical": "Buscar por radical",
+  "radicalPickerHint": "Toca las partes que ves en el kanji",
+  "radicalPickerMatches": "{count, plural, one {{count} kanji coincide} other {{count} kanji coinciden}}",
+  "aboutRadkfileLabel": "Búsqueda por radical (RADKFILE/KRADFILE): ",
+  "dictionarySearchByHandwriting": "Dibujar un kanji",
+  "handwritingHint": "Escribe un kanji, en el orden de trazos si puedes",
+  "handwritingUndoStroke": "Deshacer trazo",
+  "handwritingNeedsDownload": "Para leer la escritura a mano hay que descargar una sola vez unos {size} de Google.",
+  "handwritingMobileDataBody": "El modelo de escritura a mano ocupa unos {size}. Estás con datos móviles o un punto de acceso, así que descargarlo puede consumir tu plan de datos.",
+  "downloadsHandwritingTitle": "Reconocimiento de escritura a mano",
+  "downloadsHandwritingDescription": "Dibuja kanji para buscarlos. Modelo ML Kit de Google, unos {size}",
+  "downloadsHandwritingDownloaded": "Dibuja kanji en la búsqueda del diccionario y en las consultas",
+  "downloadsDeleteHandwritingTooltip": "Eliminar el modelo de escritura a mano",
+  "downloadsDeleteHandwritingTitle": "Eliminar modelo de escritura a mano",
+  "downloadsDeleteHandwritingBody": "¿Eliminar el modelo de reconocimiento de escritura a mano? Puedes volver a descargarlo más tarde.",
+  "downloadsHandwritingAttributionPrefix": "Reconocimiento de escritura a mano: "
 }

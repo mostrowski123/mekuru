@@ -4821,4 +4821,76 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backgroundWorkWordAudio => 'Descargando audio de palabras';
+
+  @override
+  String get dictionarySearchByRadical => 'Buscar por radical';
+
+  @override
+  String get radicalPickerHint => 'Toca las partes que ves en el kanji';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString kanji coinciden',
+      one: '$countString kanji coincide',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => 'Búsqueda por radical (RADKFILE/KRADFILE): ';
+
+  @override
+  String get dictionarySearchByHandwriting => 'Dibujar un kanji';
+
+  @override
+  String get handwritingHint =>
+      'Escribe un kanji, en el orden de trazos si puedes';
+
+  @override
+  String get handwritingUndoStroke => 'Deshacer trazo';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return 'Para leer la escritura a mano hay que descargar una sola vez unos $size de Google.';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return 'El modelo de escritura a mano ocupa unos $size. Estás con datos móviles o un punto de acceso, así que descargarlo puede consumir tu plan de datos.';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => 'Reconocimiento de escritura a mano';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return 'Dibuja kanji para buscarlos. Modelo ML Kit de Google, unos $size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded =>
+      'Dibuja kanji en la búsqueda del diccionario y en las consultas';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip =>
+      'Eliminar el modelo de escritura a mano';
+
+  @override
+  String get downloadsDeleteHandwritingTitle =>
+      'Eliminar modelo de escritura a mano';
+
+  @override
+  String get downloadsDeleteHandwritingBody =>
+      '¿Eliminar el modelo de reconocimiento de escritura a mano? Puedes volver a descargarlo más tarde.';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix =>
+      'Reconocimiento de escritura a mano: ';
 }

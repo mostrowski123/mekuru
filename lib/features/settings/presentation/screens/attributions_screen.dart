@@ -319,6 +319,11 @@ class AttributionsScreen extends StatelessWidget {
                     linkText: 'edrdg.org - JMnedict',
                     url: 'https://www.edrdg.org/enamdict/enamdict_doc.html',
                   ),
+                  DownloadAttributionText(
+                    prefix: l10n.aboutRadkfileLabel,
+                    linkText: 'edrdg.org - RADKFILE/KRADFILE',
+                    url: 'https://www.edrdg.org/krad/kradinf.html',
+                  ),
                 ],
               ),
             ),

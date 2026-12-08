@@ -4782,4 +4782,74 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backgroundWorkWordAudio => 'Mengunduh audio kata';
+
+  @override
+  String get dictionarySearchByRadical => 'Cari berdasarkan radikal';
+
+  @override
+  String get radicalPickerHint => 'Ketuk bagian yang terlihat pada kanji';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString kanji cocok',
+      one: '$countString kanji cocok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => 'Pencarian radikal (RADKFILE/KRADFILE): ';
+
+  @override
+  String get dictionarySearchByHandwriting => 'Gambar kanji';
+
+  @override
+  String get handwritingHint =>
+      'Tulis satu kanji, sebisa mungkin sesuai urutan goresan';
+
+  @override
+  String get handwritingUndoStroke => 'Urungkan goresan';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return 'Membaca tulisan tangan memerlukan unduhan sekali sekitar $size dari Google.';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return 'Model tulisan tangan sekitar $size. Anda menggunakan data seluler atau hotspot, jadi mengunduhnya mungkin memakai kuota data Anda.';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => 'Pengenalan Tulisan Tangan';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return 'Gambar kanji untuk mencarinya. Model ML Kit dari Google, sekitar $size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded =>
+      'Gambar kanji di pencarian kamus dan penelusuran';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip => 'Hapus model tulisan tangan';
+
+  @override
+  String get downloadsDeleteHandwritingTitle => 'Hapus Model Tulisan Tangan';
+
+  @override
+  String get downloadsDeleteHandwritingBody =>
+      'Hapus model pengenalan tulisan tangan? Anda dapat mengunduhnya lagi nanti.';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix =>
+      'Pengenalan tulisan tangan oleh ';
 }

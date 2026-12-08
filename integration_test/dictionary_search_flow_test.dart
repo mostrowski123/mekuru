@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/radical_picker.dart';
+import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 
 import 'shared/test_infrastructure.dart';
@@ -161,5 +164,87 @@ void main() {
 
     // Results should be visible again.
     expect(find.text('JMdict'), findsWidgets);
+  });
+
+  Finder inStrip(String kanji) =>
+      find.descendant(of: find.byType(KanjiStrip), matching: find.text(kanji));
+
+  /// Taps [radical] in the radical chart, dragging the chart up to it.
+  Future<void> pickRadical(WidgetTester tester, String radical) async {
+    final target = find.descendant(
+      of: find.byType(RadicalPicker),
+      matching: find.text(radical),
+    );
+    await tester.dragUntilVisible(
+      target,
+      find.byType(RadicalPicker),
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pump();
+  }
+
+  String searchText(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text;
+
+  testWidgets('a kanji found by its radicals goes into the search', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    await seedDictionaries(db);
+    await tester.pumpWidget(
+      buildIntegrationTestApp(db: db, home: const DictionarySearchScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip(l10n.dictionarySearchByRadical));
+    await pumpUntilVisible(tester, find.text(l10n.radicalPickerHint));
+
+    // 食 is a component of its own in RADKFILE.
+    await pickRadical(tester, '食');
+    await pumpUntilVisible(tester, inStrip('食'));
+    await tester.tap(inStrip('食'));
+    await tester.tap(find.text(l10n.commonDone));
+    await tester.pumpAndSettle();
+
+    expect(searchText(tester), '食');
+  });
+
+  testWidgets('in the lookup sheet a picked kanji is looked up on Done', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    await seedDictionaries(db);
+    final submitted = <String>[];
+    await tester.pumpWidget(
+      buildIntegrationTestApp(
+        db: db,
+        home: Scaffold(
+          body: SizedBox.expand(
+            child: LookupSheet(
+              selectedText: '食べる',
+              editable: true,
+              onTermSubmitted: submitted.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('食べる').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l10n.dictionarySearchByRadical));
+    await pumpUntilVisible(tester, find.text(l10n.radicalPickerHint));
+    await pickRadical(tester, '食');
+    await pumpUntilVisible(tester, inStrip('食'));
+    await tester.tap(inStrip('食'));
+    await tester.tap(find.text(l10n.commonDone));
+    await tester.pumpAndSettle();
+
+    expect(submitted, ['食']);
   });
 }

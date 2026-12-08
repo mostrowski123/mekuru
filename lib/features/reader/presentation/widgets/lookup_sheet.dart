@@ -7,6 +7,9 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/kanji_input.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/radical_picker.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/user_definition_dialog.dart';
 import 'package:mekuru/features/reader/data/services/deinflection.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
@@ -16,6 +19,7 @@ import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/utils/text_insert.dart';
 
 class LookupSheet extends ConsumerStatefulWidget {
   const LookupSheet({
@@ -108,6 +112,12 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
   bool _isEditing = false;
   late TextEditingController _editController;
   String? _editedText;
+
+  /// While the word is edited, the radical picker or the draw pad can take
+  /// the place of the results; null is the keyboard.
+  KanjiInput? _kanjiInput;
+
+  KanjiInput? get _shownInput => _isEditing ? _kanjiInput : null;
 
   /// Whether the last empty lookup found no dictionary that can answer one,
   /// which offers the starter pack instead of "no results".
@@ -267,6 +277,16 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
     widget.onEditingEnded?.call();
   }
 
+  void _openKanjiInput(KanjiInput input) {
+    FocusScope.of(context).unfocus();
+    setState(() => _kanjiInput = input);
+  }
+
+  void _insertKanji(String kanji, KanjiInput input) {
+    insertAtCursor(_editController, kanji);
+    logKanjiPicked(input, from: 'lookup');
+  }
+
   @override
   Widget build(BuildContext context) {
     // Look the word up again when a dictionary lands while the starter pack
@@ -329,8 +349,8 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
   }
 
   Widget _buildTopSheet(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final maxHeight = mediaQuery.size.height * 0.5;
+    // Size alone: the whole sheet would rebuild on every keyboard frame.
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.5;
 
     final theme = Theme.of(context);
     final bgColor = widget.transparent
@@ -401,10 +421,21 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
           autofocus: true,
           style: Theme.of(context).textTheme.headlineSmall,
           textAlign: TextAlign.center,
-          decoration: const InputDecoration(
-            border: UnderlineInputBorder(),
+          decoration: InputDecoration(
+            border: const UnderlineInputBorder(),
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(vertical: 4),
+            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RadicalPickerButton(
+                  onPressed: () => _openKanjiInput(KanjiInput.radicals),
+                ),
+                HandwritingPadButton(
+                  onPressed: () => _openKanjiInput(KanjiInput.handwriting),
+                ),
+              ],
+            ),
           ),
           onSubmitted: _onEditSubmitted,
         ),
@@ -419,6 +450,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
             ? () {
                 setState(() {
                   _isEditing = true;
+                  _kanjiInput = null;
                   _editController.text = displayText;
                   _editController.selection = TextSelection(
                     baseOffset: 0,
@@ -460,7 +492,9 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
       !ref.watch(lowRamModeProvider);
 
   Widget _buildTabsOrDivider(BuildContext context) {
-    if (!_showSentenceTab) return const Divider(height: 1);
+    if (!_showSentenceTab || _shownInput != null) {
+      return const Divider(height: 1);
+    }
     final l10n = context.l10n;
     return TabBar.secondary(
       controller: _tabController,
@@ -476,6 +510,13 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
   /// translation and an edit in progress. The bottom sheet's controller can
   /// drive only one scrollable: the tab on screen gets it.
   Widget _buildBody(BuildContext context, ScrollController? scrollController) {
+    if (_shownInput case final input?) {
+      return input.build(
+        onPicked: (kanji) => _insertKanji(kanji, input),
+        onDone: () => _onEditSubmitted(_editController.text),
+        scrollController: scrollController,
+      );
+    }
     final sentence = _sentence;
     final onSentence = _showSentenceTab && _tabController.index == 1;
     return Stack(

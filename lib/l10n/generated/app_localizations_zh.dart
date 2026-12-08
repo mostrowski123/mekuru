@@ -4507,6 +4507,72 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backgroundWorkWordAudio => '正在下载单词音频';
+
+  @override
+  String get dictionarySearchByRadical => '按部首搜索';
+
+  @override
+  String get radicalPickerHint => '点按汉字中能看到的部件';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个汉字符合',
+      one: '$countString 个汉字符合',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => '部首搜索（RADKFILE/KRADFILE）：';
+
+  @override
+  String get dictionarySearchByHandwriting => '手写汉字';
+
+  @override
+  String get handwritingHint => '写一个汉字，尽量按笔顺书写';
+
+  @override
+  String get handwritingUndoStroke => '撤销一笔';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return '识别手写需要从 Google 下载一次约 $size 的数据。';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return '手写模型约 $size。你正在使用移动数据或热点，下载可能会消耗你的流量。';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => '手写识别';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return '手写汉字来查词。Google 的 ML Kit 模型，约 $size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded => '可在词典搜索和查词中手写汉字';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip => '删除手写模型';
+
+  @override
+  String get downloadsDeleteHandwritingTitle => '删除手写模型';
+
+  @override
+  String get downloadsDeleteHandwritingBody => '删除手写识别模型？你之后可以重新下载。';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix => '手写识别：';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9012,4 +9078,70 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backgroundWorkWordAudio => '正在下载单词音频';
+
+  @override
+  String get dictionarySearchByRadical => '按部首搜索';
+
+  @override
+  String get radicalPickerHint => '点按汉字中能看到的部件';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个汉字符合',
+      one: '$countString 个汉字符合',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => '部首搜索（RADKFILE/KRADFILE）：';
+
+  @override
+  String get dictionarySearchByHandwriting => '手写汉字';
+
+  @override
+  String get handwritingHint => '写一个汉字，尽量按笔顺书写';
+
+  @override
+  String get handwritingUndoStroke => '撤销一笔';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return '识别手写需要从 Google 下载一次约 $size 的数据。';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return '手写模型约 $size。你正在使用移动数据或热点，下载可能会消耗你的流量。';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => '手写识别';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return '手写汉字来查词。Google 的 ML Kit 模型，约 $size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded => '可在词典搜索和查词中手写汉字';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip => '删除手写模型';
+
+  @override
+  String get downloadsDeleteHandwritingTitle => '删除手写模型';
+
+  @override
+  String get downloadsDeleteHandwritingBody => '删除手写识别模型？你之后可以重新下载。';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix => '手写识别：';
 }

@@ -4613,4 +4613,71 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backgroundWorkWordAudio => '単語の音声をダウンロード中';
+
+  @override
+  String get dictionarySearchByRadical => '部首で検索';
+
+  @override
+  String get radicalPickerHint => '漢字に見える部品をタップ';
+
+  @override
+  String radicalPickerMatches({required int count}) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '該当する漢字 $countString字',
+      one: '該当する漢字 $countString字',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutRadkfileLabel => '部首検索（RADKFILE/KRADFILE）：';
+
+  @override
+  String get dictionarySearchByHandwriting => '手書きで入力';
+
+  @override
+  String get handwritingHint => '漢字を1字、できれば書き順どおりに書いてください';
+
+  @override
+  String get handwritingUndoStroke => '1画戻す';
+
+  @override
+  String handwritingNeedsDownload({required String size}) {
+    return '手書きの認識には、Googleから約$sizeを一度だけダウンロードする必要があります。';
+  }
+
+  @override
+  String handwritingMobileDataBody({required String size}) {
+    return '手書きモデルは約$sizeです。モバイルデータまたはテザリングに接続中のため、ダウンロードでデータ通信量を消費する場合があります。';
+  }
+
+  @override
+  String get downloadsHandwritingTitle => '手書き認識';
+
+  @override
+  String downloadsHandwritingDescription({required String size}) {
+    return '漢字を手書きで調べられます。GoogleのML Kitモデル、約$size';
+  }
+
+  @override
+  String get downloadsHandwritingDownloaded => '辞書検索と単語の検索で漢字を手書きできます';
+
+  @override
+  String get downloadsDeleteHandwritingTooltip => '手書きモデルを削除';
+
+  @override
+  String get downloadsDeleteHandwritingTitle => '手書きモデルを削除';
+
+  @override
+  String get downloadsDeleteHandwritingBody =>
+      '手書き認識モデルを削除しますか？あとで再ダウンロードできます。';
+
+  @override
+  String get downloadsHandwritingAttributionPrefix => '手書き認識：';
 }

@@ -11,6 +11,9 @@ import 'package:mekuru/features/reader/presentation/widgets/translation_memory_w
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/dictionary/data/models/dictionary_catalog.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
+import 'package:mekuru/features/dictionary/presentation/providers/handwriting_providers.dart';
+import 'package:mekuru/features/dictionary/data/services/handwriting/ml_kit_handwriting.dart'
+    show handwritingModelSize;
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_catalog_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/catalog_dictionary_tile.dart';
@@ -50,6 +53,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(kanjiVgProvider.notifier).checkStatus();
+      ref.read(handwritingModelStateProvider.notifier).checkStatus();
       ref.read(_jpdb.notifier).checkStatus();
       ref.read(_kanjidic.notifier).checkStatus();
       ref.read(enhancedFuriganaDictProvider.notifier).checkStatus();
@@ -63,6 +67,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final kanjiVgState = ref.watch(kanjiVgProvider);
+    final handwritingState = ref.watch(handwritingModelStateProvider);
     final jpdbFreqState = ref.watch(_jpdb);
     final kanjidicState = ref.watch(_kanjidic);
     final enhancedFuriganaState = ref.watch(enhancedFuriganaDictProvider);
@@ -179,6 +184,40 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               linkText: 'KanjiVG',
               url: 'https://kanjivg.tagaini.net/',
               suffix: l10n.downloadsKanjiVgAttributionSuffix,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Handwriting: ML Kit's own model manager downloads it, so it has
+          // no DownloadKind and no progress.
+          DownloadTile(
+            provider: handwritingModelStateProvider,
+            icon: Icons.draw_outlined,
+            title: l10n.downloadsHandwritingTitle,
+            subtitle: handwritingState.isInstalled
+                ? l10n.downloadsHandwritingDownloaded
+                : l10n.downloadsHandwritingDescription(
+                    size: handwritingModelSize,
+                  ),
+            onDownload: (context) => askThenDownload(
+              context,
+              handwritingModelSize,
+              ref.read(handwritingModelStateProvider.notifier).download,
+              body: (size) =>
+                  context.l10n.handwritingMobileDataBody(size: size),
+            ),
+            deleteTooltip: l10n.downloadsDeleteHandwritingTooltip,
+            deleteTitle: l10n.downloadsDeleteHandwritingTitle,
+            deleteBody: l10n.downloadsDeleteHandwritingBody,
+          ),
+          if (handwritingState.outcome case final outcome?)
+            DownloadOutcomeText(outcome, kind: null),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: DownloadAttributionText(
+              prefix: l10n.downloadsHandwritingAttributionPrefix,
+              linkText: 'Google ML Kit',
+              url: 'https://developers.google.com/ml-kit',
             ),
           ),
           const SizedBox(height: 8),

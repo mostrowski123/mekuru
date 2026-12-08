@@ -11,6 +11,9 @@ const _notInCi = {
   'furigana_export_large_test.dart':
       'local only: needs a book hundreds of MB big pushed to the device and '
       'a host to answer the system save dialog (file header)',
+  'handwriting_model_test.dart':
+      'downloads the Japanese handwriting model of Google ML Kit (about 20 MB) '
+      'from the network (file header)',
   'high_quality_translation_test.dart':
       'downloads Gemma 4 E2B (about 2.6 GB); its header says local only, too '
       'big for CI',

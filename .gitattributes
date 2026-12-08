@@ -18,3 +18,4 @@
 *.webp binary
 *.dic  binary
 *.bin  binary
+*.pb   binary

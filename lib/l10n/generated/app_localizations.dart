@@ -7744,6 +7744,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading word audio'**
   String get backgroundWorkWordAudio;
+
+  /// Tooltip of the button (showing 部) that opens the radical picker in dictionary search and the lookup sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Search by radical'**
+  String get dictionarySearchByRadical;
+
+  /// Radical picker header before any radical is picked
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the parts you can see in the kanji'**
+  String get radicalPickerHint;
+
+  /// Radical picker header: how many kanji contain every picked radical
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} matching kanji} other {{count} matching kanji}}'**
+  String radicalPickerMatches({required int count});
+
+  /// Attributions screen: label before the link to the radical decomposition files behind search by radical
+  ///
+  /// In en, this message translates to:
+  /// **'Search by radical (RADKFILE/KRADFILE): '**
+  String get aboutRadkfileLabel;
+
+  /// Tooltip of the button that opens the handwriting pad in dictionary search and the lookup sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a kanji'**
+  String get dictionarySearchByHandwriting;
+
+  /// Handwriting pad header, and the screen reader label of the drawing area. Recognition works best in stroke order
+  ///
+  /// In en, this message translates to:
+  /// **'Write one kanji, in stroke order if you can'**
+  String get handwritingHint;
+
+  /// Tooltip of the handwriting pad button that removes the last stroke
+  ///
+  /// In en, this message translates to:
+  /// **'Undo stroke'**
+  String get handwritingUndoStroke;
+
+  /// Handwriting pad, before the recognition model is downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Reading handwriting needs a one-time download of about {size} from Google.'**
+  String handwritingNeedsDownload({required String size});
+
+  /// Asked before downloading the handwriting model over mobile data
+  ///
+  /// In en, this message translates to:
+  /// **'The handwriting model is about {size}. You\'re on mobile data or a hotspot, so downloading it may use your data plan.'**
+  String handwritingMobileDataBody({required String size});
+
+  /// Downloads screen: title of the handwriting model row
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting Recognition'**
+  String get downloadsHandwritingTitle;
+
+  /// Downloads screen: subtitle of the handwriting model row before it is downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Draw kanji to look them up. Google\'s ML Kit model, about {size}'**
+  String downloadsHandwritingDescription({required String size});
+
+  /// Downloads screen: subtitle of the handwriting model row once downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Draw kanji in dictionary search and lookups'**
+  String get downloadsHandwritingDownloaded;
+
+  /// Downloads screen: tooltip of the delete button on the handwriting row
+  ///
+  /// In en, this message translates to:
+  /// **'Delete handwriting model'**
+  String get downloadsDeleteHandwritingTooltip;
+
+  /// Title of the dialog asking before the handwriting model is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Handwriting Model'**
+  String get downloadsDeleteHandwritingTitle;
+
+  /// Body of the dialog asking before the handwriting model is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the handwriting recognition model? You can download it again later.'**
+  String get downloadsDeleteHandwritingBody;
+
+  /// Downloads screen: text before the Google ML Kit link under the handwriting row
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting recognition by '**
+  String get downloadsHandwritingAttributionPrefix;
 }
 
 class _AppLocalizationsDelegate

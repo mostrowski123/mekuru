@@ -3091,5 +3091,21 @@
   "mangaBackgroundGray": "Abu-abu",
   "mangaBackgroundWhite": "Putih",
   "mangaBackgroundAuto": "Otomatis",
-  "mangaBackgroundBlur": "Buram"
+  "mangaBackgroundBlur": "Buram",
+  "dictionarySearchByRadical": "Cari berdasarkan radikal",
+  "radicalPickerHint": "Ketuk bagian yang terlihat pada kanji",
+  "radicalPickerMatches": "{count, plural, one {{count} kanji cocok} other {{count} kanji cocok}}",
+  "aboutRadkfileLabel": "Pencarian radikal (RADKFILE/KRADFILE): ",
+  "dictionarySearchByHandwriting": "Gambar kanji",
+  "handwritingHint": "Tulis satu kanji, sebisa mungkin sesuai urutan goresan",
+  "handwritingUndoStroke": "Urungkan goresan",
+  "handwritingNeedsDownload": "Membaca tulisan tangan memerlukan unduhan sekali sekitar {size} dari Google.",
+  "handwritingMobileDataBody": "Model tulisan tangan sekitar {size}. Anda menggunakan data seluler atau hotspot, jadi mengunduhnya mungkin memakai kuota data Anda.",
+  "downloadsHandwritingTitle": "Pengenalan Tulisan Tangan",
+  "downloadsHandwritingDescription": "Gambar kanji untuk mencarinya. Model ML Kit dari Google, sekitar {size}",
+  "downloadsHandwritingDownloaded": "Gambar kanji di pencarian kamus dan penelusuran",
+  "downloadsDeleteHandwritingTooltip": "Hapus model tulisan tangan",
+  "downloadsDeleteHandwritingTitle": "Hapus Model Tulisan Tangan",
+  "downloadsDeleteHandwritingBody": "Hapus model pengenalan tulisan tangan? Anda dapat mengunduhnya lagi nanti.",
+  "downloadsHandwritingAttributionPrefix": "Pengenalan tulisan tangan oleh "
 }

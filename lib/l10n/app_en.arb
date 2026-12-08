@@ -6013,5 +6013,93 @@
   "backgroundWorkWordAudio": "Downloading word audio",
   "@backgroundWorkWordAudio": {
     "description": "iOS Live Activity text while the offline pack downloads"
+  },
+  "dictionarySearchByRadical": "Search by radical",
+  "@dictionarySearchByRadical": {
+    "description": "Tooltip of the button (showing 部) that opens the radical picker in dictionary search and the lookup sheet"
+  },
+  "radicalPickerHint": "Tap the parts you can see in the kanji",
+  "@radicalPickerHint": {
+    "description": "Radical picker header before any radical is picked"
+  },
+  "radicalPickerMatches": "{count, plural, one {{count} matching kanji} other {{count} matching kanji}}",
+  "@radicalPickerMatches": {
+    "description": "Radical picker header: how many kanji contain every picked radical",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "aboutRadkfileLabel": "Search by radical (RADKFILE/KRADFILE): ",
+  "@aboutRadkfileLabel": {
+    "description": "Attributions screen: label before the link to the radical decomposition files behind search by radical"
+  },
+  "dictionarySearchByHandwriting": "Draw a kanji",
+  "@dictionarySearchByHandwriting": {
+    "description": "Tooltip of the button that opens the handwriting pad in dictionary search and the lookup sheet"
+  },
+  "handwritingHint": "Write one kanji, in stroke order if you can",
+  "@handwritingHint": {
+    "description": "Handwriting pad header, and the screen reader label of the drawing area. Recognition works best in stroke order"
+  },
+  "handwritingUndoStroke": "Undo stroke",
+  "@handwritingUndoStroke": {
+    "description": "Tooltip of the handwriting pad button that removes the last stroke"
+  },
+  "handwritingNeedsDownload": "Reading handwriting needs a one-time download of about {size} from Google.",
+  "@handwritingNeedsDownload": {
+    "description": "Handwriting pad, before the recognition model is downloaded",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "20 MB"
+      }
+    }
+  },
+  "handwritingMobileDataBody": "The handwriting model is about {size}. You're on mobile data or a hotspot, so downloading it may use your data plan.",
+  "@handwritingMobileDataBody": {
+    "description": "Asked before downloading the handwriting model over mobile data",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "20 MB"
+      }
+    }
+  },
+  "downloadsHandwritingTitle": "Handwriting Recognition",
+  "@downloadsHandwritingTitle": {
+    "description": "Downloads screen: title of the handwriting model row"
+  },
+  "downloadsHandwritingDescription": "Draw kanji to look them up. Google's ML Kit model, about {size}",
+  "@downloadsHandwritingDescription": {
+    "description": "Downloads screen: subtitle of the handwriting model row before it is downloaded",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "20 MB"
+      }
+    }
+  },
+  "downloadsHandwritingDownloaded": "Draw kanji in dictionary search and lookups",
+  "@downloadsHandwritingDownloaded": {
+    "description": "Downloads screen: subtitle of the handwriting model row once downloaded"
+  },
+  "downloadsDeleteHandwritingTooltip": "Delete handwriting model",
+  "@downloadsDeleteHandwritingTooltip": {
+    "description": "Downloads screen: tooltip of the delete button on the handwriting row"
+  },
+  "downloadsDeleteHandwritingTitle": "Delete Handwriting Model",
+  "@downloadsDeleteHandwritingTitle": {
+    "description": "Title of the dialog asking before the handwriting model is deleted"
+  },
+  "downloadsDeleteHandwritingBody": "Delete the handwriting recognition model? You can download it again later.",
+  "@downloadsDeleteHandwritingBody": {
+    "description": "Body of the dialog asking before the handwriting model is deleted"
+  },
+  "downloadsHandwritingAttributionPrefix": "Handwriting recognition by ",
+  "@downloadsHandwritingAttributionPrefix": {
+    "description": "Downloads screen: text before the Google ML Kit link under the handwriting row"
   }
 }
