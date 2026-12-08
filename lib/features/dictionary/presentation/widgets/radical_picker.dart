@@ -17,15 +17,18 @@ class RadicalPickerButton extends StatelessWidget {
     return IconButton(
       tooltip: context.l10n.dictionarySearchByRadical,
       onPressed: onPressed,
-      // A glyph standing in for an icon, sized like one.
-      icon: Builder(
-        builder: (context) => Text(
-          radicalButtonGlyph,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: IconTheme.of(context).color,
+      // A glyph standing in for an icon, sized like one. Screen readers
+      // announce the tooltip, not the glyph.
+      icon: ExcludeSemantics(
+        child: Builder(
+          builder: (context) => Text(
+            radicalButtonGlyph,
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: IconTheme.of(context).color,
+            ),
           ),
         ),
       ),
