@@ -4085,6 +4085,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get sentenceTranslationEdit => 'Edit kalimat';
 
   @override
+  String get sentenceTranslateElsewhere => 'Terjemahkan di aplikasi lain';
+
+  @override
+  String get sentenceTranslateElsewhereIos => 'Bagikan';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => 'Terjemahkan dengan';
+
+  @override
+  String get sentenceTranslateElsewhereNone =>
+      'Tidak ada aplikasi di perangkat ini yang dapat menerjemahkan teks';
+
+  @override
   String get settingsSentenceTranslationTitle => 'Terjemahan kalimat';
 
   @override

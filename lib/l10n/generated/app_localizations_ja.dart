@@ -3968,6 +3968,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sentenceTranslationEdit => '文を編集';
 
   @override
+  String get sentenceTranslateElsewhere => '別のアプリで翻訳';
+
+  @override
+  String get sentenceTranslateElsewhereIos => '共有';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => '翻訳に使うアプリ';
+
+  @override
+  String get sentenceTranslateElsewhereNone => 'この端末には文章を翻訳できるアプリがありません';
+
+  @override
   String get settingsSentenceTranslationTitle => '文の翻訳';
 
   @override

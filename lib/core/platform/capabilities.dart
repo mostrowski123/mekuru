@@ -21,6 +21,20 @@ enum LongWork {
 
 LongWork get longWork => _ios ? LongWork.inApp : LongWork.systemJob;
 
+/// How text goes to another app, to be translated, say. A button that
+/// offers it switches on this too, so it says what it does.
+enum TextHandoff {
+  /// Android: the apps that process text, as the selection menu's Translate
+  /// does. Google Translate answers with its popup over Mekuru.
+  processText,
+
+  /// iOS, which has no such hand-off: the share sheet.
+  shareSheet,
+}
+
+TextHandoff get textHandoff =>
+    _ios ? TextHandoff.shareSheet : TextHandoff.processText;
+
 /// Whose names a text uses. A key whose text names Android things (Google
 /// Play, AnkiDroid, background notifications) has an `…Ios` sibling: pick
 /// between them with a switch on this.

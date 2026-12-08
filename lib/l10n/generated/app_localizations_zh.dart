@@ -3889,6 +3889,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sentenceTranslationEdit => '编辑句子';
 
   @override
+  String get sentenceTranslateElsewhere => '在其他应用中翻译';
+
+  @override
+  String get sentenceTranslateElsewhereIos => '分享';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => '选择翻译应用';
+
+  @override
+  String get sentenceTranslateElsewhereNone => '此设备上没有可以翻译文本的应用';
+
+  @override
   String get settingsSentenceTranslationTitle => '句子翻译';
 
   @override
@@ -8463,6 +8475,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sentenceTranslationEdit => '编辑句子';
+
+  @override
+  String get sentenceTranslateElsewhere => '在其他应用中翻译';
+
+  @override
+  String get sentenceTranslateElsewhereIos => '分享';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => '选择翻译应用';
+
+  @override
+  String get sentenceTranslateElsewhereNone => '此设备上没有可以翻译文本的应用';
 
   @override
   String get settingsSentenceTranslationTitle => '句子翻译';

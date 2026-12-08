@@ -12,6 +12,7 @@ import 'package:mekuru/features/manga/data/services/manga_cbz_export.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/utils/share_origin.dart';
 import 'package:mekuru/shared/widgets/blocking_progress_dialog.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -76,15 +77,8 @@ Future<void> runMangaCbzExport(
     return;
   }
 
-  // On iPad the share sheet is a popover pointing at the book's tile, and
-  // share_plus refuses to share without that rect on screen. Android
-  // ignores it.
-  final tile = context.findRenderObject() as RenderBox?;
-  final origin = tile == null
-      ? null
-      : (tile.localToGlobal(Offset.zero) & tile.size).intersect(
-          Offset.zero & MediaQuery.sizeOf(context),
-        );
+  // On iPad the share sheet points at the book's tile.
+  final origin = shareOriginOf(context);
   final tmpFile = File(cbzPath);
   try {
     // share_plus copies the file into its own provider cache natively, so

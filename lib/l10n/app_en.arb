@@ -5166,6 +5166,22 @@
   "@sentenceTranslationEdit": {
     "description": "Tooltip of the button that lets the user correct the Japanese sentence (manga OCR mistakes) before translating."
   },
+  "sentenceTranslateElsewhere": "Translate in another app",
+  "@sentenceTranslateElsewhere": {
+    "description": "Tooltip of the Sentence tab button (Android) that sends the sentence to a translation app such as Google Translate"
+  },
+  "sentenceTranslateElsewhereIos": "Share",
+  "@sentenceTranslateElsewhereIos": {
+    "description": "Tooltip of the same Sentence tab button on iOS, where it opens the share sheet with the sentence"
+  },
+  "sentenceTranslateElsewhereChooser": "Translate with",
+  "@sentenceTranslateElsewhereChooser": {
+    "description": "Title of Android's app chooser when several apps can translate the sentence"
+  },
+  "sentenceTranslateElsewhereNone": "No app on this device can translate text",
+  "@sentenceTranslateElsewhereNone": {
+    "description": "Snackbar when no app on the Android device can take the sentence to translate"
+  },
   "settingsSentenceTranslationTitle": "Sentence translation",
   "@settingsSentenceTranslationTitle": {
     "description": "Settings: title of the choice for the lookup sheet Sentence tab."

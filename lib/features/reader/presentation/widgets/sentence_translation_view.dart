@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/platform/capabilities.dart';
 import 'package:mekuru/core/platform/network_status.dart';
+import 'package:mekuru/core/platform/translate_elsewhere.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/backup/data/services/full_backup_service.dart'
     show InsufficientSpaceException;
@@ -13,6 +14,7 @@ import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
 import 'package:mekuru/features/reader/presentation/widgets/translation_memory_warning.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/utils/share_origin.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/mobile_data_dialog.dart';
 
@@ -204,6 +206,36 @@ class _SentenceTranslationViewState
     );
   }
 
+  /// Sends [text] to a translation app; the share sheet on iOS points at
+  /// [buttonContext]'s button.
+  Future<void> _translateElsewhere(
+    BuildContext buttonContext,
+    String text,
+  ) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    String result;
+    try {
+      result =
+          await translateElsewhere(
+            text,
+            chooserTitle: l10n.sentenceTranslateElsewhereChooser,
+            shareOrigin: shareOriginOf(buttonContext),
+          )
+          ? 'opened'
+          : 'no_app';
+    } on PlatformException catch (e) {
+      logFailure('sentence.translate_elsewhere_failed', e);
+      result = 'failed';
+    }
+    logUsage('sentence.translate_elsewhere', attrs: {'result': result});
+    if (result != 'opened') {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.sentenceTranslateElsewhereNone)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Never touched without High quality, so iOS leaves Gemma alone.
@@ -278,6 +310,16 @@ class _SentenceTranslationViewState
             ),
             style: style,
           );
+    final (handoffIcon, handoffTooltip) = switch (textHandoff) {
+      TextHandoff.processText => (
+        Icons.translate,
+        context.l10n.sentenceTranslateElsewhere,
+      ),
+      TextHandoff.shareSheet => (
+        Icons.ios_share_outlined,
+        context.l10n.sentenceTranslateElsewhereIos,
+      ),
+    };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -286,6 +328,14 @@ class _SentenceTranslationViewState
           icon: const Icon(Icons.copy_outlined, size: 20),
           tooltip: context.l10n.commonCopy,
           onPressed: () => _copy(sentence),
+        ),
+        // Its own context: the iPad share sheet points at this button.
+        Builder(
+          builder: (buttonContext) => IconButton(
+            icon: Icon(handoffIcon, size: 20),
+            tooltip: handoffTooltip,
+            onPressed: () => _translateElsewhere(buttonContext, sentence),
+          ),
         ),
         if (widget.onSentenceEdited != null)
           IconButton(

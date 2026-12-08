@@ -35,6 +35,7 @@ class MainActivity : FlutterActivity() {
         private const val SAF_CHANNEL_NAME = "mekuru/android_saf"
         private const val ANKI_CHANNEL_NAME = "mekuru/ankidroid_native"
         private const val SYSTEM_UI_CHANNEL_NAME = "mekuru/android_system_ui"
+        private const val TEXT_HANDOFF_CHANNEL_NAME = "mekuru/text_handoff"
         private const val TEST_LAB_CHANNEL_NAME = "mekuru/test_lab"
         private const val PROCESS_EXIT_CHANNEL_NAME = "mekuru/process_exit"
         private const val IMAGE_CONVERT_CHANNEL_NAME = "mekuru/image_convert"
@@ -148,6 +149,15 @@ class MainActivity : FlutterActivity() {
                     handleSystemUiMethodCall(call, result)
                 } catch (e: Exception) {
                     result.error("system_ui_error", e.message, null)
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, TEXT_HANDOFF_CHANNEL_NAME)
+            .setMethodCallHandler { call, result ->
+                try {
+                    handleTextHandoffMethodCall(call, result)
+                } catch (e: Exception) {
+                    result.error("text_handoff_error", e.message, null)
                 }
             }
 
@@ -611,6 +621,49 @@ class MainActivity : FlutterActivity() {
                         firstFieldValue = firstFieldValue,
                     )
                 }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * `translateElsewhere`: hands {text} to the apps that process text, as
+     * the text-selection menu's Translate does, so Google Translate answers
+     * with its popup over Mekuru. Several such apps get a chooser titled
+     * {chooserTitle}. Replies false when no app processes text.
+     */
+    private fun handleTextHandoffMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "translateElsewhere" -> {
+                val text = call.argument<String>("text")
+                val chooserTitle = call.argument<String>("chooserTitle")
+                if (text == null || chooserTitle == null) {
+                    result.error("bad_args", "text and chooserTitle are required", null)
+                    return
+                }
+
+                val intent = Intent(Intent.ACTION_PROCESS_TEXT)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT, text)
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+                val handlers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    packageManager.queryIntentActivities(
+                        intent,
+                        PackageManager.ResolveInfoFlags.of(0),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.queryIntentActivities(intent, 0)
+                }
+                if (handlers.isEmpty()) {
+                    result.success(false)
+                    return
+                }
+
+                startActivity(
+                    if (handlers.size == 1) intent else Intent.createChooser(intent, chooserTitle),
+                )
+                result.success(true)
             }
             else -> result.notImplemented()
         }

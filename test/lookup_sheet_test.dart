@@ -22,8 +22,11 @@ import 'package:mekuru/main.dart' show databaseProvider;
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/features/manga/data/services/model_download_job.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import 'shared/fake_download_notifiers.dart' show mockWifiConnected;
+import 'shared/file_dialog_fakes.dart' show fakeChannel;
 import 'shared/select_log.dart';
 import 'shared/test_database.dart';
 import 'test_app.dart';
@@ -190,6 +193,16 @@ const _couldNotLoad = "High quality couldn't load; using Standard.";
 const _tooSlow = 'High quality is taking too long; using Standard for now.';
 
 final _android = TargetPlatformVariant.only(TargetPlatform.android);
+
+class _RecordingShare extends SharePlatform {
+  final shared = <ShareParams>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params);
+    return const ShareResult('', ShareResultStatus.dismissed);
+  }
+}
 
 void main() {
   testWidgets('renders part-of-speech labels in lookup sheet results', (
@@ -948,6 +961,72 @@ void main() {
       await tester.pump();
 
       expect(copied, ['梨を食べる。']);
+    });
+
+    group('translate in another app', () {
+      /// Answers the text hand-off with [reply], recording what it was asked.
+      List<MethodCall> fakeTextHandoff(Object? reply) {
+        final calls = <MethodCall>[];
+        fakeChannel(const MethodChannel('mekuru/text_handoff'), (call) {
+          calls.add(call);
+          return reply;
+        });
+        return calls;
+      }
+
+      const sheet = LookupSheet(selectedText: '食べる', sentenceContext: '梨を食べる。');
+
+      testWidgets('on Android hands the sentence to the text apps', (
+        tester,
+      ) async {
+        _fakeTranslation();
+        final calls = fakeTextHandoff(true);
+        await pumpSheet(tester, sheet);
+        await openSentenceTab(tester);
+
+        await tester.tap(find.byTooltip('Translate in another app'));
+        await tester.pump();
+
+        expect(calls.single.method, 'translateElsewhere');
+        expect(calls.single.arguments, {
+          'text': '梨を食べる。',
+          'chooserTitle': 'Translate with',
+        });
+      }, variant: _android);
+
+      testWidgets('on Android says so when no app can translate', (
+        tester,
+      ) async {
+        _fakeTranslation();
+        fakeTextHandoff(false);
+        await pumpSheet(tester, sheet);
+        await openSentenceTab(tester);
+
+        await tester.tap(find.byTooltip('Translate in another app'));
+        await tester.pump();
+
+        expect(
+          find.text('No app on this device can translate text'),
+          findsOneWidget,
+        );
+      }, variant: _android);
+
+      testWidgets('on iOS shares the sentence', (tester) async {
+        _fakeTranslation();
+        final share = _RecordingShare();
+        final realShare = SharePlatform.instance;
+        SharePlatform.instance = share;
+        addTearDown(() => SharePlatform.instance = realShare);
+        await pumpSheet(tester, sheet);
+        await openSentenceTab(tester);
+
+        await tester.tap(find.byTooltip('Share'));
+        await tester.pump();
+
+        expect(share.shared.single.text, '梨を食べる。');
+        // iPad points the sheet at the button.
+        expect(share.shared.single.sharePositionOrigin, isNotNull);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
     });
 
     testWidgets('only an editable sheet lets the sentence be edited', (

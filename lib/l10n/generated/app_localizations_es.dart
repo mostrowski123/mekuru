@@ -4112,6 +4112,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sentenceTranslationEdit => 'Editar frase';
 
   @override
+  String get sentenceTranslateElsewhere => 'Traducir en otra aplicación';
+
+  @override
+  String get sentenceTranslateElsewhereIos => 'Compartir';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => 'Traducir con';
+
+  @override
+  String get sentenceTranslateElsewhereNone =>
+      'Ninguna aplicación de este dispositivo puede traducir texto';
+
+  @override
   String get settingsSentenceTranslationTitle => 'Traducción de frases';
 
   @override

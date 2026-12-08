@@ -6629,6 +6629,30 @@ abstract class AppLocalizations {
   /// **'Edit sentence'**
   String get sentenceTranslationEdit;
 
+  /// Tooltip of the Sentence tab button (Android) that sends the sentence to a translation app such as Google Translate
+  ///
+  /// In en, this message translates to:
+  /// **'Translate in another app'**
+  String get sentenceTranslateElsewhere;
+
+  /// Tooltip of the same Sentence tab button on iOS, where it opens the share sheet with the sentence
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get sentenceTranslateElsewhereIos;
+
+  /// Title of Android's app chooser when several apps can translate the sentence
+  ///
+  /// In en, this message translates to:
+  /// **'Translate with'**
+  String get sentenceTranslateElsewhereChooser;
+
+  /// Snackbar when no app on the Android device can take the sentence to translate
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this device can translate text'**
+  String get sentenceTranslateElsewhereNone;
+
   /// Settings: title of the choice for the lookup sheet Sentence tab.
   ///
   /// In en, this message translates to:

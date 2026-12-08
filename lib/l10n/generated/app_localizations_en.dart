@@ -4063,6 +4063,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sentenceTranslationEdit => 'Edit sentence';
 
   @override
+  String get sentenceTranslateElsewhere => 'Translate in another app';
+
+  @override
+  String get sentenceTranslateElsewhereIos => 'Share';
+
+  @override
+  String get sentenceTranslateElsewhereChooser => 'Translate with';
+
+  @override
+  String get sentenceTranslateElsewhereNone =>
+      'No app on this device can translate text';
+
+  @override
   String get settingsSentenceTranslationTitle => 'Sentence translation';
 
   @override
