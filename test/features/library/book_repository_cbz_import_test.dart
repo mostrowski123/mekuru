@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
+import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:path/path.dart' as p;
 import 'package:rar_reader/rar_reader.dart';
 // ignore: depend_on_referenced_packages
@@ -322,6 +324,186 @@ void main() {
         (await readPagesCache(imported.book.filePath)).ocrSource,
         'mokuro',
       );
+    });
+  });
+
+  group('a .mokuro beside the archive its pages are in', () {
+    late Directory series;
+
+    setUp(
+      () => series = Directory(p.join(tempDir.path, 'Series'))..createSync(),
+    );
+
+    Future<String> writeCbz(String name, List<String> images) async {
+      final archive = Archive();
+      for (final image in images) {
+        final bytes = png(8, 12);
+        archive.addFile(ArchiveFile(image, bytes.length, bytes));
+      }
+      final path = p.join(series.path, name);
+      await File(path).writeAsBytes(ZipEncoder().encode(archive));
+      return path;
+    }
+
+    Future<String> writeMokuro(String name, List<String> images) async {
+      final path = p.join(series.path, name);
+      await File(path).writeAsString(
+        jsonEncode({
+          'title': 'Vol 01',
+          'volume': 'Vol 01',
+          'pages': [
+            for (final image in images)
+              {
+                'img_path': image,
+                'img_width': 8,
+                'img_height': 12,
+                'blocks': [
+                  {
+                    'box': [0, 0, 4, 4],
+                    'vertical': true,
+                    'font_size': 10,
+                    'lines_coords': const [],
+                    'lines': ['こんにちは'],
+                  },
+                ],
+              },
+          ],
+        }),
+      );
+      return path;
+    }
+
+    test('imports the archive with the .mokuro\'s text', () async {
+      await writeCbz('Vol 01.cbz', ['001.png', '002.png']);
+      final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png', '002.png']);
+
+      final imported = await repo.importMangaFromFile(mokuro);
+
+      expect(imported.hasOcr, isTrue);
+      final pages = (await readPagesCache(imported.book.filePath)).pages;
+      expect(pages, hasLength(2));
+      expect(pages.first.blocks.single.lines, ['こんにちは']);
+    });
+
+    test(
+      'a .mokuro that does not fit the archive imports without OCR',
+      () async {
+        await writeCbz('Vol 01.cbz', ['001.png', '002.png']);
+        final mokuro = await writeMokuro('Vol 01.mokuro', ['other.png']);
+
+        final imported = await repo.importMangaFromFile(mokuro);
+
+        expect(imported.hasOcr, isFalse);
+        expect(
+          (await readPagesCache(imported.book.filePath)).pages,
+          hasLength(2),
+        );
+      },
+    );
+
+    test('neither a folder nor an archive: the images are missing', () async {
+      final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+      await writeCbz('Another.cbz', ['001.png']);
+
+      await expectLater(
+        repo.importMangaFromFile(mokuro),
+        throwsA(isA<MangaImagesMissingException>()),
+      );
+      expect(await db.select(db.books).get(), isEmpty);
+    });
+
+    test('an images folder wins over an archive', () async {
+      await writeCbz('Vol 01.cbz', ['001.png', '002.png']);
+      final folder = Directory(p.join(series.path, 'Vol 01'))..createSync();
+      await File(p.join(folder.path, '001.png')).writeAsBytes(png(8, 12));
+      final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+
+      final imported = await repo.importMangaFromFile(mokuro);
+
+      expect(imported.hasOcr, isTrue);
+      expect(
+        (await readPagesCache(imported.book.filePath)).pages,
+        hasLength(1),
+      );
+    });
+
+    group('in an Android folder grant', () {
+      const channel = MethodChannel('mekuru/android_saf');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+      tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      test('copies the archive natively and imports it', () async {
+        final archive = await writeCbz('Vol 01.cbz', ['001.png', '002.png']);
+        final mokuro = await writeMokuro('Vol 01.mokuro', [
+          '001.png',
+          '002.png',
+        ]);
+        final asked = <String>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          final args = call.arguments as Map<Object?, Object?>;
+          asked.add('${call.method} ${args['relativePath']}');
+          switch (call.method) {
+            case 'readBytesFromTreePath':
+              return File(mokuro).readAsBytesSync();
+            case 'listEntriesInTreeDir':
+              return {
+                'files': ['Vol 01.cbz', 'Vol 01.mokuro'],
+                'folders': <String>[],
+              };
+            case 'copyFromTreePath':
+              File(archive).copySync(args['destPath']! as String);
+              return true;
+          }
+          return null;
+        });
+
+        final imported = await repo.importMangaFromFile(
+          '/saf/Series/Vol 01.mokuro',
+          safTreeUri: 'content://tree',
+          safSelectedFileRelativePath: 'Series/Vol 01.mokuro',
+        );
+
+        expect(imported.hasOcr, isTrue);
+        expect(
+          (await readPagesCache(imported.book.filePath)).pages.first.blocks,
+          hasLength(1),
+        );
+        expect(asked, contains('copyFromTreePath Series/Vol 01.cbz'));
+      });
+
+      test('a failed copy is an unreadable file', () async {
+        final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'readBytesFromTreePath':
+              return File(mokuro).readAsBytesSync();
+            case 'listEntriesInTreeDir':
+              return {
+                'files': ['Vol 01.cbz', 'Vol 01.mokuro'],
+                'folders': <String>[],
+              };
+          }
+          throw PlatformException(code: 'saf_read_failed');
+        });
+
+        await expectLater(
+          repo.importMangaFromFile(
+            '/saf/Series/Vol 01.mokuro',
+            safTreeUri: 'content://tree',
+            safSelectedFileRelativePath: 'Series/Vol 01.mokuro',
+          ),
+          throwsA(
+            isA<FileSystemException>().having(
+              (e) => e.osError,
+              'osError',
+              isNotNull,
+            ),
+          ),
+        );
+        expect(await db.select(db.books).get(), isEmpty);
+      });
     });
   });
 

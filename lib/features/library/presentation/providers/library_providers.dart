@@ -283,16 +283,19 @@ class BookImportNotifier extends Notifier<BookImportState> {
     void Function(double progress)? onProgress,
   }) async {
     final repo = ref.read(bookRepositoryProvider);
+    // An archive without a .mokuro, or with one that did not fit it, brings no
+    // text along.
+    Book withOcr(({Book book, bool hasOcr}) imported) {
+      if (!imported.hasOcr) {
+        announce((l10n) => l10n.libraryImportedWithoutOcrMessage);
+      }
+      return imported.book;
+    }
+
     final book = await tracedOperation(
       'book.import_duration_ms',
       action: () => switch (format) {
-        'cbz' => repo.importCbz(filePath, onProgress: onProgress).then((cbz) {
-          // An archive with a .mokuro brought its text along.
-          if (!cbz.hasOcr) {
-            announce((l10n) => l10n.libraryImportedWithoutOcrMessage);
-          }
-          return cbz.book;
-        }),
+        'cbz' => repo.importCbz(filePath, onProgress: onProgress).then(withOcr),
         'pdf' =>
           repo
               .importPdf(
@@ -302,14 +305,18 @@ class BookImportNotifier extends Notifier<BookImportState> {
                 onProgress: onProgress,
               )
               .then(explainIfScanned),
-        'manga' || 'manga_saf' => repo.importMangaFromFile(
-          filePath,
-          safTreeUri: safTreeUri,
-          // A SAF manifest's path is synthetic: '/saf/<name in the tree>'.
-          safSelectedFileRelativePath: safTreeUri == null
-              ? null
-              : p.posix.basename(filePath),
-        ),
+        'manga' || 'manga_saf' =>
+          repo
+              .importMangaFromFile(
+                filePath,
+                safTreeUri: safTreeUri,
+                // A SAF manifest's path is synthetic: '/saf/<path in the
+                // tree>', which may be in a subfolder.
+                safSelectedFileRelativePath: safTreeUri == null
+                    ? null
+                    : p.posix.relative(filePath, from: '/saf'),
+              )
+              .then(withOcr),
         _ => repo.importEpub(filePath, sourceId: sourceId),
       },
       attributes: {'format': format},

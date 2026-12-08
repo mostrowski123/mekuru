@@ -18,6 +18,7 @@ import 'package:mekuru/features/library/data/services/epub_parser.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
 import 'package:mekuru/features/manga/data/services/manga_cbz_export.dart';
+import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:mekuru/features/manga/data/services/mokuro_word_segmenter.dart';
 import 'package:mekuru/features/manga/data/services/pdf_pages.dart';
@@ -248,8 +249,13 @@ class BookRepository {
   /// from. A manifest in an Android folder grant is read through
   /// [safTreeUri] and [safSelectedFileRelativePath] instead.
   ///
-  /// Returns the created [Book].
-  Future<Book> importMangaFromFile(
+  /// A `.mokuro` whose pages are not in a folder is paired with the archive
+  /// named after its volume beside it (mokuro run on archives leaves the pages
+  /// inside them), which is then imported with the manifest's OCR text.
+  ///
+  /// Returns the created [Book]. [hasOcr] is false when that archive did not
+  /// fit the manifest.
+  Future<({Book book, bool hasOcr})> importMangaFromFile(
     String filePath, {
     String? safTreeUri,
     String? safSelectedFileRelativePath,
@@ -292,8 +298,8 @@ class BookRepository {
       readPath = tempReadPath;
     }
 
-    final (MokuroBookManifest, List<MokuroPage>) parsed;
     try {
+      final (MokuroBookManifest, List<MokuroPage>) parsed;
       if (ext == '.mokuro') {
         parsed = await MokuroParser.parseMokuroFile(
           readPath,
@@ -313,7 +319,19 @@ class BookRepository {
         );
       }
 
-      return await _importManifestWithPages(parsed.$1, parsed.$2);
+      return (
+        book: await _importManifestWithPages(parsed.$1, parsed.$2),
+        hasOcr: true,
+      );
+    } on MangaImagesMissingException catch (missing) {
+      if (ext != '.mokuro') rethrow;
+      return await _importMokuroWithArchive(
+        readPath,
+        filePath,
+        missing,
+        safTreeUri: safTreeUri,
+        safSelectedFileRelativePath: safSelectedFileRelativePath,
+      );
     } finally {
       if (tempReadPath != null) {
         try {
@@ -324,6 +342,69 @@ class BookRepository {
         } catch (_) {
           // Best-effort temp cleanup only.
         }
+      }
+    }
+  }
+
+  /// Imports the archive beside a `.mokuro` whose image folder is missing,
+  /// with the manifest [mokuroPath] (the local copy) as its OCR text. Rethrows
+  /// [missing] when no archive is named after the volume.
+  Future<({Book book, bool hasOcr})> _importMokuroWithArchive(
+    String mokuroPath,
+    String filePath,
+    MangaImagesMissingException missing, {
+    String? safTreeUri,
+    String? safSelectedFileRelativePath,
+  }) async {
+    final volumes = {
+      p.basenameWithoutExtension(safSelectedFileRelativePath ?? filePath),
+      missing.folderName,
+    };
+    if (safTreeUri == null || safSelectedFileRelativePath == null) {
+      final dir = p.dirname(filePath);
+      final names = [
+        await for (final entity in Directory(dir).list())
+          if (entity is File) p.basename(entity.path),
+      ];
+      final archive = volumeArchiveName(names, volumes);
+      if (archive == null) throw missing;
+      return importCbz(p.join(dir, archive), mokuroPath: mokuroPath);
+    }
+
+    final dirRel = p.posix.dirname(safSelectedFileRelativePath);
+    final treeDir = dirRel == '.' ? '' : dirRel;
+    final names = (await AndroidSafService.listEntriesInTreeDir(
+      safTreeUri,
+      treeDir,
+    )).files;
+    final archive = volumeArchiveName(names, volumes);
+    if (archive == null) throw missing;
+
+    final tmp = await Directory(
+      (await getTemporaryDirectory()).path,
+    ).createTemp('manga_archive_');
+    try {
+      AndroidSafFailure? failure;
+      final copied = await AndroidSafService.copyFromTreePath(
+        safTreeUri,
+        treeDir.isEmpty ? archive : p.posix.join(treeDir, archive),
+        p.join(tmp.path, archive),
+        onFailure: (f) => failure = f,
+      );
+      if (!copied) {
+        throw FileSystemException(
+          'Could not copy the archive from the folder access grant'
+          '${failure == null ? '' : ': $failure'}',
+          archive,
+          const OSError('unreadable'),
+        );
+      }
+      return await importCbz(p.join(tmp.path, archive), mokuroPath: mokuroPath);
+    } finally {
+      try {
+        await tmp.delete(recursive: true);
+      } catch (_) {
+        // Best-effort temp cleanup only.
       }
     }
   }
@@ -341,11 +422,15 @@ class BookRepository {
   /// direction and its double pages. [title], when given, wins: server
   /// downloads keep the server's title, which re-linking matches.
   ///
+  /// [mokuroPath] is a `.mokuro` written beside the archive (mokuro leaves the
+  /// pages inside it): it is read instead of any manifest inside the archive.
+  ///
   /// Returns the created [Book]. [hasOcr] is true when the manifest's OCR
   /// data was imported with it.
   Future<({Book book, bool hasOcr})> importCbz(
     String sourcePath, {
     String? title,
+    String? mokuroPath,
     void Function(double progress)? onProgress,
   }) async {
     return _inNewImportDir('manga', (cacheDir) async {
@@ -361,8 +446,9 @@ class BookRepository {
       // the extracted images so tap-to-lookup works without re-running OCR.
       // Any mismatch or parse failure falls back to the plain no-OCR import.
       final fileNames = cbzMeta.imageFileNames;
-      final ocrPages = cbzMeta.mokuroJsonPath != null
-          ? await pagesFromEmbeddedMokuro(cbzMeta)
+      final manifestPath = mokuroPath ?? cbzMeta.mokuroJsonPath;
+      final ocrPages = manifestPath != null
+          ? await pagesFromMokuro(cbzMeta, manifestPath)
           : null;
 
       final pages =
@@ -571,18 +657,20 @@ class BookRepository {
     return (await getBookById(bookId))!;
   }
 
-  /// Build OCR-backed pages from an embedded `.mokuro` manifest, pairing
+  /// Build OCR-backed pages from the `.mokuro` manifest at [mokuroPath] (one
+  /// from inside the archive, or one beside it), pairing
   /// each page's `img_path` basename with an extracted image. Returns null —
   /// falling back to the no-OCR import — when the manifest is unreadable,
   /// empty, or references an image the archive did not contain (a stale or
   /// mismatched manifest must never silently drop pages).
   @visibleForTesting
-  static Future<List<MokuroPage>?> pagesFromEmbeddedMokuro(
+  static Future<List<MokuroPage>?> pagesFromMokuro(
     CbzMetadata cbzMeta,
+    String mokuroPath,
   ) async {
     try {
       final json =
-          jsonDecode(await File(cbzMeta.mokuroJsonPath!).readAsString())
+          jsonDecode(await File(mokuroPath).readAsString())
               as Map<String, dynamic>;
       final pagesJson = json['pages'];
       if (pagesJson is! List || pagesJson.isEmpty) return null;

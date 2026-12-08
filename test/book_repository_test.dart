@@ -187,7 +187,7 @@ void main() {
     });
   });
 
-  group('BookRepository.pagesFromEmbeddedMokuro', () {
+  group('BookRepository.pagesFromMokuro', () {
     Future<CbzMetadata> metaWithManifest(
       String json,
       List<String> images,
@@ -239,7 +239,10 @@ void main() {
         ['0001.jpg', '0002.jpg'],
       );
 
-      final pages = await BookRepository.pagesFromEmbeddedMokuro(meta);
+      final pages = await BookRepository.pagesFromMokuro(
+        meta,
+        meta.mokuroJsonPath!,
+      );
 
       expect(pages, isNotNull);
       expect(pages, hasLength(2));
@@ -281,7 +284,10 @@ void main() {
         },
       );
 
-      final pages = await BookRepository.pagesFromEmbeddedMokuro(meta);
+      final pages = await BookRepository.pagesFromMokuro(
+        meta,
+        meta.mokuroJsonPath!,
+      );
 
       expect(pages!.map((page) => page.imageFileName), [
         '001.jpg',
@@ -299,13 +305,19 @@ void main() {
         ['0001.jpg'],
       );
 
-      expect(await BookRepository.pagesFromEmbeddedMokuro(meta), isNull);
+      expect(
+        await BookRepository.pagesFromMokuro(meta, meta.mokuroJsonPath!),
+        isNull,
+      );
     });
 
     test('returns null for malformed manifest JSON', () async {
       final meta = await metaWithManifest('not json{', ['0001.jpg']);
 
-      expect(await BookRepository.pagesFromEmbeddedMokuro(meta), isNull);
+      expect(
+        await BookRepository.pagesFromMokuro(meta, meta.mokuroJsonPath!),
+        isNull,
+      );
     });
 
     test('returns null for a manifest with no pages', () async {
@@ -313,7 +325,10 @@ void main() {
         '0001.jpg',
       ]);
 
-      expect(await BookRepository.pagesFromEmbeddedMokuro(meta), isNull);
+      expect(
+        await BookRepository.pagesFromMokuro(meta, meta.mokuroJsonPath!),
+        isNull,
+      );
     });
   });
 

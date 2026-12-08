@@ -331,6 +331,41 @@ class MainActivity : FlutterActivity() {
                     listNamesInTreeDir(Uri.parse(treeUri), relativePath)
                 }
             }
+            "listEntriesInTreeDir" -> {
+                val treeUri = call.argument<String>("treeUri")
+                val relativePath = call.argument<String>("relativePath") ?: ""
+                if (treeUri.isNullOrBlank()) {
+                    result.error("bad_args", "treeUri is required", null)
+                    return
+                }
+                runIo(result) {
+                    val children = listChildrenInTreeDir(
+                        Uri.parse(treeUri),
+                        relativePath,
+                        withDetails = true,
+                    )
+                    mapOf(
+                        "files" to children.filter { !it.isDirectory }.map { it.displayName },
+                        "folders" to children.filter { it.isDirectory }.map { it.displayName },
+                    )
+                }
+            }
+            "copyFromTreePath" -> {
+                val treeUri = call.argument<String>("treeUri")
+                val relativePath = call.argument<String>("relativePath")
+                val destPath = call.argument<String>("destPath")
+                if (treeUri.isNullOrBlank() || relativePath == null || destPath.isNullOrBlank()) {
+                    result.error(
+                        "bad_args",
+                        "treeUri, relativePath and destPath are required",
+                        null,
+                    )
+                    return
+                }
+                runIo(result) {
+                    copyFromTreePath(Uri.parse(treeUri), relativePath, File(destPath))
+                }
+            }
             "listFilesInTreeDir" -> {
                 val treeUri = call.argument<String>("treeUri")
                 val relativePath = call.argument<String>("relativePath") ?: ""
@@ -765,6 +800,30 @@ class MainActivity : FlutterActivity() {
             throw SafFailure("saf_read_failed", describeThrowable(e), uri.authority, "read")
         }
     }
+
+    /**
+     * Streams a document to [dest] without holding it in memory: an archive is
+     * book-sized, and a byte array that size through the method channel crashed
+     * the app.
+     */
+    private fun copyFromTreePath(treeUri: Uri, relativePath: String, dest: File): Boolean =
+        readTreePath(treeUri, relativePath) { documentUri ->
+            val input = contentResolver.openInputStream(documentUri)
+                ?: throw SafFailure(
+                    "saf_open_failed",
+                    "The document provider returned no stream",
+                    documentUri.authority,
+                    "open",
+                )
+            try {
+                input.use { source -> dest.outputStream().use { source.copyTo(it) } }
+            } catch (e: SafFailure) {
+                throw e
+            } catch (e: Exception) {
+                throw SafFailure("saf_read_failed", describeThrowable(e), documentUri.authority, "read")
+            }
+            true
+        }
 
     private fun readTextFromUri(uri: Uri): String =
         readBytesFromUri(uri).toString(Charsets.UTF_8)

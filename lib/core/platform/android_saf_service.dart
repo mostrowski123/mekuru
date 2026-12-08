@@ -1,6 +1,7 @@
 // ignore_for_file: discarded_futures
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Why a Storage Access Framework operation failed.
@@ -271,6 +272,52 @@ class AndroidSafService {
       _report(AndroidSafFailure.fromPlatformException('listFilesInTreeDir', e));
       return const [];
     }
+  }
+
+  /// The files and the folders directly inside [relativePath] of a granted
+  /// tree, by name. Empty when the grant is gone or the folder cannot be read.
+  static Future<FolderEntries> listEntriesInTreeDir(
+    String treeUri,
+    String relativePath,
+  ) async {
+    try {
+      final result = await _channel.invokeMapMethod<String, Object?>(
+        'listEntriesInTreeDir',
+        {'treeUri': treeUri, 'relativePath': relativePath},
+      );
+      List<String> names(String key) =>
+          (result?[key] as List<Object?>?)?.whereType<String>().toList() ??
+          const [];
+      return (files: names('files'), folders: names('folders'));
+    } on MissingPluginException {
+      return (files: const <String>[], folders: const <String>[]);
+    } on PlatformException catch (e) {
+      _report(
+        AndroidSafFailure.fromPlatformException('listEntriesInTreeDir', e),
+      );
+      return (files: const <String>[], folders: const <String>[]);
+    }
+  }
+
+  /// Copies the file at [relativePath] of a granted tree to [destPath]
+  /// natively, never through the channel. False on failure, after reporting
+  /// the reason to [onFailure].
+  static Future<bool> copyFromTreePath(
+    String treeUri,
+    String relativePath,
+    String destPath, {
+    void Function(AndroidSafFailure failure)? onFailure,
+  }) async {
+    return await _read<bool>(
+          operation: 'copyFromTreePath',
+          invoke: () => _channel.invokeMethod<bool>('copyFromTreePath', {
+            'treeUri': treeUri,
+            'relativePath': relativePath,
+            'destPath': destPath,
+          }),
+          onFailure: onFailure,
+        ) ??
+        false;
   }
 
   static Future<String?> getDocumentUriInTree(
