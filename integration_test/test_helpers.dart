@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassTabBar;
+import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:mekuru/features/reader/presentation/widgets/custom_epub_controller.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
@@ -43,6 +44,15 @@ Finder get mainTabBar =>
 /// of the tabs beside its indicator, over the same spot, so take the first.
 Finder mainTab(String label) =>
     find.descendant(of: mainTabBar, matching: find.text(label)).first;
+
+/// [kanji] among the candidates of an open radical picker or draw pad.
+Finder inKanjiStrip(String kanji) =>
+    find.descendant(of: find.byType(KanjiStrip), matching: find.text(kanji));
+
+/// The text of the first text field on screen: the dictionary search field,
+/// or the lookup sheet's word while it is edited.
+String firstFieldText(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
 Future<void> pumpUntilVisible(
   WidgetTester tester,

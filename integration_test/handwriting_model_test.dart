@@ -3,7 +3,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 
 import 'shared/test_infrastructure.dart';
@@ -22,12 +21,6 @@ void main() {
   setUp(() async {
     l10n = await AppLocalizations.delegate.load(const Locale('en'));
   });
-
-  Finder inStrip(String kanji) =>
-      find.descendant(of: find.byType(KanjiStrip), matching: find.text(kanji));
-
-  String searchText(WidgetTester tester) =>
-      tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
   testWidgets('a kanji drawn on the pad is read by ML Kit and searched', (
     tester,
@@ -75,12 +68,12 @@ void main() {
     final s = box.width;
     await stroke(Offset(s * 0.15, s * 0.45), Offset(s * 0.85, s * 0.45));
     await stroke(Offset(s * 0.5, s * 0.1), Offset(s * 0.5, s * 0.9));
-    await pumpUntilVisible(tester, inStrip('十'));
+    await pumpUntilVisible(tester, inKanjiStrip('十'));
 
-    await tester.tap(inStrip('十'));
+    await tester.tap(inKanjiStrip('十'));
     await tester.tap(find.text(l10n.commonDone));
     await tester.pumpAndSettle();
 
-    expect(searchText(tester), '十');
+    expect(firstFieldText(tester), '十');
   });
 }
