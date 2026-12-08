@@ -314,7 +314,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get libraryImportMokuroFolderSubtitle =>
-      '请选择包含 .mokuro 或 .html 文件及图片文件夹的文件夹。';
+      '请选择包含 .mokuro 或 .html 文件及其图片文件夹或压缩包的文件夹，子文件夹也会被搜索。';
 
   @override
   String get libraryWhatIsMokuro => '什么是 Mokuro？';
@@ -334,7 +334,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryCouldNotOpenMokuroProjectPage => '无法打开 Mokuro 项目页面。';
 
   @override
-  String get libraryNoMangaManifestFound => '在选定的文件夹中未找到 .mokuro 或 .html 文件。';
+  String get libraryNoMangaManifestFound =>
+      '在选定的文件夹及其子文件夹中未找到 .mokuro 或 .html 文件。';
 
   @override
   String get librarySelectedFolder => '已选择文件夹';
@@ -4880,7 +4881,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get libraryImportMokuroFolderSubtitle =>
-      '请选择包含 .mokuro 或 .html 文件及图片文件夹的文件夹。';
+      '请选择包含 .mokuro 或 .html 文件及其图片文件夹或压缩包的文件夹，子文件夹也会被搜索。';
 
   @override
   String get libraryWhatIsMokuro => '什么是 Mokuro？';
@@ -4900,7 +4901,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get libraryCouldNotOpenMokuroProjectPage => '无法打开 Mokuro 项目页面。';
 
   @override
-  String get libraryNoMangaManifestFound => '在选定的文件夹中未找到 .mokuro 或 .html 文件。';
+  String get libraryNoMangaManifestFound =>
+      '在选定的文件夹及其子文件夹中未找到 .mokuro 或 .html 文件。';
 
   @override
   String get librarySelectedFolder => '已选择文件夹';

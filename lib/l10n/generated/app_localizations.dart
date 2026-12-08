@@ -624,7 +624,7 @@ abstract class AppLocalizations {
   /// Subtitle for the Mokuro folder import option.
   ///
   /// In en, this message translates to:
-  /// **'Select the folder that contains a .mokuro or .html file alongside the images folder.'**
+  /// **'Choose a folder with .mokuro or .html files and their images folders or archives. Subfolders are searched too.'**
   String get libraryImportMokuroFolderSubtitle;
 
   /// Button label to learn what Mokuro is.
@@ -660,7 +660,7 @@ abstract class AppLocalizations {
   /// Error shown when no supported manga manifest file is found.
   ///
   /// In en, this message translates to:
-  /// **'No .mokuro or .html files found in the selected folder.'**
+  /// **'No .mokuro or .html files found in the selected folder or its subfolders.'**
   String get libraryNoMangaManifestFound;
 
   /// Fallback label for a selected folder.

@@ -318,7 +318,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryImportMokuroFolderSubtitle =>
-      '画像フォルダと同じ場所に.mokuroまたは.htmlファイルがあるフォルダを選択してください。';
+      'フォルダを選択してください。.mokuroまたは.htmlファイルと、画像フォルダまたはアーカイブを探します。サブフォルダも対象です。';
 
   @override
   String get libraryWhatIsMokuro => 'Mokuroとは？';
@@ -340,7 +340,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryNoMangaManifestFound =>
-      '選択したフォルダに.mokuroまたは.htmlファイルが見つかりません。';
+      '選択したフォルダとサブフォルダに.mokuroまたは.htmlファイルが見つかりません。';
 
   @override
   String get librarySelectedFolder => '選択したフォルダ';

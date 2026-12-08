@@ -116,7 +116,7 @@ void main() {
     expect(find.text('Manga archive'), findsOneWidget);
     expect(
       find.text(
-        'Select the folder that contains a .mokuro or .html file alongside the images folder.',
+        'Choose a folder with .mokuro or .html files and their images folders or archives. Subfolders are searched too.',
       ),
       findsOneWidget,
     );

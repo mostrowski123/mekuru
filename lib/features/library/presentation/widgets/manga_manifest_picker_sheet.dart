@@ -16,13 +16,6 @@ Future<List<String>?> showMangaManifestPickerSheet(
       MangaManifestPickerSheet(files: files, folderLabel: folderLabel),
 );
 
-/// Whether a file in a chosen folder is a manga manifest. A dotfile never is:
-/// macOS leaves a metadata file named `._vol.mokuro` beside each file it copies
-/// to a drive that isn't its own.
-bool isMangaManifestName(String name) =>
-    !name.startsWith('.') &&
-    (_isMokuro(name) || p.extension(name).toLowerCase() == '.html');
-
 /// The manifests ticked when the sheet opens: one per volume. mokuro can
 /// write `vol.mokuro`, `vol.html` and `vol.mobile.html` for one volume; the
 /// `.mokuro` wins, then the `.html`.
@@ -40,10 +33,10 @@ bool _isMokuro(String name) => p.extension(name).toLowerCase() == '.mokuro';
 
 bool _isMobileHtml(String name) => name.toLowerCase().endsWith('.mobile.html');
 
-/// What [name] is a manifest of: its name without `.mokuro`, `.html` or
+/// What [name] is a manifest of, its folder included: its path without `.mokuro`, `.html` or
 /// `.mobile.html`.
 String _volume(String name) {
-  final stem = p.basenameWithoutExtension(name.toLowerCase());
+  final stem = p.withoutExtension(name.toLowerCase());
   return _isMobileHtml(name) ? p.withoutExtension(stem) : stem;
 }
 

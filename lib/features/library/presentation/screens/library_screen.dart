@@ -29,6 +29,7 @@ import 'package:mekuru/features/manga/data/services/manga_cache_store.dart';
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/library/presentation/widgets/manga_cbz_export_action.dart';
 import 'package:mekuru/features/library/presentation/widgets/manga_manifest_picker_sheet.dart';
+import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:mekuru/features/library/presentation/widgets/continue_reading_card.dart';
 import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
@@ -1033,9 +1034,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return;
     }
 
-    final names = await AndroidSafService.listNamesInTreeDir(folder.treeUri);
-    final candidates = names.where(isMangaManifestName).toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final candidates = await findMangaManifests(
+      (dir) => AndroidSafService.listEntriesInTreeDir(folder.treeUri, dir),
+    );
 
     if (candidates.isEmpty) {
       if (!context.mounted) return;
@@ -1081,10 +1082,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return;
     }
 
-    final dir = Directory(dirPath);
-    List<FileSystemEntity> entities;
+    final List<String> candidates;
     try {
-      entities = await dir.list().toList();
+      candidates = await findMangaManifests((rel) async {
+        final entities = await Directory(
+          p.joinAll([dirPath, ...rel.split('/').where((s) => s.isNotEmpty)]),
+        ).list().toList();
+        return (
+          files: [
+            for (final f in entities.whereType<File>()) p.basename(f.path),
+          ],
+          folders: [
+            for (final d in entities.whereType<Directory>()) p.basename(d.path),
+          ],
+        );
+      });
     } catch (e) {
       logFailure('library.folder_read_failed', e);
       if (!context.mounted) return;
@@ -1093,14 +1105,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ).showSnackBar(SnackBar(content: Text(l10n.libraryReadFolderFailed)));
       return;
     }
-
-    final candidates =
-        entities
-            .whereType<File>()
-            .map((f) => p.basename(f.path))
-            .where(isMangaManifestName)
-            .toList()
-          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     if (candidates.isEmpty) {
       if (!context.mounted) return;
@@ -1120,7 +1124,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     if (selectedNames == null) return;
 
     await ref.read(bookImportProvider.notifier).importFiles([
-      for (final name in selectedNames) p.join(dirPath, name),
+      for (final name in selectedNames)
+        p.joinAll([dirPath, ...name.split('/')]),
     ], format: 'manga');
   }
 

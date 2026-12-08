@@ -5,14 +5,6 @@ import 'package:mekuru/features/library/presentation/widgets/manga_manifest_pick
 import '../../../../test_app.dart';
 
 void main() {
-  test('isMangaManifestName takes manifests, not macOS sidecar files', () {
-    expect(isMangaManifestName('vol1.mokuro'), isTrue);
-    expect(isMangaManifestName('Vol1.HTML'), isTrue);
-    expect(isMangaManifestName('._vol1.mokuro'), isFalse);
-    expect(isMangaManifestName('._vol1.html'), isFalse);
-    expect(isMangaManifestName('vol1.png'), isFalse);
-  });
-
   test('defaultManifestSelection ticks one manifest per volume', () {
     expect(
       defaultManifestSelection([
@@ -36,6 +28,17 @@ void main() {
         'Vol3.Mobile.HTML',
       ]),
       {'vol1.html', 'vol2.mobile.html', 'vol3.mokuro'},
+    );
+  });
+
+  test('defaultManifestSelection keeps same-named volumes of two folders', () {
+    expect(
+      defaultManifestSelection([
+        'A/Vol 1.mokuro',
+        'A/Vol 1.html',
+        'B/Vol 1.mokuro',
+      ]),
+      {'A/Vol 1.mokuro', 'B/Vol 1.mokuro'},
     );
   });
 

@@ -408,7 +408,7 @@
   "@libraryImportMokuroFolder": {
     "description": "Title for the Mokuro folder import option."
   },
-  "libraryImportMokuroFolderSubtitle": "Select the folder that contains a .mokuro or .html file alongside the images folder.",
+  "libraryImportMokuroFolderSubtitle": "Choose a folder with .mokuro or .html files and their images folders or archives. Subfolders are searched too.",
   "@libraryImportMokuroFolderSubtitle": {
     "description": "Subtitle for the Mokuro folder import option."
   },
@@ -432,7 +432,7 @@
   "@libraryCouldNotOpenMokuroProjectPage": {
     "description": "Snackbar shown when the Mokuro project link cannot be opened."
   },
-  "libraryNoMangaManifestFound": "No .mokuro or .html files found in the selected folder.",
+  "libraryNoMangaManifestFound": "No .mokuro or .html files found in the selected folder or its subfolders.",
   "@libraryNoMangaManifestFound": {
     "description": "Error shown when no supported manga manifest file is found."
   },

@@ -247,7 +247,7 @@
   "@libraryImportMokuroFolder": {
     "description": "Title for the Mokuro folder import option."
   },
-  "libraryImportMokuroFolderSubtitle": "请选择包含 .mokuro 或 .html 文件及图片文件夹的文件夹。",
+  "libraryImportMokuroFolderSubtitle": "请选择包含 .mokuro 或 .html 文件及其图片文件夹或压缩包的文件夹，子文件夹也会被搜索。",
   "@libraryImportMokuroFolderSubtitle": {
     "description": "Subtitle for the Mokuro folder import option."
   },
@@ -271,7 +271,7 @@
   "@libraryCouldNotOpenMokuroProjectPage": {
     "description": "Snackbar shown when the Mokuro project link cannot be opened."
   },
-  "libraryNoMangaManifestFound": "在选定的文件夹中未找到 .mokuro 或 .html 文件。",
+  "libraryNoMangaManifestFound": "在选定的文件夹及其子文件夹中未找到 .mokuro 或 .html 文件。",
   "@libraryNoMangaManifestFound": {
     "description": "Error shown when no supported manga manifest file is found."
   },
