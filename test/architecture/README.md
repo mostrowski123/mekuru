@@ -79,6 +79,8 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | iOS ownership from `SK2Transaction.transactions()`, not `restorePurchases()` | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | iOS workflows on `xcode-27` | nothing |
 | Pushed screens through `namedRoute`; full-bleed ones in `_fullBleedRoutes` | partly: `test/shared/app_routes_test.dart` (the first half) |
+| ML Kit on iOS: Runner's linker flags and resource bundle; d-date's binaries rechecked against Google's on a version bump | partly: `integration_test/handwriting_model_test.dart`, run by hand (in no workflow); nothing rechecks the binaries |
+| ML Kit Digital Ink kept from R8; handwriting changes checked on a release APK | nothing |
 | The Flutter pin moves in all seven workflows at once, after a local check on the new version | partly: `test/architecture/flutter_pin_test.dart` (the seven pins match) |
 | No ad-ID Analytics frameworks in `Runner.app` | "Verify native frameworks" in `build-ios-pr.yml` and `release-ios.yml` |
 | No `--build-name`, no Runner `MARKETING_VERSION` | nothing |
