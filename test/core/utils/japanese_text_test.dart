@@ -217,4 +217,30 @@ void main() {
       });
     });
   });
+
+  group('small kana', () {
+    int r(String c) => c.runes.single;
+
+    test('every small kana has a full-size form, in its own script', () {
+      const pairs = {
+        'ぁぃぅぇぉっゃゅょゎゕゖ': 'あいうえおつやゆよわかけ',
+        'ァィゥェォッャュョヮヵヶ': 'アイウエオツヤユヨワカケ',
+      };
+      for (final MapEntry(key: small, value: large) in pairs.entries) {
+        final smalls = small.runes.toList();
+        final larges = large.runes.toList();
+        for (var i = 0; i < smalls.length; i++) {
+          expect(largeKanaFor(smalls[i]), larges[i]);
+          expect(smallKanaFor(larges[i]), smalls[i]);
+        }
+      }
+    });
+
+    test('other characters have no other form', () {
+      for (final c in ['な', 'ン', 'ー', '合', 'a']) {
+        expect(largeKanaFor(r(c)), r(c), reason: c);
+        expect(smallKanaFor(r(c)), isNull, reason: c);
+      }
+    });
+  });
 }

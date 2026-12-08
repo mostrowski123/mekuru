@@ -129,6 +129,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonGotIt => '知道了';
 
   @override
+  String get settingsInfoTooltip => '这有什么作用？';
+
+  @override
   String get commonNoFilePicker => '此设备没有文件选择器，因此 Mekuru 无法在此打开存储中的文件。';
 
   @override
@@ -1477,6 +1480,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerFuriganaJlptLevelTitle => '为高于此等级的汉字注音';
+
+  @override
+  String get readerSmallKanaFuriganaTitle => '振假名中的小假名';
+
+  @override
+  String get readerSmallKanaFuriganaSubtitle => '显示为 がっしゅく，而不是 がつしゆく';
+
+  @override
+  String get readerSmallKanaFuriganaInfo =>
+      '有些书沿用旧的印刷习惯，用正常大小的假名书写振假名，所以「合宿」显示为 がつしゆく，而不是 がっしゅく。\n\n开启后，Mekuru 会把书中的振假名与它自己对每个词的读音进行比对。两者一致时，会把应当小写的假名（っ、ゃ、ゅ、ょ 等）缩小。不一致的振假名保持书中原样。\n\n书的文件不会被修改。关闭此项即可重新看到书中原来的振假名。';
 
   @override
   String get readerAllSettingsTooltip => '所有设置';
@@ -4717,6 +4730,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get commonGotIt => '知道了';
 
   @override
+  String get settingsInfoTooltip => '这有什么作用？';
+
+  @override
   String get commonNoFilePicker => '此设备没有文件选择器，因此 Mekuru 无法在此打开存储中的文件。';
 
   @override
@@ -6065,6 +6081,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get readerFuriganaJlptLevelTitle => '为高于此等级的汉字注音';
+
+  @override
+  String get readerSmallKanaFuriganaTitle => '振假名中的小假名';
+
+  @override
+  String get readerSmallKanaFuriganaSubtitle => '显示为 がっしゅく，而不是 がつしゆく';
+
+  @override
+  String get readerSmallKanaFuriganaInfo =>
+      '有些书沿用旧的印刷习惯，用正常大小的假名书写振假名，所以「合宿」显示为 がつしゆく，而不是 がっしゅく。\n\n开启后，Mekuru 会把书中的振假名与它自己对每个词的读音进行比对。两者一致时，会把应当小写的假名（っ、ゃ、ゅ、ょ 等）缩小。不一致的振假名保持书中原样。\n\n书的文件不会被修改。关闭此项即可重新看到书中原来的振假名。';
 
   @override
   String get readerAllSettingsTooltip => '所有设置';

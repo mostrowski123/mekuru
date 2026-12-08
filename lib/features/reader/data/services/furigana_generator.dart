@@ -122,45 +122,46 @@ class FuriganaGenerator {
       return {'source': input, 'segments': const <Map<String, Object?>>[]};
     }
 
-    final tokens = _tokenizer.tokenize(input);
-    if (tokens.isEmpty) {
-      return {
-        'source': input,
-        'segments': [
-          {'t': input},
-        ],
-      };
-    }
-
-    final segments = <Map<String, Object?>>[];
-    var cursor = 0;
-
-    for (final token in tokens) {
-      if (token.startInText > cursor) {
-        segments.add({'t': input.substring(cursor, token.startInText)});
-      }
-
-      if (token.reading.isEmpty || (skipToken?.call(token) ?? false)) {
-        segments.add({'t': token.surface});
-      } else {
-        final hira = katakanaToHiragana(token.reading);
-        final segs = segmentFurigana(token.surface, hira);
-        for (final s in segs) {
-          if (s.furigana == null) {
-            segments.add({'t': s.text});
-          } else {
-            segments.add({'t': s.text, 'f': s.furigana});
-          }
-        }
-      }
-
-      cursor = token.startInText + token.surface.length;
-    }
-
-    if (cursor < input.length) {
-      segments.add({'t': input.substring(cursor)});
-    }
-
-    return {'source': input, 'segments': segments};
+    return {
+      'source': input,
+      'segments': [
+        for (final span in furiganaSpans(
+          input,
+          _tokenizer.tokenize(input),
+          skipToken: skipToken,
+        ))
+          {'t': span.text, 'f': ?span.furigana},
+      ],
+    };
   }
+}
+
+/// [input] cut into spans that cover it end to end, by its [tokens]: each
+/// kanji run with its reading in hiragana, everything else bare. A token
+/// [skipToken] holds stays bare.
+List<FuriganaSegment> furiganaSpans(
+  String input,
+  List<TokenInfo> tokens, {
+  bool Function(TokenInfo token)? skipToken,
+}) {
+  if (tokens.isEmpty) return [FuriganaSegment(input)];
+  final spans = <FuriganaSegment>[];
+  var cursor = 0;
+  for (final token in tokens) {
+    if (token.startInText > cursor) {
+      spans.add(FuriganaSegment(input.substring(cursor, token.startInText)));
+    }
+    if (token.reading.isEmpty || (skipToken?.call(token) ?? false)) {
+      spans.add(FuriganaSegment(token.surface));
+    } else {
+      spans.addAll(
+        segmentFurigana(token.surface, katakanaToHiragana(token.reading)),
+      );
+    }
+    cursor = token.startInText + token.surface.length;
+  }
+  if (cursor < input.length) {
+    spans.add(FuriganaSegment(input.substring(cursor)));
+  }
+  return spans;
 }

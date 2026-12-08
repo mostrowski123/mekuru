@@ -100,6 +100,7 @@
   "@commonGotIt": {
     "description": "Acknowledgement action label."
   },
+  "settingsInfoTooltip": "¿Qué hace esto?",
   "commonNoFilePicker": "Este dispositivo no tiene selector de archivos, así que Mekuru no puede abrir archivos del almacenamiento aquí.",
   "ankidroidAlreadyInDeck": "Ya está en “{deck}”",
   "@ankidroidAlreadyInDeck": {
@@ -1657,6 +1658,9 @@
   "readerFuriganaAllKanji": "Todos los kanji",
   "readerFuriganaAboveLevel": "JLPT",
   "readerFuriganaJlptLevelTitle": "Furigana para kanji superiores a",
+  "readerSmallKanaFuriganaTitle": "Kana pequeños en el furigana",
+  "readerSmallKanaFuriganaSubtitle": "Muestra がっしゅく, no がつしゆく",
+  "readerSmallKanaFuriganaInfo": "Algunos libros escriben el furigana con kana de tamaño normal, un estilo de imprenta antiguo, así que 合宿 aparece como がつしゆく en lugar de がっしゅく.\n\nCon esta opción activada, Mekuru compara el furigana del libro con su propia lectura de cada palabra. Cuando coinciden, reduce los kana que deberían ser pequeños (っ, ゃ, ゅ, ょ y similares). El furigana que no coincide se queda tal como lo escribió el libro.\n\nEl archivo del libro no cambia. Desactiva la opción para volver a ver el furigana original del libro.",
   "@readerFuriganaAllKanji": {
     "description": "Furigana mode option that shows furigana above every kanji."
   },

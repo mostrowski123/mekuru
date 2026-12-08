@@ -3,32 +3,13 @@ import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/furigana_generator.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 
-class _FakeTokenizer implements FuriganaTokenizer {
-  _FakeTokenizer(this._byInput, {this.ready = true});
-  final Map<String, List<TokenInfo>> _byInput;
-  final bool ready;
-
-  @override
-  Future<bool> ensureReady() async => ready;
-
-  @override
-  List<TokenInfo> tokenize(String text) =>
-      _byInput[text] ?? const <TokenInfo>[];
-}
-
-TokenInfo _tok(String surface, String reading, int start) => TokenInfo(
-  surface: surface,
-  dictionaryForm: surface,
-  reading: reading,
-  pos: '',
-  startInText: start,
-);
+import '../../shared/fake_furigana_tokenizer.dart';
 
 Future<Map<String, Object?>> _generateOne(
   Map<String, List<TokenInfo>> tokensByInput,
   String input,
 ) async {
-  final generator = FuriganaGenerator(_FakeTokenizer(tokensByInput));
+  final generator = FuriganaGenerator(FakeFuriganaTokenizer(tokensByInput));
   return (await generator.generate([input]))!.first;
 }
 
@@ -38,7 +19,7 @@ void main() {
       // An uninitialized MeCab must surface as "unavailable" (null), never as
       // plain unannotated segments — the JS bridge caches those permanently.
       final generator = FuriganaGenerator(
-        _FakeTokenizer(const {}, ready: false),
+        FakeFuriganaTokenizer(const {}, ready: false),
       );
       expect(await generator.generate(['食べた']), isNull);
     });
@@ -56,7 +37,7 @@ void main() {
     test('aligns kanji+kana within a single token', () async {
       // 食べた → token surface "食べた", reading "タベタ"
       final result = await _generateOne({
-        '食べた': [_tok('食べた', 'タベタ', 0)],
+        '食べた': [fakeToken('食べた', 'タベタ', 0)],
       }, '食べた');
       expect(result['source'], '食べた');
       expect(result['segments'], [
@@ -70,10 +51,10 @@ void main() {
       // tokens (fake): 今日(キョウ)@0, は()@2, 晴れ(ハレ)@3, だ()@5
       final result = await _generateOne({
         '今日は晴れだ': [
-          _tok('今日', 'キョウ', 0),
-          _tok('は', '', 2),
-          _tok('晴れ', 'ハレ', 3),
-          _tok('だ', '', 5),
+          fakeToken('今日', 'キョウ', 0),
+          fakeToken('は', '', 2),
+          fakeToken('晴れ', 'ハレ', 3),
+          fakeToken('だ', '', 5),
         ],
       }, '今日は晴れだ');
       expect(result['segments'], [
@@ -87,7 +68,7 @@ void main() {
 
     test('token without a reading is emitted as bare text', () async {
       final result = await _generateOne({
-        'abc': [_tok('abc', '', 0)],
+        'abc': [fakeToken('abc', '', 0)],
       }, 'abc');
       expect(result['segments'], [
         {'t': 'abc'},
@@ -96,7 +77,7 @@ void main() {
 
     test('gaps between tokens are filled with bare text', () async {
       final result = await _generateOne({
-        'a食b': [_tok('食', 'ショク', 1)],
+        'a食b': [fakeToken('食', 'ショク', 1)],
       }, 'a食b');
       expect(result['segments'], [
         {'t': 'a'},
@@ -107,8 +88,8 @@ void main() {
 
     test('generate processes batched inputs in order', () async {
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '行く': [_tok('行く', 'イク', 0)],
+        FakeFuriganaTokenizer({
+          '行く': [fakeToken('行く', 'イク', 0)],
           'なし': const <TokenInfo>[],
         }),
       );
@@ -122,8 +103,12 @@ void main() {
 
     test('skipToken emits skipped tokens as bare text', () async {
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '憂鬱な日': [_tok('憂鬱', 'ユウウツ', 0), _tok('な', '', 2), _tok('日', 'ヒ', 3)],
+        FakeFuriganaTokenizer({
+          '憂鬱な日': [
+            fakeToken('憂鬱', 'ユウウツ', 0),
+            fakeToken('な', '', 2),
+            fakeToken('日', 'ヒ', 3),
+          ],
         }),
         skipToken: (t) => t.surface == '日',
       );
@@ -180,8 +165,8 @@ void main() {
         3,
         knownKanji: '憂'.runes.toSet(),
       ).skipToken!;
-      expect(skip(_tok('一', 'イチ', 0)), isTrue);
-      expect(skip(_tok('憂鬱', 'ユウウツ', 0)), isFalse);
+      expect(skip(fakeToken('一', 'イチ', 0)), isTrue);
+      expect(skip(fakeToken('憂鬱', 'ユウウツ', 0)), isFalse);
       expect(authoredRubyStripFor(FuriganaMode.aboveLevel, 3)!('一'), isTrue);
       expect(authoredRubyStripFor(FuriganaMode.aboveLevel, 3)!('憂鬱'), isFalse);
     });
@@ -192,9 +177,9 @@ void main() {
         3,
         knownKanji: known,
       ).skipToken!;
-      expect(skip(_tok('日本', 'ニホン', 0)), isTrue);
-      expect(skip(_tok('日本語', 'ニホンゴ', 0)), isFalse);
-      expect(skip(_tok('かな', 'カナ', 0)), isTrue);
+      expect(skip(fakeToken('日本', 'ニホン', 0)), isTrue);
+      expect(skip(fakeToken('日本語', 'ニホンゴ', 0)), isFalse);
+      expect(skip(fakeToken('かな', 'カナ', 0)), isTrue);
     });
 
     test('wanikani strips authored ruby whose base is fully known', () {
@@ -209,17 +194,17 @@ void main() {
 
     test('wanikani with an empty known set annotates every kanji', () {
       final skip = furiganaGeneratorFor(FuriganaMode.wanikani, 3).skipToken!;
-      expect(skip(_tok('日', 'ヒ', 0)), isFalse);
-      expect(skip(_tok('かな', 'カナ', 0)), isTrue);
+      expect(skip(fakeToken('日', 'ヒ', 0)), isFalse);
+      expect(skip(fakeToken('かな', 'カナ', 0)), isTrue);
     });
 
     test('wanikani generator emits known-only tokens bare', () async {
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
+        FakeFuriganaTokenizer({
           '日本の言葉': [
-            _tok('日本', 'ニホン', 0),
-            _tok('の', '', 2),
-            _tok('言葉', 'コトバ', 3),
+            fakeToken('日本', 'ニホン', 0),
+            fakeToken('の', '', 2),
+            fakeToken('言葉', 'コトバ', 3),
           ],
         }),
         skipToken: furiganaGeneratorFor(

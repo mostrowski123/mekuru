@@ -13,6 +13,7 @@ import '../../data/models/epub_models.dart';
 import '../../data/models/reader_settings.dart';
 import '../../data/services/epub_locations_cache.dart';
 import '../../data/services/furigana_generator.dart';
+import '../../data/services/ruby_small_kana.dart';
 import '../reader_interaction_logic.dart';
 import 'bridge_transfer.dart';
 import 'custom_epub_controller.dart';
@@ -58,6 +59,11 @@ class EpubSelectionData {
 /// section's images (`img, svg image`).
 typedef EpubImageRef = ({String href, int index});
 
+/// A bridge call's batch: `callDartAsync(name, [a, b])` arrives as
+/// `[[a, b]]`, a call that spreads its arguments as `[a, b]`.
+List<dynamic> _batchArg(List<dynamic> data) =>
+    data.isNotEmpty && data[0] is List ? data[0] as List : data;
+
 /// Custom EPUB viewer backed by InAppWebView + epub.js.
 ///
 /// All page navigation is driven exclusively by Dart (via
@@ -84,6 +90,7 @@ class CustomEpubViewer extends StatefulWidget {
     required this.furiganaMode,
     this.furiganaJlptLevel = 3,
     this.furiganaKnownKanji = const {},
+    this.smallKanaFurigana = false,
     this.onLoaded,
     this.onChaptersLoaded,
     this.onRelocated,
@@ -151,6 +158,10 @@ class CustomEpubViewer extends StatefulWidget {
   /// Known kanji (runes) used while [furiganaMode] is
   /// [FuriganaMode.wanikani]. Read per bridge call like [furiganaJlptLevel].
   final Set<int> furiganaKnownKanji;
+
+  /// Show the book's own furigana with its small kana from the first
+  /// section on; later changes go through the controller.
+  final bool smallKanaFurigana;
 
   final VoidCallback? onLoaded;
   final ValueChanged<List<EpubChapter>>? onChaptersLoaded;
@@ -641,9 +652,7 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
     controller.addJavaScriptHandler(
       handlerName: 'generateFurigana',
       callback: (data) {
-        // Accept either ['a','b'] or [['a','b']] depending on how the JS
-        // bridge serializes the batch.
-        final raw = data.isNotEmpty && data[0] is List ? data[0] as List : data;
+        final raw = _batchArg(data);
         final inputs = raw.map((e) => e?.toString() ?? '').toList();
         // The webview plugin awaits this future before resolving the JS
         // promise, so the reply blocks until MeCab is ready (or null).
@@ -660,7 +669,7 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
     controller.addJavaScriptHandler(
       handlerName: 'needsFurigana',
       callback: (data) {
-        final raw = data.isNotEmpty && data[0] is List ? data[0] as List : data;
+        final raw = _batchArg(data);
         // Pure character-level check — no MeCab, so it answers immediately.
         // Built per call so the mode's current threshold applies; an
         // unfiltered mode (null) keeps every authored ruby visible.
@@ -673,6 +682,16 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
           for (final e in raw) needsFurigana?.call(e?.toString() ?? '') ?? true,
         ];
       },
+    );
+
+    controller.addJavaScriptHandler(
+      handlerName: 'smallKanaRuby',
+      // The reply waits for MeCab, like generateFurigana's; null when it
+      // cannot come up.
+      callback: (data) => smallKanaRubyFixBlocks(
+        const MecabFuriganaTokenizer(),
+        _batchArg(data),
+      ),
     );
 
     controller.addJavaScriptHandler(
@@ -794,7 +813,8 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
       '$furiganaParam, '
       '${widget.verticalTextBlocks}, '
       '${cachedLocations ?? 'null'}, '
-      '${widget.twoPageMinWidth}'
+      '${widget.twoPageMinWidth}, '
+      '${widget.smallKanaFurigana}'
       ')',
     );
 

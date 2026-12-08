@@ -20,6 +20,7 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
   static const _keepScreenOnKey = 'reader.keep_screen_on';
   static const _sepiaIntensityKey = 'reader.sepia_intensity';
   static const _disableLinksKey = 'reader.disable_links';
+  static const _smallKanaFuriganaKey = 'reader.furigana_small_kana';
   static const _furiganaModeKey = 'reader.furigana_mode';
   static const _furiganaJlptLevelKey = 'reader.furigana_jlpt_level';
   static const _furiganaWanikaniMinStageKey =
@@ -54,6 +55,7 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
     _keepScreenOnKey,
     _sepiaIntensityKey,
     _disableLinksKey,
+    _smallKanaFuriganaKey,
     _furiganaModeKey,
     _furiganaJlptLevelKey,
     _furiganaWanikaniMinStageKey,
@@ -98,6 +100,7 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
       keepScreenOn: prefs.getBool(_keepScreenOnKey) ?? false,
       sepiaIntensity: prefs.getDouble(_sepiaIntensityKey) ?? 0.5,
       disableLinks: prefs.getBool(_disableLinksKey) ?? false,
+      smallKanaFurigana: prefs.getBool(_smallKanaFuriganaKey) ?? false,
       furiganaMode: furiganaModeFromString(prefs.getString(_furiganaModeKey)),
       furiganaJlptLevel: (prefs.getInt(_furiganaJlptLevelKey) ?? 3).clamp(1, 5),
       furiganaWanikaniMinStage:
@@ -148,6 +151,7 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
     await prefs.setBool(_keepScreenOnKey, settings.keepScreenOn);
     await prefs.setDouble(_sepiaIntensityKey, settings.sepiaIntensity);
     await prefs.setBool(_disableLinksKey, settings.disableLinks);
+    await prefs.setBool(_smallKanaFuriganaKey, settings.smallKanaFurigana);
     await prefs.setString(_furiganaModeKey, settings.furiganaMode.storageValue);
     await prefs.setInt(_furiganaJlptLevelKey, settings.furiganaJlptLevel);
     await prefs.setInt(

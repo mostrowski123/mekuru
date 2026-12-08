@@ -100,6 +100,7 @@
   "@commonGotIt": {
     "description": "Acknowledgement action label."
   },
+  "settingsInfoTooltip": "Apa fungsinya?",
   "commonNoFilePicker": "Perangkat ini tidak memiliki pemilih file, sehingga Mekuru tidak dapat membuka file dari penyimpanan di sini.",
   "ankidroidAlreadyInDeck": "Sudah ada di “{deck}”",
   "@ankidroidAlreadyInDeck": {
@@ -1657,6 +1658,9 @@
   "readerFuriganaAllKanji": "Semua kanji",
   "readerFuriganaAboveLevel": "JLPT",
   "readerFuriganaJlptLevelTitle": "Furigana untuk kanji di atas",
+  "readerSmallKanaFuriganaTitle": "Kana kecil di furigana",
+  "readerSmallKanaFuriganaSubtitle": "Tampilkan がっしゅく, bukan がつしゆく",
+  "readerSmallKanaFuriganaInfo": "Beberapa buku menulis furigana dengan kana berukuran penuh, gaya cetak lama, sehingga 合宿 tampil sebagai がつしゆく, bukan がっしゅく.\n\nJika ini aktif, Mekuru mencocokkan furigana buku dengan bacaannya sendiri untuk setiap kata. Jika cocok, kana yang seharusnya kecil (っ, ゃ, ゅ, ょ, dan sejenisnya) dikecilkan. Furigana yang tidak cocok tetap seperti yang ditulis buku.\n\nFile buku tidak diubah. Matikan ini untuk melihat lagi furigana asli buku.",
   "@readerFuriganaAllKanji": {
     "description": "Furigana mode option that shows furigana above every kanji."
   },

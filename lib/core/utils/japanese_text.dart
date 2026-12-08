@@ -61,6 +61,27 @@ bool isHiragana(int rune) =>
 int katakanaRuneToHiragana(int rune) =>
     (rune >= 0x30A1 && rune <= 0x30F6) ? rune - 0x60 : rune;
 
+/// Small kana (捨て仮名) to their full-size forms, hiragana and katakana.
+const _smallToLargeKana = {
+  0x3041: 0x3042, 0x3043: 0x3044, 0x3045: 0x3046, 0x3047: 0x3048, // ぁぃぅぇ
+  0x3049: 0x304A, 0x3063: 0x3064, 0x3083: 0x3084, 0x3085: 0x3086, // ぉっゃゅ
+  0x3087: 0x3088, 0x308E: 0x308F, 0x3095: 0x304B, 0x3096: 0x3051, // ょゎゕゖ
+  0x30A1: 0x30A2, 0x30A3: 0x30A4, 0x30A5: 0x30A6, 0x30A7: 0x30A8, // ァィゥェ
+  0x30A9: 0x30AA, 0x30C3: 0x30C4, 0x30E3: 0x30E4, 0x30E5: 0x30E6, // ォッャュ
+  0x30E7: 0x30E8, 0x30EE: 0x30EF, 0x30F5: 0x30AB, 0x30F6: 0x30B1, // ョヮヵヶ
+};
+
+final _largeToSmallKana = {
+  for (final MapEntry(:key, :value) in _smallToLargeKana.entries) value: key,
+};
+
+/// The full-size form of a small kana; any other rune unchanged.
+int largeKanaFor(int rune) => _smallToLargeKana[rune] ?? rune;
+
+/// The small form of a full-size kana such as つ or ヤ, in the same script;
+/// null for a rune that has none.
+int? smallKanaFor(int rune) => _largeToSmallKana[rune];
+
 /// Convert katakana in [text] to hiragana; see [katakanaRuneToHiragana]
 /// for the per-rune rule.
 String katakanaToHiragana(String text) {

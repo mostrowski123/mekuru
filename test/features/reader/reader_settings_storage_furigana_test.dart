@@ -187,4 +187,27 @@ void main() {
       },
     );
   });
+
+  group('small kana in book furigana', () {
+    test('is off until the user turns it on', () async {
+      SharedPreferences.setMockInitialValues({'reader.font_size': 24.0});
+      final loaded = await SharedPreferencesReaderSettingsStorage().load();
+      expect(loaded!.smallKanaFurigana, isFalse);
+      expect(const ReaderSettings().smallKanaFurigana, isFalse);
+    });
+
+    test('is saved and loaded', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = SharedPreferencesReaderSettingsStorage();
+      await storage.save(const ReaderSettings(smallKanaFurigana: true));
+      expect((await storage.load())!.smallKanaFurigana, isTrue);
+    });
+
+    test('is one of the keys a backup carries', () {
+      expect(
+        SharedPreferencesReaderSettingsStorage.allKeys,
+        contains('reader.furigana_small_kana'),
+      );
+    });
+  });
 }

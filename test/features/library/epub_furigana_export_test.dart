@@ -9,30 +9,10 @@ import 'package:mekuru/features/library/data/services/epub_furigana_export.dart'
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/furigana_generator.dart';
-import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
-class _FakeTokenizer implements FuriganaTokenizer {
-  _FakeTokenizer(this._byInput, {this.ready = true});
-  final Map<String, List<TokenInfo>> _byInput;
-  final bool ready;
-
-  @override
-  Future<bool> ensureReady() async => ready;
-
-  @override
-  List<TokenInfo> tokenize(String text) =>
-      _byInput[text] ?? const <TokenInfo>[];
-}
-
-TokenInfo _tok(String surface, String reading, int start) => TokenInfo(
-  surface: surface,
-  dictionaryForm: surface,
-  reading: reading,
-  pos: '',
-  startInText: start,
-);
+import '../../shared/fake_furigana_tokenizer.dart';
 
 /// [writeFuriganaEpub]'s output as bytes. The app never reads it this way:
 /// it would hold the whole book in memory.
@@ -199,8 +179,8 @@ void main() {
   group('annotateXhtml', () {
     test('rewrites kanji text and survives html entities', () async {
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '今日\u00a0&明日': [_tok('今日', 'キョウ', 0)],
+        FakeFuriganaTokenizer({
+          '今日\u00a0&明日': [fakeToken('今日', 'キョウ', 0)],
         }),
       );
       final result = await annotateXhtml(
@@ -217,14 +197,14 @@ void main() {
     });
 
     test('returns null on unparseable input', () async {
-      final generator = FuriganaGenerator(_FakeTokenizer(const {}));
+      final generator = FuriganaGenerator(FakeFuriganaTokenizer(const {}));
       expect(await annotateXhtml('<p>今日<broken', generator), isNull);
     });
 
     test(
       'stripRubyWhere unwraps matching authored ruby, keeps the rest',
       () async {
-        final generator = FuriganaGenerator(_FakeTokenizer(const {}));
+        final generator = FuriganaGenerator(FakeFuriganaTokenizer(const {}));
         final result = await annotateXhtml(
           chapter(
             '<p><ruby>今日<rt>きょう</rt></ruby>は'
@@ -246,8 +226,8 @@ void main() {
     test('mode all annotates chapters, preserves other entries', () async {
       final path = await writeEpub(buildTestEpub(chapter('<p>今日</p>')));
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '今日': [_tok('今日', 'キョウ', 0)],
+        FakeFuriganaTokenizer({
+          '今日': [fakeToken('今日', 'キョウ', 0)],
         }),
       );
 
@@ -305,9 +285,9 @@ void main() {
       );
       const level = 3;
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '今日': [_tok('今日', 'キョウ', 0)],
-          'と憂鬱': [_tok('と', 'ト', 0), _tok('憂鬱', 'ユウウツ', 1)],
+        FakeFuriganaTokenizer({
+          '今日': [fakeToken('今日', 'キョウ', 0)],
+          'と憂鬱': [fakeToken('と', 'ト', 0), fakeToken('憂鬱', 'ユウウツ', 1)],
         }),
         skipToken: (t) => !wordNeedsFuriganaAboveLevel(t.surface, level),
       );
@@ -340,9 +320,9 @@ void main() {
       );
       final known = '今日'.runes.toSet();
       final generator = FuriganaGenerator(
-        _FakeTokenizer({
-          '今日': [_tok('今日', 'キョウ', 0)],
-          'と憂鬱': [_tok('と', 'ト', 0), _tok('憂鬱', 'ユウウツ', 1)],
+        FakeFuriganaTokenizer({
+          '今日': [fakeToken('今日', 'キョウ', 0)],
+          'と憂鬱': [fakeToken('と', 'ト', 0), fakeToken('憂鬱', 'ユウウツ', 1)],
         }),
         skipToken: furiganaGeneratorFor(
           FuriganaMode.wanikani,
@@ -394,7 +374,7 @@ void main() {
     test('returns null when the tokenizer cannot come up', () async {
       final path = await writeEpub(buildTestEpub(chapter('<p>今日</p>')));
       final generator = FuriganaGenerator(
-        _FakeTokenizer(const {}, ready: false),
+        FakeFuriganaTokenizer(const {}, ready: false),
       );
 
       expect(
@@ -482,8 +462,8 @@ void main() {
       () async {
         final path = await writeEpub(buildTestEpub('<p>今日<broken'));
         final generator = FuriganaGenerator(
-          _FakeTokenizer({
-            '今日': [_tok('今日', 'キョウ', 0)],
+          FakeFuriganaTokenizer({
+            '今日': [fakeToken('今日', 'キョウ', 0)],
           }),
         );
 

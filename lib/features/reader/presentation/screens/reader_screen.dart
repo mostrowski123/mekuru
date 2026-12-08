@@ -444,6 +444,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _epubController.setDisableLinks(next.disableLinks);
       }
 
+      if (previous.smallKanaFurigana != next.smallKanaFurigana && _bookShown) {
+        _epubController.setSmallKanaFurigana(next.smallKanaFurigana);
+      }
+
       // A JLPT-level change while in aboveLevel re-pushes the mode: the JS
       // side clears its annotation cache and re-processes on that call.
       final furiganaChanged =
@@ -566,6 +570,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             furiganaMode: settings.furiganaMode,
                             furiganaJlptLevel: settings.furiganaJlptLevel,
                             furiganaKnownKanji: wanikaniKnownKanji,
+                            smallKanaFurigana: settings.smallKanaFurigana,
                             userFont: _userFont,
                             onUserFontFailed: _onUserFontFailed,
                             onLoaded: viewer.loaded,

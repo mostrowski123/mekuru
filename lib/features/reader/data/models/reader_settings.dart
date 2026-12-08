@@ -213,6 +213,11 @@ class ReaderSettings {
   /// styled blue regardless of this setting.
   final bool disableLinks;
 
+  /// When true, a book's own furigana written in full-size kana (an older
+  /// printing style, 合宿 as がつしゆく) is shown with its small kana, where
+  /// MeCab's reading of the word agrees. The book file is not changed.
+  final bool smallKanaFurigana;
+
   /// Controls whether and how furigana is rendered above kanji in the reader.
   ///
   /// - [FuriganaMode.hide]: hide all furigana, including EPUB-authored ruby.
@@ -290,6 +295,7 @@ class ReaderSettings {
     this.keepScreenOn = false,
     this.sepiaIntensity = 0.5,
     this.disableLinks = false,
+    this.smallKanaFurigana = false,
     this.furiganaMode = FuriganaMode.book,
     this.furiganaJlptLevel = 3,
     this.furiganaWanikaniMinStage = 9,
@@ -322,6 +328,7 @@ class ReaderSettings {
     bool? keepScreenOn,
     double? sepiaIntensity,
     bool? disableLinks,
+    bool? smallKanaFurigana,
     FuriganaMode? furiganaMode,
     int? furiganaJlptLevel,
     int? furiganaWanikaniMinStage,
@@ -357,6 +364,7 @@ class ReaderSettings {
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       sepiaIntensity: sepiaIntensity ?? this.sepiaIntensity,
       disableLinks: disableLinks ?? this.disableLinks,
+      smallKanaFurigana: smallKanaFurigana ?? this.smallKanaFurigana,
       furiganaMode: furiganaMode ?? this.furiganaMode,
       furiganaJlptLevel: furiganaJlptLevel ?? this.furiganaJlptLevel,
       furiganaWanikaniMinStage:

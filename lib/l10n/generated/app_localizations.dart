@@ -324,6 +324,12 @@ abstract class AppLocalizations {
   /// **'Got it'**
   String get commonGotIt;
 
+  /// Tooltip of the info button beside a setting, which opens an explanation of what the setting does
+  ///
+  /// In en, this message translates to:
+  /// **'What does this do?'**
+  String get settingsInfoTooltip;
+
   /// Shown when the user tries to import a book, dictionary or font from a file on an Android device that has no system file picker (some e-readers).
   ///
   /// In en, this message translates to:
@@ -2657,6 +2663,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Furigana for kanji above'**
   String get readerFuriganaJlptLevelTitle;
+
+  /// EPUB reader setting: show a book's own furigana with small kana (っ, ゃ, ゅ, ょ) where the book wrote them full size
+  ///
+  /// In en, this message translates to:
+  /// **'Small kana in furigana'**
+  String get readerSmallKanaFuriganaTitle;
+
+  /// Subtitle of the small kana furigana setting, with an example of what it changes
+  ///
+  /// In en, this message translates to:
+  /// **'Show がっしゅく, not がつしゆく'**
+  String get readerSmallKanaFuriganaSubtitle;
+
+  /// Explanation shown by the info button of the small kana furigana setting
+  ///
+  /// In en, this message translates to:
+  /// **'Some books write furigana with full-size kana, an older printing style, so 合宿 shows がつしゆく instead of がっしゅく.\n\nWhen this is on, Mekuru checks the book\'s furigana against its own reading of each word. Where they match, it shrinks the kana that should be small (っ, ゃ, ゅ, ょ and similar). Furigana that doesn\'t match stays as the book wrote it.\n\nThe book file isn\'t changed. Turn this off to see the book\'s original furigana again.'**
+  String get readerSmallKanaFuriganaInfo;
 
   /// Tooltip for the button in the reader quick settings sheets that opens the full reading settings screen.
   ///

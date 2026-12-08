@@ -152,6 +152,21 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           WanikaniFuriganaRow(onSettingChanged: onSettingChanged),
         ],
+        if (settings.furiganaMode != FuriganaMode.hide)
+          SettingsSwitchRow(
+            icon: Icons.text_decrease,
+            title: l10n.readerSmallKanaFuriganaTitle,
+            subtitle: l10n.readerSmallKanaFuriganaSubtitle,
+            info: (
+              title: l10n.readerSmallKanaFuriganaTitle,
+              body: l10n.readerSmallKanaFuriganaInfo,
+            ),
+            value: settings.smallKanaFurigana,
+            onChanged: (value) {
+              notifier.setSmallKanaFurigana(value);
+              onSettingChanged('small_kana_furigana', value);
+            },
+          ),
 
         // ── Display ──
         SettingsSectionHeader.sheet(title: l10n.readerSettingsSectionDisplay),

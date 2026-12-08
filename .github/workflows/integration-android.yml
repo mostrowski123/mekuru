@@ -241,6 +241,7 @@ jobs:
             integration_test/word_tap_lookup_furigana_book_test.dart
             integration_test/word_tap_lookup_furigana_above_level_test.dart
             integration_test/word_tap_lookup_furigana_wanikani_test.dart
+            integration_test/furigana_small_kana_test.dart
             integration_test/reader_bridge_regression_test.dart
             integration_test/reader_renderer_gone_test.dart
             integration_test/reader_ready_signal_lost_test.dart

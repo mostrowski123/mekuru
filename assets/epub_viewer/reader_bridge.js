@@ -15,6 +15,7 @@ var _highlightPressTs = 0;           // When a long press last opened a highligh
 var _disableLinks = false;           // When true, links trigger dictionary instead of navigating
 var _furiganaMode = 'book';          // 'hide' | 'book' | 'all' | 'aboveLevel' | 'wanikani'
 var _furiganaProcessedDocs = new WeakSet(); // iframe documents already processed
+var _smallKanaFurigana = false;      // The book's own furigana with its small kana (setSmallKanaFurigana)
 // Armed by navigation (initial display, page turns, TOC/CFI/progress jumps)
 // and consumed by the next 'relocated' event. Re-layout relocations (font
 // size, margins, rotation → resize + re-display of the same page) never arm
@@ -189,8 +190,9 @@ function applyUserFont() {
   for (var i = 0; i < docs.length; i++) _registerUserFont(docs[i].defaultView, docs[i]);
 }
 
-function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, forceHorizontalAxis, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth) {
+function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, forceHorizontalAxis, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth, smallKanaFurigana) {
   if (typeof furiganaMode === 'string') _furiganaMode = furiganaMode;
+  _smallKanaFurigana = smallKanaFurigana === true;
   _scrollView = (flow === 'scrolled');
   _twoPageMinWidth = typeof twoPageMinWidth === 'number' ? twoPageMinWidth : null;
   window._twoPage = twoPageAt(window.innerWidth);
@@ -467,6 +469,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
     // Furigana: inject visibility style and (lazily) generate ruby for kanji.
     applyFuriganaStyleToDoc(doc);
     processSectionForFurigana(doc);
+    fixBookFuriganaKana(doc);
     fitImagePage(contents);
 
     if (_scrollView) addScrollEndSpace(contents);
@@ -1205,6 +1208,7 @@ function setFuriganaMode(mode) {
     }
     applyFuriganaStyleToDoc(docs[i]);
     processSectionForFurigana(docs[i]);
+    fixBookFuriganaKana(docs[i]);
   }
   // The stored location was computed against the wrappers just removed;
   // recompute it (and let Dart re-save progress) against the clean DOM.
@@ -1213,6 +1217,119 @@ function setFuriganaMode(mode) {
     _holdPlace = true;
     rendition.reportLocation();
   }
+}
+
+function setSmallKanaFurigana(on) {
+  _smallKanaFurigana = on === true;
+  var docs = _renderedIframeDocs();
+  for (var i = 0; i < docs.length; i++) {
+    if (_smallKanaFurigana) {
+      fixBookFuriganaKana(docs[i]);
+      continue;
+    }
+    var fixed = docs[i].querySelectorAll('rt[data-mekuru-rt]');
+    for (var j = 0; j < fixed.length; j++) {
+      fixed[j].firstChild.nodeValue = fixed[j].getAttribute('data-mekuru-rt');
+      fixed[j].removeAttribute('data-mekuru-rt');
+    }
+  }
+}
+
+// Furigana with a full-size kana that MeCab's reading may have small:
+// っ ゃ ゅ ょ, either script (the kana smallKanaRubyFix shrinks). A block
+// with such furigana is sent whole.
+var _largeKanaRegex = /[つやゆよツヤユヨ]/;
+// Dart's answers by block (its text and furigana): a section laid out
+// again (resize, font) asks MeCab nothing.
+var _smallKanaCache = new Map();
+var SMALL_KANA_CACHE_MAX = 2000;
+// Blocks per call, so MeCab's work comes in pieces and frames draw between.
+var SMALL_KANA_BATCH = 20;
+
+// Shows the book's own furigana with its small kana (合宿 written がつしゆく
+// shows がっしゅく), where MeCab's reading of the word agrees. Dart decides
+// (smallKanaRubyFixBlocks) from each block's text without its furigana and
+// where each ruby's base sits in it. The book's furigana is kept in
+// data-mekuru-rt for setSmallKanaFurigana(false), which also marks it done.
+// Only rt text changes, kana for kana: text lookups, page counts and CFIs
+// never read it. A null answer (MeCab not up) leaves the furigana for the
+// next pass (a toggle, a mode change, the section laid out again) to ask.
+function fixBookFuriganaKana(doc) {
+  if (!_smallKanaFurigana || _furiganaMode === 'hide' || !doc || !doc.body) return;
+
+  // The rt of each ruby, and the blocks with one to fix. Every rt of such a
+  // block goes: ruby kanji by kanji is read as one word, and
+  // 結[けつ]婚[こん] is fixed only with こん beside けつ.
+  var rtOf = new Map();
+  var toFix = new Set();
+  var rts = doc.body.querySelectorAll('ruby:not(.mekuru-furigana) > rt');
+  for (var i = 0; i < rts.length; i++) {
+    var rt = rts[i];
+    if (rt.hasAttribute('data-mekuru-rt') || rt.childNodes.length !== 1 ||
+        rt.firstChild.nodeType !== Node.TEXT_NODE) continue;
+    rtOf.set(rt.parentElement, rt);
+    if (_largeKanaRegex.test(rt.firstChild.nodeValue)) {
+      toFix.add(nearestBlock(rt.parentElement));
+    }
+  }
+
+  // Each block's text as lookups read it, with where each ruby's base sits.
+  var asks = [];
+  toFix.forEach(function (block) {
+    var runs = [];
+    var runRts = [];
+    var text = getBlockTextWithoutRt(block, function (node, at) {
+      var ruby = node.parentElement && node.parentElement.closest('ruby');
+      var rt = ruby && rtOf.get(ruby);
+      if (rt && runRts[runRts.length - 1] === rt) {
+        runs[runs.length - 1].end = at + node.nodeValue.length;
+      } else if (rt) {
+        runs.push({ start: at, end: at + node.nodeValue.length,
+                    rt: rt.firstChild.nodeValue });
+        runRts.push(rt);
+      }
+    });
+    if (!runs.length) return;
+    var block = { text: text, runs: runs };
+    var key = JSON.stringify(block);
+    var cached = _smallKanaCache.get(key);
+    if (cached) _applySmallKana(runRts, cached);
+    else asks.push({ block: block, rts: runRts, key: key });
+  });
+
+  for (var start = 0; start < asks.length; start += SMALL_KANA_BATCH) {
+    _askSmallKana(asks.slice(start, start + SMALL_KANA_BATCH));
+  }
+}
+
+function _askSmallKana(asks) {
+  callDartAsync('smallKanaRuby', asks.map(function (a) { return a.block; }))
+    .then(function (fixes) {
+      if (!Array.isArray(fixes)) {
+        console.warn('[EPUB_BRIDGE] small kana: tokenizer unavailable; left for retry');
+        return;
+      }
+      for (var i = 0; i < asks.length && i < fixes.length; i++) {
+        _cachePut(_smallKanaCache, SMALL_KANA_CACHE_MAX, asks[i].key, fixes[i]);
+        _applySmallKana(asks[i].rts, fixes[i]);
+      }
+    }, function (e) {
+      console.error('[EPUB_BRIDGE] smallKanaRuby failed:', e);
+    });
+}
+
+// Puts Dart's [fixes] (null: unchanged) into [rts], keeping the book's text.
+function _applySmallKana(rts, fixes) {
+  // Turned off while Dart was reading: the book's furigana stays.
+  if (!_smallKanaFurigana) return;
+  var changed = 0;
+  for (var i = 0; i < rts.length; i++) {
+    if (fixes[i] == null || rts[i].hasAttribute('data-mekuru-rt')) continue;
+    rts[i].setAttribute('data-mekuru-rt', rts[i].firstChild.nodeValue);
+    rts[i].firstChild.nodeValue = fixes[i];
+    changed++;
+  }
+  if (changed) console.log('[EPUB_BRIDGE] small kana: ' + changed + ' rt changed');
 }
 
 // Tags publisher-authored ruby whose base text is entirely below the
@@ -1397,14 +1514,14 @@ function _redrawMarksSoon() {
 
 function _cacheFurigana(text, ann) {
   // Cache failures as a sentinel so the text isn't re-requested forever.
-  if (!ann) ann = { failed: true };
-  if (_furiganaCache.size >= FURI_CACHE_MAX) {
-    // Simple FIFO eviction: drop the oldest entry. Map preserves insertion
-    // order, so .keys().next() gives the oldest key.
-    var oldest = _furiganaCache.keys().next().value;
-    _furiganaCache.delete(oldest);
-  }
-  _furiganaCache.set(text, ann);
+  _cachePut(_furiganaCache, FURI_CACHE_MAX, text, ann || { failed: true });
+}
+
+// Puts [key] in [cache], first dropping the oldest entry when it holds
+// [max]: a Map keeps insertion order, so keys().next() is the oldest.
+function _cachePut(cache, max, key, value) {
+  if (cache.size >= max) cache.delete(cache.keys().next().value);
+  cache.set(key, value);
 }
 
 function _applyFuriganaAnnotation(doc, node, ann) {
@@ -2254,14 +2371,7 @@ function getTextAtPoint(clientX, clientY, doc) {
       }
     }
 
-    // Find the nearest block-level ancestor
-    var blockTags = ['P', 'DIV', 'LI', 'TD', 'TH', 'BLOCKQUOTE', 'SECTION',
-                     'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BODY'];
-    var block = node.parentElement;
-    while (block && blockTags.indexOf(block.tagName) === -1) {
-      block = block.parentElement;
-    }
-    if (!block) block = doc.body;
+    var block = nearestBlock(node);
 
     // Collect full text content and compute character offset
     // by walking text nodes in document order
@@ -2340,16 +2450,33 @@ function getTextAtPoint(clientX, clientY, doc) {
   }
 }
 
-function getBlockTextWithoutRt(block) {
+// [block]'s text without its ruby annotations, as text lookups read it.
+// [onText], when given, is told each text node kept and where it starts.
+function getBlockTextWithoutRt(block, onText) {
   var text = '';
   var walker = block.ownerDocument.createTreeWalker(
     block, NodeFilter.SHOW_TEXT, null, false
   );
   var current;
   while ((current = walker.nextNode())) {
-    if (!isInRubyAnnotation(current, block)) text += current.textContent;
+    if (isInRubyAnnotation(current, block)) continue;
+    if (onText) onText(current, text.length);
+    text += current.textContent;
   }
   return text;
+}
+
+var BLOCK_TAGS = ['p', 'div', 'li', 'td', 'th', 'blockquote', 'section',
+                  'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body'];
+
+// The nearest block-level element around [node], else its document's body.
+// localName: lowercase in XHTML documents too, unlike tagName.
+function nearestBlock(node) {
+  var block = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  while (block && BLOCK_TAGS.indexOf(block.localName) === -1) {
+    block = block.parentElement;
+  }
+  return block || node.ownerDocument.body;
 }
 
 // Whether [node] sits in a ruby annotation below [root] (null: anywhere):
@@ -2504,14 +2631,7 @@ function expandSelectionToSentence(doc, contents) {
       }
     }
 
-    // Find block-level ancestor
-    var blockTags = ['P', 'DIV', 'LI', 'TD', 'TH', 'BLOCKQUOTE', 'SECTION',
-                     'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BODY'];
-    var block = node.parentElement;
-    while (block && blockTags.indexOf(block.tagName) === -1) {
-      block = block.parentElement;
-    }
-    if (!block) block = doc.body;
+    var block = nearestBlock(node);
 
     // Get block text (excluding furigana) and find character offset
     var blockText = getBlockTextWithoutRt(block);

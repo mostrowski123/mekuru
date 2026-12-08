@@ -312,6 +312,58 @@ void main() {
     expect(tester.widget<SettingsSwitchRow>(row).onChanged, isNull);
   });
 
+  group('small kana in furigana', () {
+    final row = find.ancestor(
+      of: find.textContaining('Small kana in furigana'),
+      matching: find.byType(SettingsSwitchRow),
+    );
+
+    testWidgets('is off, and turns on for every book', (tester) async {
+      final changes = <String>[];
+      final container = await _pumpSheet(
+        tester,
+        onSettingChanged: (setting, value) => changes.add(setting),
+      );
+      await scrollSettingsTo(tester, row);
+      expect(tester.widget<SettingsSwitchRow>(row).value, isFalse);
+
+      await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+      await tester.pumpAndSettle();
+
+      expect(container.read(readerSettingsProvider).smallKanaFurigana, isTrue);
+      expect(changes, contains('small_kana_furigana'));
+    });
+
+    testWidgets('its info button says what it changes', (tester) async {
+      await _pumpSheet(tester);
+      await scrollSettingsTo(tester, row);
+
+      await tester.tap(
+        find.descendant(
+          of: row,
+          matching: find.byTooltip('What does this do?'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('older printing style'), findsOneWidget);
+      expect(find.textContaining("book file isn't changed"), findsOneWidget);
+    });
+
+    testWidgets('is not offered while furigana is off', (tester) async {
+      final container = await _pumpSheet(tester);
+      await scrollSettingsTo(tester, row);
+      expect(row, findsOneWidget);
+
+      container
+          .read(readerSettingsProvider.notifier)
+          .setFuriganaMode(FuriganaMode.hide);
+      await tester.pumpAndSettle();
+
+      expect(row, findsNothing);
+    });
+  });
+
   testWidgets('changing font size reports telemetry with the setting name', (
     tester,
   ) async {

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
+import '../../test_app.dart';
+
 Widget _wrap(Widget child) {
   return MaterialApp(home: Scaffold(body: child));
 }
@@ -125,6 +127,50 @@ void main() {
       );
       final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
       expect(tile.onChanged, isNull);
+    });
+  });
+
+  group('SettingsSwitchRow with info', () {
+    Future<List<bool>> pumpRow(WidgetTester tester) async {
+      final toggles = <bool>[];
+      await tester.pumpWidget(
+        buildLocalizedTestApp(
+          home: Scaffold(
+            body: SettingsSwitchRow(
+              title: 'Small kana',
+              value: false,
+              onChanged: toggles.add,
+              info: (title: 'About small kana', body: 'What it changes.'),
+            ),
+          ),
+        ),
+      );
+      return toggles;
+    }
+
+    testWidgets('its info button explains the setting', (tester) async {
+      final toggles = await pumpRow(tester);
+
+      await tester.tap(find.byTooltip('What does this do?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('About small kana'), findsOneWidget);
+      expect(find.text('What it changes.'), findsOneWidget);
+      expect(toggles, isEmpty);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('What it changes.'), findsNothing);
+    });
+
+    testWidgets('the rest of the row still turns it on', (tester) async {
+      final toggles = await pumpRow(tester);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+
+      expect(toggles, [true]);
+      expect(find.text('What it changes.'), findsNothing);
     });
   });
 }

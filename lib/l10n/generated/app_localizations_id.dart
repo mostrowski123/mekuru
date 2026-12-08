@@ -131,6 +131,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get commonGotIt => 'Mengerti';
 
   @override
+  String get settingsInfoTooltip => 'Apa fungsinya?';
+
+  @override
   String get commonNoFilePicker =>
       'Perangkat ini tidak memiliki pemilih file, sehingga Mekuru tidak dapat membuka file dari penyimpanan di sini.';
 
@@ -1554,6 +1557,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get readerFuriganaJlptLevelTitle => 'Furigana untuk kanji di atas';
+
+  @override
+  String get readerSmallKanaFuriganaTitle => 'Kana kecil di furigana';
+
+  @override
+  String get readerSmallKanaFuriganaSubtitle => 'Tampilkan がっしゅく, bukan がつしゆく';
+
+  @override
+  String get readerSmallKanaFuriganaInfo =>
+      'Beberapa buku menulis furigana dengan kana berukuran penuh, gaya cetak lama, sehingga 合宿 tampil sebagai がつしゆく, bukan がっしゅく.\n\nJika ini aktif, Mekuru mencocokkan furigana buku dengan bacaannya sendiri untuk setiap kata. Jika cocok, kana yang seharusnya kecil (っ, ゃ, ゅ, ょ, dan sejenisnya) dikecilkan. Furigana yang tidak cocok tetap seperti yang ditulis buku.\n\nFile buku tidak diubah. Matikan ini untuk melihat lagi furigana asli buku.';
 
   @override
   String get readerAllSettingsTooltip => 'Semua pengaturan';

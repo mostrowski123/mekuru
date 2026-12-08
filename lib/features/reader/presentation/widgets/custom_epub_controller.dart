@@ -121,6 +121,12 @@ class CustomEpubController {
     _eval('setFuriganaMode(${jsonEncode(mode)})');
   }
 
+  /// Shows the book's own furigana with its small kana, or as the book
+  /// wrote it.
+  void setSmallKanaFurigana(bool on) {
+    _eval('setSmallKanaFurigana($on)');
+  }
+
   // ── Search ──────────────────────────────────────────────────────────
 
   /// Starts `searchBook` in the bridge (see there), whose results come back

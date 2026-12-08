@@ -1,7 +1,8 @@
 # Writes the fixtures run.mjs loads. book.epub: two vertical-rl Japanese
 # chapters (the first two pages long at run.mjs's viewport, with one
 # authored ruby), and a nav. bad_href.epub: three chapters whose links
-# carry a '%' that does not decode, see bad_href_entries. Entries carry a
+# carry a '%' that does not decode, see bad_href_entries. The others are
+# variants of book.epub, each described where it is built. Entries carry a
 # fixed date, so a rerun writes the same bytes. Run it only to change a
 # fixture; commit it with the script.
 import base64
@@ -111,9 +112,23 @@ japanese_name_entries = entries[:2] + [
      zipfile.ZIP_DEFLATED),
 ]
 
+# small_kana.epub: book.epub with chapter one opening on the book's own
+# furigana in full-size kana: 合宿 kanji by kanji as がつ and しゆく, 規約 as
+# きやく, whose や is really full size, and 結婚 as けつ and こん, whose こん
+# has no kana that could be small.
+small_kana_entries = entries[:2] + [
+    ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-6'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ('OEBPS/c1.xhtml', chapter('第一章', 2).replace(
+        '<h1>', '<p><ruby>合<rt>がつ</rt></ruby><ruby>宿<rt>しゆく</rt></ruby>に行く。'
+        '<ruby>規約<rt>きやく</rt></ruby>を読む。'
+        '<ruby>結<rt>けつ</rt></ruby><ruby>婚<rt>こん</rt></ruby>する。</p><h1>'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/c2.xhtml', chapter('第二章', 2), zipfile.ZIP_DEFLATED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
-                    ('japanese_name.epub', japanese_name_entries)]:
+                    ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:

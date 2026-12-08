@@ -24,6 +24,16 @@
     needsFurigana: function (args) {
       return inputs(args).map(function () { return true; });
     },
+    // smallKanaRubyFixBlocks' shape: per block, per run, the furigana with
+    // small kana, or null where it stays. Knows small_kana.epub's 合宿 and
+    // 結婚 (Dart reads 結 only together with 婚).
+    smallKanaRuby: function (args) {
+      if (!window.__mecabReady) return null;
+      var small = { 'がつ': 'がっ', 'しゆく': 'しゅく', 'けつ': 'けっ' };
+      return args[0].map(function (block) {
+        return block.runs.map(function (run) { return small[run.rt] || null; });
+      });
+    },
   };
   window.flutter_inappwebview = {
     callHandler: function (name) {

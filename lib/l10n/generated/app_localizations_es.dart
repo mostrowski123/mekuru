@@ -131,6 +131,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonGotIt => 'Entendido';
 
   @override
+  String get settingsInfoTooltip => '¿Qué hace esto?';
+
+  @override
   String get commonNoFilePicker =>
       'Este dispositivo no tiene selector de archivos, así que Mekuru no puede abrir archivos del almacenamiento aquí.';
 
@@ -1565,6 +1568,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get readerFuriganaJlptLevelTitle => 'Furigana para kanji superiores a';
+
+  @override
+  String get readerSmallKanaFuriganaTitle => 'Kana pequeños en el furigana';
+
+  @override
+  String get readerSmallKanaFuriganaSubtitle => 'Muestra がっしゅく, no がつしゆく';
+
+  @override
+  String get readerSmallKanaFuriganaInfo =>
+      'Algunos libros escriben el furigana con kana de tamaño normal, un estilo de imprenta antiguo, así que 合宿 aparece como がつしゆく en lugar de がっしゅく.\n\nCon esta opción activada, Mekuru compara el furigana del libro con su propia lectura de cada palabra. Cuando coinciden, reduce los kana que deberían ser pequeños (っ, ゃ, ゅ, ょ y similares). El furigana que no coincide se queda tal como lo escribió el libro.\n\nEl archivo del libro no cambia. Desactiva la opción para volver a ver el furigana original del libro.';
 
   @override
   String get readerAllSettingsTooltip => 'Todos los ajustes';

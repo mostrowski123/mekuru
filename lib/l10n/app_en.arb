@@ -153,6 +153,10 @@
   "@commonGotIt": {
     "description": "Acknowledgement action label."
   },
+  "settingsInfoTooltip": "What does this do?",
+  "@settingsInfoTooltip": {
+    "description": "Tooltip of the info button beside a setting, which opens an explanation of what the setting does"
+  },
   "commonNoFilePicker": "This device has no file picker, so Mekuru can't open files from storage here.",
   "@commonNoFilePicker": {
     "description": "Shown when the user tries to import a book, dictionary or font from a file on an Android device that has no system file picker (some e-readers)."
@@ -1975,6 +1979,18 @@
   "readerFuriganaJlptLevelTitle": "Furigana for kanji above",
   "@readerFuriganaJlptLevelTitle": {
     "description": "Label for the JLPT level picker shown when the JLPT furigana mode is active."
+  },
+  "readerSmallKanaFuriganaTitle": "Small kana in furigana",
+  "@readerSmallKanaFuriganaTitle": {
+    "description": "EPUB reader setting: show a book's own furigana with small kana (っ, ゃ, ゅ, ょ) where the book wrote them full size"
+  },
+  "readerSmallKanaFuriganaSubtitle": "Show がっしゅく, not がつしゆく",
+  "@readerSmallKanaFuriganaSubtitle": {
+    "description": "Subtitle of the small kana furigana setting, with an example of what it changes"
+  },
+  "readerSmallKanaFuriganaInfo": "Some books write furigana with full-size kana, an older printing style, so 合宿 shows がつしゆく instead of がっしゅく.\n\nWhen this is on, Mekuru checks the book's furigana against its own reading of each word. Where they match, it shrinks the kana that should be small (っ, ゃ, ゅ, ょ and similar). Furigana that doesn't match stays as the book wrote it.\n\nThe book file isn't changed. Turn this off to see the book's original furigana again.",
+  "@readerSmallKanaFuriganaInfo": {
+    "description": "Explanation shown by the info button of the small kana furigana setting"
   },
   "readerAllSettingsTooltip": "All settings",
   "@readerAllSettingsTooltip": {

@@ -130,6 +130,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonGotIt => 'わかりました';
 
   @override
+  String get settingsInfoTooltip => 'この設定について';
+
+  @override
   String get commonNoFilePicker =>
       'この端末にはファイル選択画面がないため、Mekuruはストレージ内のファイルを開けません。';
 
@@ -1502,6 +1505,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get readerFuriganaJlptLevelTitle => 'このレベルより上の漢字にふりがな';
+
+  @override
+  String get readerSmallKanaFuriganaTitle => 'ふりがなの小書き仮名';
+
+  @override
+  String get readerSmallKanaFuriganaSubtitle => '「がつしゆく」を「がっしゅく」と表示';
+
+  @override
+  String get readerSmallKanaFuriganaInfo =>
+      '古い印刷の慣習で、ふりがなの小書き仮名を普通の大きさで書く本があります。そのため「合宿」が「がっしゅく」ではなく「がつしゆく」と表示されます。\n\nオンにすると、Mekuruは本のふりがなを単語ごとに自分の読みと比べます。一致した場合は、小さく書くべき仮名（っ・ゃ・ゅ・ょなど）を小さくします。一致しないふりがなは本のままです。\n\n本のファイルは変更されません。オフにすると、本の元のふりがなに戻ります。';
 
   @override
   String get readerAllSettingsTooltip => 'すべての設定';

@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/settings/setting_info_button.dart';
+
+export 'package:mekuru/shared/widgets/settings/setting_info_button.dart'
+    show SettingInfo, SettingInfoButton, titleWithInfo;
 
 /// Section header shared by the settings screens and reader settings sheets.
 class SettingsSectionHeader extends StatelessWidget {
@@ -204,6 +208,7 @@ class SettingsSwitchRow extends StatelessWidget {
     this.subtitle,
     required this.value,
     this.onChanged,
+    this.info,
   });
 
   final IconData? icon;
@@ -212,12 +217,15 @@ class SettingsSwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
 
+  /// When set, an info button after the title explains the setting.
+  final SettingInfo? info;
+
   @override
   Widget build(BuildContext context) {
     final callback = onChanged;
     return SwitchListTile(
       secondary: icon != null ? Icon(icon) : null,
-      title: Text(title),
+      title: titleWithInfo(title, info),
       subtitle: subtitle != null ? Text(subtitle!) : null,
       value: value,
       onChanged: callback == null

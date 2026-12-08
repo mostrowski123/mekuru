@@ -864,6 +864,52 @@ const checks = [
     expect(missed.length === 0, `not in chapter 1 after: ${missed.join(', ')}`);
   }],
 
+  ["the book's own furigana gets its small kana, and gives it back when turned off", async () => {
+    // small_kana.epub opens on 合宿 with ruby kanji by kanji, 合[がつ]宿[しゆく],
+    // then 規約[きやく] and 結[けつ]婚[こん]. MeCab starts out not up, so Dart
+    // answers null.
+    const args = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null, undefined, true`;
+    const p = await openBook('small_kana.epub', args, undefined, 'window.__mecabReady = false');
+    const asked = () => p.evaluate(() => window.__calls.filter((c) => c.name === 'smallKanaRuby').length);
+    const rts = () => p.evaluate(() =>
+      [...rendition.getContents()[0].document.querySelectorAll('rt')].map((rt) => rt.textContent).join(' '));
+    try {
+      await p.waitForFunction(`window.__calls.some((c) => c.name === 'smallKanaRuby')`, null, { timeout: 5000 });
+      const blocks = await p.evaluate(() => window.__calls.find((c) => c.name === 'smallKanaRuby').args[0]);
+      const block = blocks.find((b) => b.text.includes('合宿'));
+      expect(block, `no block with 合宿 was sent: ${JSON.stringify(blocks)}`);
+      const at = block.text.indexOf('合宿');
+      // こん has no kana that could be small, but 結 is only read with it.
+      const kekkon = block.text.indexOf('結婚');
+      const want = [
+        { start: at, end: at + 1, rt: 'がつ' },
+        { start: at + 1, end: at + 2, rt: 'しゆく' },
+        { start: block.text.indexOf('規約'), end: block.text.indexOf('規約') + 2, rt: 'きやく' },
+        { start: kekkon, end: kekkon + 1, rt: 'けつ' },
+        { start: kekkon + 1, end: kekkon + 2, rt: 'こん' },
+      ];
+      expect(JSON.stringify(block.runs) === JSON.stringify(want), `sent ${JSON.stringify(block.runs)}`);
+      expect(await rts() === 'がつ しゆく きやく けつ こん', `changed without an answer: ${await rts()}`);
+
+      // MeCab is up now: turning it on again asks again, and the answer goes in.
+      await p.evaluate(() => { window.__mecabReady = true; });
+      const before = await asked();
+      await p.evaluate('setSmallKanaFurigana(true)');
+      await p.waitForFunction((n) => window.__calls.filter((c) => c.name === 'smallKanaRuby').length > n,
+        before, { timeout: 3000 });
+      await p.waitForFunction(() =>
+        [...rendition.getContents()[0].document.querySelectorAll('rt')].some((rt) => rt.textContent === 'がっ'),
+        null, { timeout: 3000 });
+      expect(await rts() === 'がっ しゅく きやく けっ こん', `after the answer: ${await rts()}`);
+
+      await p.evaluate('setSmallKanaFurigana(false)');
+      expect(await rts() === 'がつ しゆく きやく けつ こん', `turned off: ${await rts()}`);
+      expect(p.thrown.length === 0, p.thrown.join(' | '));
+    } finally {
+      await p.close();
+    }
+  }],
+
   ['every handler the page calls is registered in Dart', async () => {
     // The calls seen so far, and every name written in reader_bridge.js.
     const source = fs.readFileSync(path.join(viewer, 'reader_bridge.js'), 'utf8');

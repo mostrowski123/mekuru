@@ -413,7 +413,11 @@ Widget buildIntegrationTestRealApp({
 
 /// Writes a minimal single-chapter Japanese EPUB into [dir] and returns
 /// its path. Shared by every flow test that needs a real import.
-Future<String> writeFixtureEpub(Directory dir, {required String title}) async {
+Future<String> writeFixtureEpub(
+  Directory dir, {
+  required String title,
+  String body = '<p>テスト。</p>',
+}) async {
   final archive = Archive();
 
   final containerXml =
@@ -451,7 +455,7 @@ Future<String> writeFixtureEpub(Directory dir, {required String title}) async {
     '<?xml version="1.0" encoding="UTF-8"?>'
     '<html xmlns="http://www.w3.org/1999/xhtml">'
     '<head><title>Chapter 1</title></head>'
-    '<body><p>テスト。</p></body>'
+    '<body>$body</body>'
     '</html>',
   );
   archive.addFile(
