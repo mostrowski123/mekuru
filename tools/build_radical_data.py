@@ -10,7 +10,8 @@ Both are EDRDG files under CC BY-SA 4.0; the app credits them on the
 attributions screen. Only the 6,355 JIS X 0208 kanji are kept: RADKFILE2's
 extra kanji are Jim Rose's, under terms the EDRDG licence does not state.
 EDRDG asks apps to keep the data current, so rerun this when dictionary pins
-are bumped.
+are bumped. Then rerun tools/subset_japanese_font.py, which keeps the glyphs
+of every component this writes in the bundled Android font.
 
 Run from the project root with Python 3.11+ (no packages needed):
   python tools/build_radical_data.py [--cache build/radical-data]

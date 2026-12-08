@@ -79,7 +79,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | iOS ownership from `SK2Transaction.transactions()`, not `restorePurchases()` | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | iOS workflows on `xcode-27` | nothing |
 | Pushed screens through `namedRoute`; full-bleed ones in `_fullBleedRoutes` | partly: `test/shared/app_routes_test.dart` (the first half) |
-| ML Kit on iOS: Runner's linker flags and resource bundle; d-date's binaries rechecked against Google's on a version bump | partly: `integration_test/handwriting_model_test.dart`, run by hand (in no workflow); nothing rechecks the binaries |
+| ML Kit on iOS: Runner's linker flags and resource bundle; d-date's binaries rechecked against Google's on a version bump | partly: `test/architecture/mlkit_bundle_test.dart` (the bundle is the copy its README records, for the google-mlkit-swiftpm that `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved` pins); `integration_test/handwriting_model_test.dart`, run by hand (in no workflow); nothing rechecks the binaries |
 | ML Kit Digital Ink kept from R8; handwriting changes checked on a release APK | nothing |
 | The Flutter pin moves in all seven workflows at once, after a local check on the new version | partly: `test/architecture/flutter_pin_test.dart` (the seven pins match) |
 | No ad-ID Analytics frameworks in `Runner.app` | "Verify native frameworks" in `build-ios-pr.yml` and `release-ios.yml` |
@@ -98,7 +98,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | A system file dialog is opened only in `lib/core/platform/file_pick.dart` | `test/architecture/raw_api_test.dart` |
 | A save passes a file's path, never its bytes | `test/architecture/raw_api_test.dart` (no other file can reach a save dialog), `test/core/platform/file_pick_test.dart` |
 | A download goes through `runDownload` with a `NetworkConsent` | partly: `test/architecture/raw_api_test.dart` (raw HTTP clients and mobile-data consent are counted), `test/shared/downloads/download_kinds_test.dart` |
-| One exception to `runDownload` and SHA-256 pins: ML Kit's handwriting model, which only Google's model manager can fetch (`ml_kit_handwriting.dart`); its Download still asks `askNetwork()` first | nothing |
+| One exception to `runDownload` and SHA-256 pins: ML Kit's handwriting model, which only Google's model manager can fetch (`ml_kit_handwriting.dart`); its Download still asks `askNetwork()` first | partly: `test/architecture/raw_api_test.dart` (ML Kit's plugin only in `lib/features/dictionary/data/services/handwriting/ml_kit_handwriting.dart`) |
 | A provider's state holds what happened, never user-facing text | `test/architecture/raw_api_test.dart` (a String error or message field in a provider file) |
 | An exception's own text never reaches the user | partly: `test/architecture/raw_api_test.dart` for a message in `lib/l10n/app_en.arb` with a placeholder named details or error (two allowed by name, for the OCR server's own explanation), and in Dart for an error passed as details: '$e' or e.toString(), shown with Text('$error') or Text(e.toString()), or returned with => e.toString() or return e.toString(); screen tests in Japanese for downloads, deletes, imports, lists, server errors and the full backup; nothing for other shapes |
 | Long work and platform wording are read from `lib/core/platform/capabilities.dart` | partly: `test/core/platform/capabilities_test.dart`; a new inline platform check is caught only when it picks an Ios key |

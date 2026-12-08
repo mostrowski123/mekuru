@@ -361,6 +361,17 @@ final _rows = [
       ),
     },
   ),
+  _Row(
+    "ML Kit's handwriting plugin",
+    _matching(r'package:google_mlkit_digital_ink_recognition/'),
+    'handwritingRecognizerProvider '
+        '(lib/features/dictionary/presentation/providers/'
+        'handwriting_providers.dart)',
+    allowed: {
+      'lib/features/dictionary/data/services/handwriting/ml_kit_handwriting.dart':
+          (1, 'MlKitHandwriting, the one wrapper'),
+    },
+  ),
 ];
 
 /// The messages whose placeholder is named details or error but only ever
