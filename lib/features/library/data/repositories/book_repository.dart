@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mekuru/core/platform/android_saf_service.dart';
 import 'package:mekuru/core/platform/capabilities.dart';
 import 'package:mekuru/core/platform/ios_storage.dart';
+import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/atomic_file.dart';
@@ -269,53 +270,57 @@ class BookRepository {
     }
 
     final ext = p.extension(filePath).toLowerCase();
-    // For folder-first SAF imports, copy only the selected .mokuro/.html file
-    // to a temp file so the parser can read it locally while images/OCR stay
-    // in place.
-    var readPath = filePath;
-    String? tempReadPath;
-
-    if (safTreeUri != null && safSelectedFileRelativePath != null) {
-      AndroidSafFailure? readFailure;
-      final bytes = await AndroidSafService.readBytesFromTreePath(
-        safTreeUri,
-        safSelectedFileRelativePath,
-        onFailure: (failure) => readFailure = failure,
-      );
-      if (bytes == null) {
-        throw Exception(
-          'Could not read selected file from folder access grant:\n'
-          '$safSelectedFileRelativePath'
-          '${readFailure == null ? '' : '\n$readFailure'}',
+    // A folder-first SAF import copies the selected .mokuro/.html file (and,
+    // for a .mokuro with its pages in an archive, that archive) to this temp
+    // folder, so the parser can read it locally while images/OCR stay in
+    // place.
+    Directory? tmp;
+    try {
+      var readPath = filePath;
+      if (safTreeUri != null && safSelectedFileRelativePath != null) {
+        tmp = await (await getTemporaryDirectory()).createTemp('manga_import_');
+        readPath = p.join(tmp.path, 'manifest$ext');
+        final failure = await AndroidSafService.copyFromTreePath(
+          safTreeUri,
+          safSelectedFileRelativePath,
+          readPath,
         );
+        if (failure != null) {
+          throw Exception(
+            'Could not read selected file from folder access grant:\n'
+            '$safSelectedFileRelativePath\n$failure',
+          );
+        }
       }
 
-      final tmpDir = await getTemporaryDirectory();
-      final tmpName =
-          'manga_import_${DateTime.now().microsecondsSinceEpoch}$ext';
-      tempReadPath = p.join(tmpDir.path, tmpName);
-      await File(tempReadPath).writeAsBytes(bytes, flush: true);
-      readPath = tempReadPath;
-    }
-
-    try {
       final (MokuroBookManifest, List<MokuroPage>) parsed;
-      if (ext == '.mokuro') {
-        parsed = await MokuroParser.parseMokuroFile(
+      try {
+        if (ext == '.mokuro') {
+          parsed = await MokuroParser.parseMokuroFile(
+            readPath,
+            safTreeUri: safTreeUri,
+            safSelectedFileRelativePath: safSelectedFileRelativePath,
+          );
+        } else if (ext == '.html') {
+          parsed = await MokuroParser.parseSingleHtmlFile(
+            readPath,
+            safTreeUri: safTreeUri,
+            safSelectedFileRelativePath: safSelectedFileRelativePath,
+          );
+        } else {
+          throw UnsupportedError(
+            'Unsupported file type: $ext\n'
+            'Expected a .mokuro or .html file.',
+          );
+        }
+      } on MangaImagesMissingException catch (missing) {
+        if (ext != '.mokuro') rethrow;
+        return await _importMokuroWithArchive(
           readPath,
+          filePath,
+          missing,
           safTreeUri: safTreeUri,
           safSelectedFileRelativePath: safSelectedFileRelativePath,
-        );
-      } else if (ext == '.html') {
-        parsed = await MokuroParser.parseSingleHtmlFile(
-          readPath,
-          safTreeUri: safTreeUri,
-          safSelectedFileRelativePath: safSelectedFileRelativePath,
-        );
-      } else {
-        throw UnsupportedError(
-          'Unsupported file type: $ext\n'
-          'Expected a .mokuro or .html file.',
         );
       }
 
@@ -323,32 +328,19 @@ class BookRepository {
         book: await _importManifestWithPages(parsed.$1, parsed.$2),
         hasOcr: true,
       );
-    } on MangaImagesMissingException catch (missing) {
-      if (ext != '.mokuro') rethrow;
-      return await _importMokuroWithArchive(
-        readPath,
-        filePath,
-        missing,
-        safTreeUri: safTreeUri,
-        safSelectedFileRelativePath: safSelectedFileRelativePath,
-      );
     } finally {
-      if (tempReadPath != null) {
-        try {
-          final tmp = File(tempReadPath);
-          if (await tmp.exists()) {
-            await tmp.delete();
-          }
-        } catch (_) {
-          // Best-effort temp cleanup only.
-        }
+      try {
+        await tmp?.delete(recursive: true);
+      } catch (_) {
+        // Best-effort temp cleanup only.
       }
     }
   }
 
   /// Imports the archive beside a `.mokuro` whose image folder is missing,
   /// with the manifest [mokuroPath] (the local copy) as its OCR text. Rethrows
-  /// [missing] when no archive is named after the volume.
+  /// [missing] when no archive is named after the volume. An archive in a
+  /// folder grant is copied next to [mokuroPath], in the caller's temp folder.
   Future<({Book book, bool hasOcr})> _importMokuroWithArchive(
     String mokuroPath,
     String filePath,
@@ -356,57 +348,36 @@ class BookRepository {
     String? safTreeUri,
     String? safSelectedFileRelativePath,
   }) async {
-    final volumes = {
-      p.basenameWithoutExtension(safSelectedFileRelativePath ?? filePath),
-      missing.folderName,
-    };
-    if (safTreeUri == null || safSelectedFileRelativePath == null) {
-      final dir = p.dirname(filePath);
-      final names = [
-        await for (final entity in Directory(dir).list())
-          if (entity is File) p.basename(entity.path),
-      ];
-      final archive = volumeArchiveName(names, volumes);
-      if (archive == null) throw missing;
+    final volumes = {p.basenameWithoutExtension(filePath), missing.folderName};
+    final treeDir = safTreeUri == null || safSelectedFileRelativePath == null
+        ? null
+        : normalizeSafRelativeDir(p.posix.dirname(safSelectedFileRelativePath));
+    final dir = p.dirname(filePath);
+    final names = treeDir == null
+        ? (await listLocalFolder(dir)).files
+        : (await AndroidSafService.listNamesInTreeDir(
+            safTreeUri!,
+            relativePath: treeDir,
+          )).files;
+    final archive = volumeArchiveName(names, volumes) ?? (throw missing);
+    if (treeDir == null) {
       return importCbz(p.join(dir, archive), mokuroPath: mokuroPath);
     }
 
-    final dirRel = p.posix.dirname(safSelectedFileRelativePath);
-    final treeDir = dirRel == '.' ? '' : dirRel;
-    final names = (await AndroidSafService.listEntriesInTreeDir(
-      safTreeUri,
-      treeDir,
-    )).files;
-    final archive = volumeArchiveName(names, volumes);
-    if (archive == null) throw missing;
-
-    final tmp = await Directory(
-      (await getTemporaryDirectory()).path,
-    ).createTemp('manga_archive_');
-    try {
-      AndroidSafFailure? failure;
-      final copied = await AndroidSafService.copyFromTreePath(
-        safTreeUri,
-        treeDir.isEmpty ? archive : p.posix.join(treeDir, archive),
-        p.join(tmp.path, archive),
-        onFailure: (f) => failure = f,
+    final archivePath = p.join(p.dirname(mokuroPath), archive);
+    final failure = await AndroidSafService.copyFromTreePath(
+      safTreeUri!,
+      joinSafRelative([treeDir, archive]),
+      archivePath,
+    );
+    if (failure != null) {
+      throw FileSystemException(
+        'Could not copy the archive from the folder access grant: $failure',
+        archive,
+        const OSError('unreadable'),
       );
-      if (!copied) {
-        throw FileSystemException(
-          'Could not copy the archive from the folder access grant'
-          '${failure == null ? '' : ': $failure'}',
-          archive,
-          const OSError('unreadable'),
-        );
-      }
-      return await importCbz(p.join(tmp.path, archive), mokuroPath: mokuroPath);
-    } finally {
-      try {
-        await tmp.delete(recursive: true);
-      } catch (_) {
-        // Best-effort temp cleanup only.
-      }
     }
+    return importCbz(archivePath, mokuroPath: mokuroPath);
   }
 
   /// Import a manga archive (CBZ/ZIP or CBR/RAR, told apart by

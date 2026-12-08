@@ -99,7 +99,6 @@ final _rows = [
       'lib/features/backup/data/services/prepare_staged_restore.dart': 1,
       'lib/features/free_books/presentation/providers/free_books_providers.dart':
           1,
-      'lib/features/library/data/repositories/book_repository.dart': 1,
       'lib/features/library/data/services/epub_parser.dart': 1,
       'lib/features/manga/data/services/cbz_parser.dart': 2,
       'lib/features/manga/data/services/pdf_pages.dart': 1,

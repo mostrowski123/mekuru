@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
 import 'package:path/path.dart' as p;
 
 /// The names directly inside one folder.
@@ -6,8 +9,6 @@ typedef FolderEntries = ({List<String> files, List<String> folders});
 /// How many folders below the picked one are searched. Guards symlink loops
 /// (`Directory.list` follows links on iOS) and a whole drive being picked.
 const _maxFolderDepth = 4;
-
-const _archiveExtensions = ['.cbz', '.zip', '.cbr', '.rar'];
 
 /// Whether a file in a chosen folder is a manga manifest. A dotfile never is:
 /// macOS leaves a metadata file named `._vol.mokuro` beside each file it copies
@@ -45,7 +46,7 @@ Future<List<String>> findMangaManifests(
     if (depth >= _maxFolderDepth) return;
 
     final imageFolders = {
-      for (final name in manifests) _volumeName(name).toLowerCase(),
+      for (final name in manifests) manifestVolume(name).toLowerCase(),
     };
     for (final folder in entries.folders) {
       final lower = folder.toLowerCase();
@@ -62,14 +63,26 @@ Future<List<String>> findMangaManifests(
   return found..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 }
 
-/// A manifest's volume name: its file name without `.mokuro`, `.html` or
-/// `.mobile.html`.
-String _volumeName(String name) {
-  final stem = p.basenameWithoutExtension(name);
+/// What [name] is a manifest of: its path, folder included, without
+/// `.mokuro`, `.html` or `.mobile.html`. Case is kept.
+String manifestVolume(String name) {
+  final stem = p.withoutExtension(name);
   return stem.toLowerCase().endsWith('.mobile') &&
           name.toLowerCase().endsWith('.html')
       ? p.withoutExtension(stem)
       : stem;
+}
+
+/// The names of the files and folders directly inside [dir] on this device's
+/// own storage.
+Future<FolderEntries> listLocalFolder(String dir) async {
+  final entities = await Directory(dir).list().toList();
+  return (
+    files: [for (final f in entities.whereType<File>()) p.basename(f.path)],
+    folders: [
+      for (final d in entities.whereType<Directory>()) p.basename(d.path),
+    ],
+  );
 }
 
 /// The name among [names] that is an archive (`.cbz`, `.zip`, `.cbr`, `.rar`)
@@ -81,7 +94,9 @@ String? volumeArchiveName(Iterable<String> names, Set<String> volumeNames) {
   final matches = [
     for (final name in names)
       if (!name.startsWith('.') &&
-          _archiveExtensions.contains(p.extension(name).toLowerCase()) &&
+          CbzParser.archiveExtensions.contains(
+            p.extension(name).toLowerCase(),
+          ) &&
           wanted.contains(p.basenameWithoutExtension(name).toLowerCase()))
         name,
   ]..sort();

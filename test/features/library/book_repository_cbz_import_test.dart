@@ -47,12 +47,16 @@ void main() {
   List<int> png(int width, int height) =>
       img.encodePng(img.Image(width: width, height: height));
 
-  Future<String> createCbz(String name, Map<String, List<int>> entries) async {
+  Future<String> createCbz(
+    String name,
+    Map<String, List<int>> entries, {
+    Directory? directory,
+  }) async {
     final archive = Archive();
     for (final entry in entries.entries) {
       archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
     }
-    final path = p.join(tempDir.path, '$name.cbz');
+    final path = p.join((directory ?? tempDir).path, '$name.cbz');
     await File(path).writeAsBytes(ZipEncoder().encode(archive));
     return path;
   }
@@ -334,16 +338,11 @@ void main() {
       () => series = Directory(p.join(tempDir.path, 'Series'))..createSync(),
     );
 
-    Future<String> writeCbz(String name, List<String> images) async {
-      final archive = Archive();
-      for (final image in images) {
-        final bytes = png(8, 12);
-        archive.addFile(ArchiveFile(image, bytes.length, bytes));
-      }
-      final path = p.join(series.path, name);
-      await File(path).writeAsBytes(ZipEncoder().encode(archive));
-      return path;
-    }
+    Future<String> writeCbz(String name, List<String> images) => createCbz(
+      p.basenameWithoutExtension(name),
+      {for (final image in images) image: png(8, 12)},
+      directory: series,
+    );
 
     Future<String> writeMokuro(String name, List<String> images) async {
       final path = p.join(series.path, name);
@@ -434,6 +433,44 @@ void main() {
 
       tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+      /// Serves [mokuro] and the listing of `Series`; `copyFromTreePath` of
+      /// the archive is [onCopy], or fails when null.
+      void mockGrant(
+        String mokuro,
+        List<String> asked, {
+        void Function(String destPath)? onCopy,
+      }) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          final args = call.arguments as Map<Object?, Object?>;
+          asked.add('${call.method} ${args['relativePath']}');
+          switch (call.method) {
+            case 'listNamesInTreeDir':
+              return {
+                'files': ['Vol 01.cbz', 'Vol 01.mokuro'],
+                'folders': <String>[],
+              };
+            case 'copyFromTreePath':
+              final dest = args['destPath']! as String;
+              if (dest.endsWith('.mokuro')) {
+                File(mokuro).copySync(dest);
+                return null;
+              }
+              if (onCopy != null) {
+                onCopy(dest);
+                return null;
+              }
+          }
+          throw PlatformException(code: 'saf_read_failed');
+        });
+      }
+
+      Future<({Book book, bool hasOcr})> importFromGrant() =>
+          repo.importMangaFromFile(
+            '/saf/Series/Vol 01.mokuro',
+            safTreeUri: 'content://tree',
+            safSelectedFileRelativePath: 'Series/Vol 01.mokuro',
+          );
+
       test('copies the archive natively and imports it', () async {
         final archive = await writeCbz('Vol 01.cbz', ['001.png', '002.png']);
         final mokuro = await writeMokuro('Vol 01.mokuro', [
@@ -441,29 +478,13 @@ void main() {
           '002.png',
         ]);
         final asked = <String>[];
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          final args = call.arguments as Map<Object?, Object?>;
-          asked.add('${call.method} ${args['relativePath']}');
-          switch (call.method) {
-            case 'readBytesFromTreePath':
-              return File(mokuro).readAsBytesSync();
-            case 'listEntriesInTreeDir':
-              return {
-                'files': ['Vol 01.cbz', 'Vol 01.mokuro'],
-                'folders': <String>[],
-              };
-            case 'copyFromTreePath':
-              File(archive).copySync(args['destPath']! as String);
-              return true;
-          }
-          return null;
-        });
-
-        final imported = await repo.importMangaFromFile(
-          '/saf/Series/Vol 01.mokuro',
-          safTreeUri: 'content://tree',
-          safSelectedFileRelativePath: 'Series/Vol 01.mokuro',
+        mockGrant(
+          mokuro,
+          asked,
+          onCopy: (dest) => File(archive).copySync(dest),
         );
+
+        final imported = await importFromGrant();
 
         expect(imported.hasOcr, isTrue);
         expect(
@@ -475,25 +496,10 @@ void main() {
 
       test('a failed copy is an unreadable file', () async {
         final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          switch (call.method) {
-            case 'readBytesFromTreePath':
-              return File(mokuro).readAsBytesSync();
-            case 'listEntriesInTreeDir':
-              return {
-                'files': ['Vol 01.cbz', 'Vol 01.mokuro'],
-                'folders': <String>[],
-              };
-          }
-          throw PlatformException(code: 'saf_read_failed');
-        });
+        mockGrant(mokuro, <String>[]);
 
         await expectLater(
-          repo.importMangaFromFile(
-            '/saf/Series/Vol 01.mokuro',
-            safTreeUri: 'content://tree',
-            safSelectedFileRelativePath: 'Series/Vol 01.mokuro',
-          ),
+          importFromGrant(),
           throwsA(
             isA<FileSystemException>().having(
               (e) => e.osError,

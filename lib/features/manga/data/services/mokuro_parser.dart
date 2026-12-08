@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:mekuru/core/platform/android_saf_service.dart';
 import 'package:mekuru/core/platform/image_convert.dart';
+import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/xhtml.dart';
 import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
@@ -36,21 +37,6 @@ class MangaImagesMissingException implements UserSideFailure {
 /// by extracting image filenames from the mokuro HTML file rather than listing
 /// the image directory.
 class MokuroParser {
-  static String _normalizeSafRelativeDir(String relativePath) {
-    final normalized = relativePath.replaceAll('\\', '/');
-    if (normalized.isEmpty || normalized == '.') return '';
-    return normalized;
-  }
-
-  static String _joinSafRelative(List<String> parts) {
-    final filtered = parts
-        .map((s) => s.replaceAll('\\', '/'))
-        .where((s) => s.isNotEmpty && s != '.')
-        .toList();
-    if (filtered.isEmpty) return '';
-    return p.posix.joinAll(filtered);
-  }
-
   /// A page's image path relative to its image folder, with '/' between
   /// folders: chapter subfolders are kept (`ch1/001.jpg`). A path that is
   /// absolute or climbs out of the folder keeps only its file name.
@@ -138,7 +124,7 @@ class MokuroParser {
     }
     final parentDir = originalDirPath ?? p.dirname(htmlPath);
     final safParentDirRel = safTreeUri != null
-        ? _normalizeSafRelativeDir(
+        ? normalizeSafRelativeDir(
             p.posix.dirname(
               safSelectedFileRelativePath ?? p.basename(htmlPath),
             ),
@@ -155,7 +141,7 @@ class MokuroParser {
     // Resolve image directory
     final imageDirPath = p.join(parentDir, stem);
     final safImageDirRel = safTreeUri != null
-        ? _joinSafRelative([safParentDirRel ?? '', stem])
+        ? joinSafRelative([safParentDirRel ?? '', stem])
         : null;
     debugPrint('[MokuroParser] Image dir: $imageDirPath');
     // When originalDirPath is provided (Android file picker), skip the
@@ -170,7 +156,7 @@ class MokuroParser {
     // Resolve OCR directory
     final ocrDirPath = p.join(parentDir, '_ocr', stem);
     final safOcrDirRel = safTreeUri != null
-        ? _joinSafRelative([safParentDirRel ?? '', '_ocr', stem])
+        ? joinSafRelative([safParentDirRel ?? '', '_ocr', stem])
         : null;
     debugPrint('[MokuroParser] OCR dir: $ocrDirPath');
     if (originalDirPath == null &&
@@ -199,7 +185,7 @@ class MokuroParser {
           safTreeUri,
           relativePath: safImageDirRel,
         );
-        imageFiles = names.where(CbzParser.isImageFile).toList()
+        imageFiles = names.files.where(CbzParser.isImageFile).toList()
           ..sort(_naturalCompare);
       } else {
         imageFiles = await _listSortedImageFiles(imageDirPath);
@@ -285,7 +271,7 @@ class MokuroParser {
 
     final parentDir = originalDirPath ?? p.dirname(mokuroFilePath);
     final safParentDirRel = safTreeUri != null
-        ? _normalizeSafRelativeDir(
+        ? normalizeSafRelativeDir(
             p.posix.dirname(
               safSelectedFileRelativePath ?? p.basename(mokuroFilePath),
             ),
@@ -352,8 +338,8 @@ class MokuroParser {
     var imageDirPath = volumeDirPath;
     String? safImageDirRel;
     if (safTreeUri != null) {
-      final volumeRel = _joinSafRelative([safParentDirRel ?? '', volume]);
-      final stemRel = _joinSafRelative([safParentDirRel ?? '', fileStem]);
+      final volumeRel = joinSafRelative([safParentDirRel ?? '', volume]);
+      final stemRel = joinSafRelative([safParentDirRel ?? '', fileStem]);
       final parentRel = safParentDirRel ?? '';
       final candidates = <(String rel, String abs)>[
         (volumeRel, volumeDirPath),
@@ -367,7 +353,7 @@ class MokuroParser {
           candidates,
           holdsFirstPage: (dir) => AndroidSafService.existsInTreePath(
             safTreeUri,
-            _joinSafRelative([dir.$1, firstImage]),
+            joinSafRelative([dir.$1, firstImage]),
           ),
           exists: (dir) => _safDirExists(safTreeUri, dir.$1),
         );
@@ -1379,7 +1365,7 @@ class MokuroParser {
     final result = <MokuroPage>[];
     for (int i = 0; i < pages.length; i++) {
       final page = pages[i];
-      final imageRelPath = _joinSafRelative([
+      final imageRelPath = joinSafRelative([
         imageDirRelativePath,
         page.imageFileName,
       ]);

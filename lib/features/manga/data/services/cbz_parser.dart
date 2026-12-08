@@ -202,6 +202,9 @@ typedef _OnFile =
 /// images, sorts them naturally by filename, and provides metadata
 /// compatible with the manga reader.
 class CbzParser {
+  /// The archive kinds [extract] reads, with their dots.
+  static const archiveExtensions = ['.cbz', '.zip', '.cbr', '.rar'];
+
   static const Set<String> imageExtensions = {
     '.jpg',
     '.jpeg',

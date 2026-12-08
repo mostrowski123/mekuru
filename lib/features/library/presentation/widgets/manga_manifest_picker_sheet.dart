@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,7 +23,7 @@ Future<List<String>?> showMangaManifestPickerSheet(
 Set<String> defaultManifestSelection(List<String> files) {
   final best = <String, String>{};
   for (final name in files) {
-    final volume = _volume(name);
+    final volume = manifestVolume(name).toLowerCase();
     final current = best[volume];
     if (current == null || _rank(name) < _rank(current)) best[volume] = name;
   }
@@ -32,13 +33,6 @@ Set<String> defaultManifestSelection(List<String> files) {
 bool _isMokuro(String name) => p.extension(name).toLowerCase() == '.mokuro';
 
 bool _isMobileHtml(String name) => name.toLowerCase().endsWith('.mobile.html');
-
-/// What [name] is a manifest of: its path, folder included, without
-/// `.mokuro`, `.html` or `.mobile.html`.
-String _volume(String name) {
-  final stem = p.withoutExtension(name.toLowerCase());
-  return _isMobileHtml(name) ? p.withoutExtension(stem) : stem;
-}
 
 int _rank(String name) => _isMokuro(name)
     ? 0

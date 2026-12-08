@@ -224,22 +224,24 @@ class AndroidSafService {
     }
   }
 
-  static Future<List<String>> listNamesInTreeDir(
-    String treeUri, {
-    String relativePath = '',
-  }) async {
+  /// The files and the folders directly inside [relativePath] of a granted
+  /// tree, by name. Empty when the grant is gone or the folder cannot be read.
+  static Future<({List<String> files, List<String> folders})>
+  listNamesInTreeDir(String treeUri, {String relativePath = ''}) async {
     try {
-      final result = await _channel.invokeMethod<List<Object?>>(
+      final result = await _channel.invokeMapMethod<String, Object?>(
         'listNamesInTreeDir',
         {'treeUri': treeUri, 'relativePath': relativePath},
       );
-      if (result == null) return const [];
-      return result.whereType<String>().toList();
+      List<String> names(String key) =>
+          (result?[key] as List<Object?>?)?.whereType<String>().toList() ??
+          const [];
+      return (files: names('files'), folders: names('folders'));
     } on MissingPluginException {
-      return const [];
+      return (files: const <String>[], folders: const <String>[]);
     } on PlatformException catch (e) {
       _report(AndroidSafFailure.fromPlatformException('listNamesInTreeDir', e));
-      return const [];
+      return (files: const <String>[], folders: const <String>[]);
     }
   }
 
@@ -273,48 +275,25 @@ class AndroidSafService {
     }
   }
 
-  /// The files and the folders directly inside [relativePath] of a granted
-  /// tree, by name. Empty when the grant is gone or the folder cannot be read.
-  static Future<({List<String> files, List<String> folders})>
-  listEntriesInTreeDir(String treeUri, String relativePath) async {
-    try {
-      final result = await _channel.invokeMapMethod<String, Object?>(
-        'listEntriesInTreeDir',
-        {'treeUri': treeUri, 'relativePath': relativePath},
-      );
-      List<String> names(String key) =>
-          (result?[key] as List<Object?>?)?.whereType<String>().toList() ??
-          const [];
-      return (files: names('files'), folders: names('folders'));
-    } on MissingPluginException {
-      return (files: const <String>[], folders: const <String>[]);
-    } on PlatformException catch (e) {
-      _report(
-        AndroidSafFailure.fromPlatformException('listEntriesInTreeDir', e),
-      );
-      return (files: const <String>[], folders: const <String>[]);
-    }
-  }
-
   /// Copies the file at [relativePath] of a granted tree to [destPath]
-  /// natively, never through the channel. False on failure, after reporting
-  /// the reason to [onFailure].
-  static Future<bool> copyFromTreePath(
+  /// natively, never through the channel. Null when it was copied, else why
+  /// not (also reported).
+  static Future<AndroidSafFailure?> copyFromTreePath(
     String treeUri,
     String relativePath,
-    String destPath, {
-    void Function(AndroidSafFailure failure)? onFailure,
-  }) async {
-    return await _read<bool>(
-          operation: 'copyFromTreePath',
-          invoke: () => _channel.invokeMethod<bool>('copyFromTreePath', {
-            'treeUri': treeUri,
-            'relativePath': relativePath,
-            'destPath': destPath,
-          }),
-          onFailure: onFailure,
-        ) ??
-        false;
+    String destPath,
+  ) async {
+    AndroidSafFailure? failure;
+    await _read<void>(
+      operation: 'copyFromTreePath',
+      invoke: () => _channel.invokeMethod<void>('copyFromTreePath', {
+        'treeUri': treeUri,
+        'relativePath': relativePath,
+        'destPath': destPath,
+      }),
+      onFailure: (f) => failure = f,
+    );
+    return failure;
   }
 
   static Future<String?> getDocumentUriInTree(

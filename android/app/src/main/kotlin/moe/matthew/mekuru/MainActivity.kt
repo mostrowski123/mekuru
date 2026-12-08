@@ -26,6 +26,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import moe.matthew.mekuru.ocr.Avif
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
@@ -328,25 +329,14 @@ class MainActivity : FlutterActivity() {
                     return
                 }
                 runIo(result) {
-                    listNamesInTreeDir(Uri.parse(treeUri), relativePath)
-                }
-            }
-            "listEntriesInTreeDir" -> {
-                val treeUri = call.argument<String>("treeUri")
-                val relativePath = call.argument<String>("relativePath") ?: ""
-                if (treeUri.isNullOrBlank()) {
-                    result.error("bad_args", "treeUri is required", null)
-                    return
-                }
-                runIo(result) {
-                    val children = listChildrenInTreeDir(
+                    val (folders, files) = listChildrenInTreeDir(
                         Uri.parse(treeUri),
                         relativePath,
                         withDetails = true,
-                    )
+                    ).partition { it.isDirectory }
                     mapOf(
-                        "files" to children.filter { !it.isDirectory }.map { it.displayName },
-                        "folders" to children.filter { it.isDirectory }.map { it.displayName },
+                        "files" to files.map { it.displayName },
+                        "folders" to folders.map { it.displayName },
                     )
                 }
             }
@@ -364,6 +354,7 @@ class MainActivity : FlutterActivity() {
                 }
                 runIo(result) {
                     copyFromTreePath(Uri.parse(treeUri), relativePath, File(destPath))
+                    null
                 }
             }
             "listFilesInTreeDir" -> {
@@ -785,15 +776,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun readBytesFromUri(uri: Uri): ByteArray {
+    /** Opens [uri] and runs [block] on it, reporting any failure as a [SafFailure]. */
+    private fun <T> withInputStream(uri: Uri, block: (InputStream) -> T): T {
         try {
-            return contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            val input = contentResolver.openInputStream(uri)
                 ?: throw SafFailure(
                     "saf_open_failed",
                     "The document provider returned no stream for the document",
                     uri.authority,
                     "open",
                 )
+            return input.use(block)
         } catch (e: SafFailure) {
             throw e
         } catch (e: Exception) {
@@ -801,27 +794,21 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun readBytesFromUri(uri: Uri): ByteArray =
+        withInputStream(uri) { it.readBytes() }
+
     /**
      * Streams a document to [dest] without holding it in memory: an archive is
      * book-sized, and a byte array that size through the method channel crashed
      * the app.
      */
-    private fun copyFromTreePath(treeUri: Uri, relativePath: String, dest: File): Boolean =
+    private fun copyFromTreePath(treeUri: Uri, relativePath: String, dest: File) {
         readTreePath(treeUri, relativePath) { documentUri ->
-            val input = contentResolver.openInputStream(documentUri)
-                ?: throw SafFailure(
-                    "saf_open_failed",
-                    "The document provider returned no stream",
-                    documentUri.authority,
-                    "open",
-                )
-            try {
-                input.use { source -> dest.outputStream().use { source.copyTo(it) } }
-            } catch (e: Exception) {
-                throw SafFailure("saf_read_failed", describeThrowable(e), documentUri.authority, "read")
+            withInputStream(documentUri) { source ->
+                dest.outputStream().use { source.copyTo(it) }
             }
-            true
         }
+    }
 
     private fun readTextFromUri(uri: Uri): String =
         readBytesFromUri(uri).toString(Charsets.UTF_8)
@@ -877,11 +864,9 @@ class MainActivity : FlutterActivity() {
      * This backs the folder picker, where showing a file the user just added
      * matters more than saving a query, so it never serves the cached index —
      * it refreshes it instead, which later resolutions then reuse.
+     *
+     * [withDetails] adds size, time and type to each child; the resolver walk does not need them.
      */
-    private fun listNamesInTreeDir(treeUri: Uri, relativePath: String): List<String> =
-        listChildrenInTreeDir(treeUri, relativePath).map { it.displayName }
-
-    /** [withDetails] adds size, time and type to each child; the resolver walk does not need them. */
     private fun listChildrenInTreeDir(
         treeUri: Uri,
         relativePath: String,

@@ -29,6 +29,7 @@ import 'package:mekuru/features/manga/data/services/manga_cache_store.dart';
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/library/presentation/widgets/manga_cbz_export_action.dart';
 import 'package:mekuru/features/library/presentation/widgets/manga_manifest_picker_sheet.dart';
+import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
 import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:mekuru/features/library/presentation/widgets/continue_reading_card.dart';
 import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
@@ -989,7 +990,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Future<void> _importCbz(WidgetRef ref) async {
     // The import reads the file's bytes to tell ZIP from RAR, so a .cbr that
     // is really a zip (or the reverse) still imports.
-    final filePaths = await _pickFilePaths(const ['cbz', 'cbr', 'zip', 'rar']);
+    final filePaths = await _pickFilePaths([
+      for (final e in CbzParser.archiveExtensions) e.substring(1),
+    ]);
     if (filePaths.isEmpty) return;
     await ref
         .read(bookImportProvider.notifier)
@@ -1035,7 +1038,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     final candidates = await findMangaManifests(
-      (dir) => AndroidSafService.listEntriesInTreeDir(folder.treeUri, dir),
+      (dir) => AndroidSafService.listNamesInTreeDir(
+        folder.treeUri,
+        relativePath: dir,
+      ),
     );
 
     if (candidates.isEmpty) {
@@ -1084,19 +1090,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     final List<String> candidates;
     try {
-      candidates = await findMangaManifests((rel) async {
-        final entities = await Directory(
-          p.joinAll([dirPath, ...rel.split('/').where((s) => s.isNotEmpty)]),
-        ).list().toList();
-        return (
-          files: [
-            for (final f in entities.whereType<File>()) p.basename(f.path),
-          ],
-          folders: [
-            for (final d in entities.whereType<Directory>()) p.basename(d.path),
-          ],
-        );
-      });
+      candidates = await findMangaManifests(
+        (rel) => listLocalFolder(p.join(dirPath, rel)),
+      );
     } catch (e) {
       logFailure('library.folder_read_failed', e);
       if (!context.mounted) return;

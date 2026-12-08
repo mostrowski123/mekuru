@@ -163,10 +163,11 @@ void main() {
         ),
         isFalse,
       );
-      expect(
-        await AndroidSafService.listNamesInTreeDir('content://tree/abc'),
-        isEmpty,
+      final listing = await AndroidSafService.listNamesInTreeDir(
+        'content://tree/abc',
       );
+      expect(listing.files, isEmpty);
+      expect(listing.folders, isEmpty);
     });
   });
 }
