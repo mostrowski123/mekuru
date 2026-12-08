@@ -3099,7 +3099,6 @@
   "dictionarySearchByHandwriting": "手写汉字",
   "handwritingHint": "写一个汉字，尽量按笔顺书写",
   "handwritingUndoStroke": "撤销一笔",
-  "handwritingNeedsDownload": "识别手写需要从 Google 下载一次约 {size} 的数据。",
   "handwritingMobileDataBody": "手写模型约 {size}。你正在使用移动数据或热点，下载可能会消耗你的流量。",
   "downloadsHandwritingTitle": "手写识别",
   "downloadsHandwritingDescription": "手写汉字来查词。Google 的 ML Kit 模型，约 {size}",

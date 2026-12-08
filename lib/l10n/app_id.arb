@@ -3099,7 +3099,6 @@
   "dictionarySearchByHandwriting": "Gambar kanji",
   "handwritingHint": "Tulis satu kanji, sebisa mungkin sesuai urutan goresan",
   "handwritingUndoStroke": "Urungkan goresan",
-  "handwritingNeedsDownload": "Membaca tulisan tangan memerlukan unduhan sekali sekitar {size} dari Google.",
   "handwritingMobileDataBody": "Model tulisan tangan sekitar {size}. Anda menggunakan data seluler atau hotspot, jadi mengunduhnya mungkin memakai kuota data Anda.",
   "downloadsHandwritingTitle": "Pengenalan Tulisan Tangan",
   "downloadsHandwritingDescription": "Gambar kanji untuk mencarinya. Model ML Kit dari Google, sekitar {size}",

@@ -1,24 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/platform/network_status.dart';
-import 'package:mekuru/features/dictionary/data/services/handwriting/kanji_recognizer.dart';
+import 'package:mekuru/features/dictionary/data/services/handwriting/handwriting_recognizer.dart';
 import 'package:mekuru/features/dictionary/data/services/handwriting/ml_kit_handwriting.dart';
 import 'package:mekuru/shared/downloads/download_tile_state.dart';
 
 /// The one ML Kit recognizer, which keeps its loaded model between pads.
-final _mlKitProvider = Provider<MlKitHandwriting>((ref) => MlKitHandwriting());
-
-final kanjiRecognizerProvider = Provider<KanjiRecognizer>(
-  (ref) => ref.watch(_mlKitProvider),
-);
-
-final handwritingModelProvider = Provider<HandwritingModel>(
-  (ref) => ref.watch(_mlKitProvider),
+final handwritingRecognizerProvider = Provider<HandwritingRecognizer>(
+  (ref) => MlKitHandwriting(),
 );
 
 /// Whether the recognition model is on the device, and its download and
 /// delete, for the draw pad and the Downloads screen.
 class HandwritingModelNotifier extends DownloadTileNotifier {
-  HandwritingModel get _model => ref.read(handwritingModelProvider);
+  HandwritingRecognizer get _model => ref.read(handwritingRecognizerProvider);
 
   @override
   Future<void> checkStatus() => checking(

@@ -7,9 +7,7 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_input.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/radical_picker.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/user_definition_dialog.dart';
 import 'package:mekuru/features/reader/data/services/deinflection.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
@@ -282,11 +280,6 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
     setState(() => _kanjiInput = input);
   }
 
-  void _insertKanji(String kanji, KanjiInput input) {
-    insertAtCursor(_editController, kanji);
-    logKanjiPicked(input, from: 'lookup');
-  }
-
   @override
   Widget build(BuildContext context) {
     // Look the word up again when a dictionary lands while the starter pack
@@ -425,17 +418,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
             border: const UnderlineInputBorder(),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 4),
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RadicalPickerButton(
-                  onPressed: () => _openKanjiInput(KanjiInput.radicals),
-                ),
-                HandwritingPadButton(
-                  onPressed: () => _openKanjiInput(KanjiInput.handwriting),
-                ),
-              ],
-            ),
+            suffixIcon: KanjiInputButtons(onOpen: _openKanjiInput),
           ),
           onSubmitted: _onEditSubmitted,
         ),
@@ -512,7 +495,8 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
   Widget _buildBody(BuildContext context, ScrollController? scrollController) {
     if (_shownInput case final input?) {
       return input.build(
-        onPicked: (kanji) => _insertKanji(kanji, input),
+        from: 'lookup',
+        onPicked: (kanji) => insertAtCursor(_editController, kanji),
         onDone: () => _onEditSubmitted(_editController.text),
         scrollController: scrollController,
       );

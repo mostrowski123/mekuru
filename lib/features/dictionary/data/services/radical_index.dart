@@ -5,18 +5,6 @@ import 'dart:typed_data';
 /// (radical). Kept out of presentation files, which hold no Japanese script.
 const radicalButtonGlyph = '部';
 
-/// A component of the radical picker, as RADKFILE lists it.
-class Radical {
-  const Radical({required this.display, required this.strokes});
-
-  /// The glyph the picker shows. RADKFILE names a component with no code
-  /// point of its own by a kanji that contains it (化 for 亻); the build
-  /// script maps those back.
-  final String display;
-
-  final int strokes;
-}
-
 /// What the picker shows for a set of picked components.
 class RadicalSelection {
   const RadicalSelection({required this.matches, required this.available});
@@ -36,21 +24,18 @@ class RadicalSelection {
 class RadicalIndex {
   RadicalIndex._(this.radicals, this.strokeGroups, this._kanji, this._members);
 
-  /// Parses the asset's JSON.
   factory RadicalIndex.parse(String source) {
     final json = jsonDecode(source) as Map<String, dynamic>;
     final kanji = json['kanji'] as String;
     final words = (kanji.length + 31) >> 5;
-    final radicals = <Radical>[];
+    final radicals = <String>[];
     final members = <Uint32List>[];
     final groups = <int, List<int>>{};
     for (final entry
         in (json['radicals'] as List).cast<Map<String, dynamic>>()) {
       final strokes = entry['strokes'] as int;
       (groups[strokes] ??= []).add(radicals.length);
-      radicals.add(
-        Radical(display: entry['display'] as String, strokes: strokes),
-      );
+      radicals.add(entry['display'] as String);
       final bits = Uint32List(words);
       for (final i in (entry['kanji'] as List).cast<int>()) {
         bits[i >> 5] |= 1 << (i & 31);
@@ -68,8 +53,10 @@ class RadicalIndex {
     );
   }
 
-  /// Every component, fewest strokes first.
-  final List<Radical> radicals;
+  /// Every component as the picker shows it, fewest strokes first. RADKFILE
+  /// names a component with no code point of its own by a kanji that
+  /// contains it (化 for 亻); the build script maps those back.
+  final List<String> radicals;
 
   /// [radicals]' indexes by stroke count, fewest first: the picker's rows.
   final List<({int strokes, List<int> radicals})> strokeGroups;

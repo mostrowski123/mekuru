@@ -4818,11 +4818,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get handwritingUndoStroke => 'Urungkan goresan';
 
   @override
-  String handwritingNeedsDownload({required String size}) {
-    return 'Membaca tulisan tangan memerlukan unduhan sekali sekitar $size dari Google.';
-  }
-
-  @override
   String handwritingMobileDataBody({required String size}) {
     return 'Model tulisan tangan sekitar $size. Anda menggunakan data seluler atau hotspot, jadi mengunduhnya mungkin memakai kuota data Anda.';
   }

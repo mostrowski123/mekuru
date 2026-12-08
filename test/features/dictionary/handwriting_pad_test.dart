@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mekuru/features/dictionary/data/services/handwriting/kanji_recognizer.dart';
+import 'package:mekuru/features/dictionary/data/services/handwriting/handwriting_recognizer.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/handwriting_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +11,7 @@ import '../../test_app.dart';
 
 /// Answers with the stroke count's kanji (一, 二, 三), and how many strokes
 /// it was asked about.
-class _FakeHandwriting implements KanjiRecognizer, HandwritingModel {
+class _FakeHandwriting implements HandwritingRecognizer {
   _FakeHandwriting({this.installed = true});
 
   bool installed;
@@ -52,10 +52,7 @@ Future<void> _pump(
   SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        kanjiRecognizerProvider.overrideWithValue(fake),
-        handwritingModelProvider.overrideWithValue(fake),
-      ],
+      overrides: [handwritingRecognizerProvider.overrideWithValue(fake)],
       child: buildLocalizedTestApp(
         home: Scaffold(
           body: HandwritingPad(onPicked: onPicked, onDone: () {}),
@@ -111,13 +108,14 @@ void main() {
     final fake = _FakeHandwriting(installed: false);
     await _pump(tester, fake, (_) {});
 
-    expect(find.textContaining('download of about 20 MB'), findsOneWidget);
+    expect(find.textContaining('about 20 MB'), findsOneWidget);
     expect(find.byKey(HandwritingPad.drawingAreaKey), findsNothing);
 
     await tester.tap(find.text('Download'));
     await tester.pumpAndSettle();
 
     expect(fake.downloads, [true]);
-    expect(find.textContaining('download of about 20 MB'), findsNothing);
+    expect(find.textContaining('about 20 MB'), findsNothing);
+    expect(find.byKey(HandwritingPad.drawingAreaKey), findsOneWidget);
   });
 }

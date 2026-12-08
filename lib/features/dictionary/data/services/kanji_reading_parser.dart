@@ -65,7 +65,7 @@ KanjiEntryDisplayData? parseKanjiEntryDisplayData({
   }
 
   if (!_isDownloadedKanjidicDictionary(dictionaryName) ||
-      !_isSingleKanji(entry.expression)) {
+      !isSingleKanji(entry.expression)) {
     return null;
   }
 
@@ -103,11 +103,6 @@ KanjiEntryDisplayData? _parseLegacyKanjiReadings(String reading) {
 
 bool _isDownloadedKanjidicDictionary(String dictionaryName) {
   return dictionaryName.startsWith('KANJIDIC');
-}
-
-bool _isSingleKanji(String expression) {
-  final runes = expression.runes;
-  return runes.length == 1 && isKanji(runes.single);
 }
 
 bool _isKatakanaReadingToken(String token) {

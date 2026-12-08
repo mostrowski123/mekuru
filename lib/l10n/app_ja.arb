@@ -1270,7 +1270,6 @@
   "dictionarySearchByHandwriting": "手書きで入力",
   "handwritingHint": "漢字を1字、できれば書き順どおりに書いてください",
   "handwritingUndoStroke": "1画戻す",
-  "handwritingNeedsDownload": "手書きの認識には、Googleから約{size}を一度だけダウンロードする必要があります。",
   "handwritingMobileDataBody": "手書きモデルは約{size}です。モバイルデータまたはテザリングに接続中のため、ダウンロードでデータ通信量を消費する場合があります。",
   "downloadsHandwritingTitle": "手書き認識",
   "downloadsHandwritingDescription": "漢字を手書きで調べられます。GoogleのML Kitモデル、約{size}",

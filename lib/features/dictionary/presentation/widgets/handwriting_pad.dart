@@ -5,29 +5,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
-import 'package:mekuru/features/dictionary/data/services/handwriting/kanji_recognizer.dart';
-import 'package:mekuru/features/dictionary/data/services/handwriting/ml_kit_handwriting.dart'
-    show handwritingModelSize;
+import 'package:mekuru/features/dictionary/data/services/handwriting/handwriting_recognizer.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/handwriting_providers.dart';
+import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_model_tile.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:mekuru/l10n/l10n.dart';
-import 'package:mekuru/shared/downloads/download_tile_state.dart';
-import 'package:mekuru/shared/widgets/download_status.dart';
-import 'package:mekuru/shared/widgets/mobile_data_dialog.dart';
-
-/// Opens a draw pad.
-class HandwritingPadButton extends StatelessWidget {
-  const HandwritingPadButton({super.key, required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: context.l10n.dictionarySearchByHandwriting,
-    icon: const Icon(Icons.draw_outlined),
-    onPressed: onPressed,
-  );
-}
 
 /// Draw a kanji with a finger, then tap it among the candidates. Offers the
 /// recognition model's download until it is on the device.
@@ -57,21 +39,30 @@ class HandwritingPad extends ConsumerStatefulWidget {
 class _HandwritingPadState extends ConsumerState<HandwritingPad> {
   static const _maxSide = 320.0;
 
-  final _strokes = <InkStroke>[];
+  final _drawing = _Drawing();
   final _clock = Stopwatch()..start();
 
   /// The finger drawing the current stroke; a second finger is ignored.
   int? _pointer;
   List<String> _candidates = const [];
 
-  /// Bumped on every change to the drawing: repaints it, and drops an answer
-  /// for an older drawing.
+  /// Bumped when a stroke starts or goes, so an answer for an older drawing
+  /// is dropped.
   var _version = 0;
 
   @override
   void initState() {
     super.initState();
-    ref.read(handwritingModelStateProvider.notifier).checkStatus();
+    // Download and delete keep the state up to date once it says installed.
+    if (!ref.read(handwritingModelStateProvider).isInstalled) {
+      ref.read(handwritingModelStateProvider.notifier).checkStatus();
+    }
+  }
+
+  @override
+  void dispose() {
+    _drawing.dispose();
+    super.dispose();
   }
 
   InkPoint _point(PointerEvent event) => (
@@ -85,16 +76,14 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
     _pointer = event.pointer;
     setState(() {
       _version++;
-      _strokes.add([_point(event)]);
+      _drawing.start(_point(event));
     });
   }
 
+  /// Repaints the drawing alone, not the pad.
   void _move(PointerMoveEvent event) {
     if (event.pointer != _pointer) return;
-    setState(() {
-      _version++;
-      _strokes.last.add(_point(event));
-    });
+    _drawing.extend(_point(event));
   }
 
   void _up(PointerEvent event, double side) {
@@ -105,10 +94,11 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
 
   Future<void> _recognize(double side) async {
     final version = _version;
-    final strokes = [for (final s in _strokes) List.of(s)];
+    // Finished strokes never change: a new list of them is enough.
+    final strokes = List.of(_drawing.strokes);
     try {
       final found = await ref
-          .read(kanjiRecognizerProvider)
+          .read(handwritingRecognizerProvider)
           .recognize(strokes, width: side, height: side);
       if (mounted && version == _version) {
         setState(() => _candidates = found);
@@ -119,12 +109,11 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
   }
 
   void _undo(double side) {
-    if (_strokes.isEmpty) return;
     setState(() {
       _version++;
-      _strokes.removeLast();
+      _drawing.undo();
     });
-    if (_strokes.isEmpty) {
+    if (_drawing.strokes.isEmpty) {
       _clear();
     } else {
       _recognize(side);
@@ -133,7 +122,7 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
 
   void _clear() => setState(() {
     _version++;
-    _strokes.clear();
+    _drawing.clear();
     _candidates = const [];
     _pointer = null;
   });
@@ -145,28 +134,41 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
 
   @override
   Widget build(BuildContext context) {
-    final model = ref.watch(handwritingModelStateProvider);
+    final l10n = context.l10n;
+    final installed = ref.watch(
+      handwritingModelStateProvider.select((state) => state.isInstalled),
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = math.min(constraints.maxWidth - 32, _maxSide);
+        final drawn = _drawing.strokes.isNotEmpty;
         return SingleChildScrollView(
           controller: widget.scrollController,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
-                canUndo: _strokes.isNotEmpty,
-                onUndo: () => _undo(side),
-                onClear: _clear,
+              KanjiInputHeader(
+                title: l10n.handwritingHint,
+                actions: [
+                  IconButton(
+                    tooltip: l10n.handwritingUndoStroke,
+                    icon: const Icon(Icons.undo),
+                    onPressed: drawn ? () => _undo(side) : null,
+                  ),
+                  TextButton(
+                    onPressed: drawn ? _clear : null,
+                    child: Text(l10n.commonClear),
+                  ),
+                ],
                 onDone: widget.onDone,
               ),
-              if (model.isInstalled) ...[
+              if (installed) ...[
                 KanjiStrip(kanji: _candidates, onPicked: _pick),
                 Center(child: _drawingArea(side)),
                 const SizedBox(height: 16),
               ] else
-                _DownloadPrompt(state: model),
+                const HandwritingModelTile(),
             ],
           ),
         );
@@ -192,17 +194,18 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
           onPointerMove: _move,
           onPointerUp: (event) => _up(event, side),
           onPointerCancel: (event) => _up(event, side),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: CustomPaint(
-              key: HandwritingPad.drawingAreaKey,
-              size: Size.square(side),
-              painter: _InkPainter(
-                strokes: _strokes,
-                version: _version,
-                ink: scheme.onSurface,
-                paper: scheme.surfaceContainerHighest,
-                guide: scheme.outlineVariant,
+          child: RepaintBoundary(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: CustomPaint(
+                key: HandwritingPad.drawingAreaKey,
+                size: Size.square(side),
+                painter: _InkPainter(
+                  drawing: _drawing,
+                  pen: scheme.onSurface,
+                  paper: scheme.surfaceContainerHighest,
+                  guide: scheme.outlineVariant,
+                ),
               ),
             ),
           ),
@@ -212,107 +215,42 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.canUndo,
-    required this.onUndo,
-    required this.onClear,
-    required this.onDone,
-  });
+/// The strokes drawn so far. Tells its painter about each point added, so
+/// drawing repaints the pad's canvas without rebuilding the pad.
+class _Drawing extends ChangeNotifier {
+  final List<InkStroke> strokes = [];
 
-  final bool canUndo;
-  final VoidCallback onUndo;
-  final VoidCallback onClear;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 8,
-        children: [
-          Text(
-            l10n.handwritingHint,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              IconButton(
-                tooltip: l10n.handwritingUndoStroke,
-                icon: const Icon(Icons.undo),
-                onPressed: canUndo ? onUndo : null,
-              ),
-              TextButton(
-                onPressed: canUndo ? onClear : null,
-                child: Text(l10n.commonClear),
-              ),
-              TextButton(onPressed: onDone, child: Text(l10n.commonDone)),
-            ],
-          ),
-        ],
-      ),
-    );
+  void start(InkPoint point) {
+    strokes.add([point]);
+    notifyListeners();
   }
-}
 
-class _DownloadPrompt extends ConsumerWidget {
-  const _DownloadPrompt({required this.state});
+  void extend(InkPoint point) {
+    strokes.last.add(point);
+    notifyListeners();
+  }
 
-  final DownloadTileState state;
+  void undo() {
+    strokes.removeLast();
+    notifyListeners();
+  }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.handwritingNeedsDownload(size: handwritingModelSize)),
-          const SizedBox(height: 12),
-          if (state.isDownloading)
-            const LinearProgressIndicator()
-          else
-            FilledButton.tonal(
-              onPressed: () => askThenDownload(
-                context,
-                handwritingModelSize,
-                ref.read(handwritingModelStateProvider.notifier).download,
-                body: (size) => l10n.handwritingMobileDataBody(size: size),
-              ),
-              child: Text(l10n.commonDownload),
-            ),
-          if (state.outcome case final outcome?)
-            DownloadOutcomeText(outcome, kind: null),
-        ],
-      ),
-    );
+  void clear() {
+    strokes.clear();
+    notifyListeners();
   }
 }
 
 class _InkPainter extends CustomPainter {
   _InkPainter({
-    required this.strokes,
-    required this.version,
-    required this.ink,
+    required this.drawing,
+    required this.pen,
     required this.paper,
     required this.guide,
-  });
+  }) : super(repaint: drawing);
 
-  final List<InkStroke> strokes;
-
-  /// Changes with every point added or stroke removed.
-  final int version;
-  final Color ink;
+  final _Drawing drawing;
+  final Color pen;
   final Color paper;
   final Color guide;
 
@@ -335,13 +273,13 @@ class _InkPainter extends CustomPainter {
         guides,
       );
     }
-    final pen = Paint()
-      ..color = ink
+    final ink = Paint()
+      ..color = pen
       ..strokeWidth = size.width / 40
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    for (final stroke in strokes) {
+    for (final stroke in drawing.strokes) {
       final path = Path()..moveTo(stroke.first.x, stroke.first.y);
       for (final p in stroke.skip(1)) {
         path.lineTo(p.x, p.y);
@@ -349,14 +287,14 @@ class _InkPainter extends CustomPainter {
       if (stroke.length == 1) {
         path.lineTo(stroke.first.x + 0.1, stroke.first.y);
       }
-      canvas.drawPath(path, pen);
+      canvas.drawPath(path, ink);
     }
   }
 
   @override
   bool shouldRepaint(_InkPainter old) =>
-      old.version != version ||
-      old.ink != ink ||
+      old.drawing != drawing ||
+      old.pen != pen ||
       old.paper != paper ||
       old.guide != guide;
 }

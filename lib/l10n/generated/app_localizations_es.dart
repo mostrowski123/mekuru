@@ -4857,11 +4857,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get handwritingUndoStroke => 'Deshacer trazo';
 
   @override
-  String handwritingNeedsDownload({required String size}) {
-    return 'Para leer la escritura a mano hay que descargar una sola vez unos $size de Google.';
-  }
-
-  @override
   String handwritingMobileDataBody({required String size}) {
     return 'El modelo de escritura a mano ocupa unos $size. Estás con datos móviles o un punto de acceso, así que descargarlo puede consumir tu plan de datos.';
   }

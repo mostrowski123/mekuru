@@ -6048,16 +6048,6 @@
   "@handwritingUndoStroke": {
     "description": "Tooltip of the handwriting pad button that removes the last stroke"
   },
-  "handwritingNeedsDownload": "Reading handwriting needs a one-time download of about {size} from Google.",
-  "@handwritingNeedsDownload": {
-    "description": "Handwriting pad, before the recognition model is downloaded",
-    "placeholders": {
-      "size": {
-        "type": "String",
-        "example": "20 MB"
-      }
-    }
-  },
   "handwritingMobileDataBody": "The handwriting model is about {size}. You're on mobile data or a hotspot, so downloading it may use your data plan.",
   "@handwritingMobileDataBody": {
     "description": "Asked before downloading the handwriting model over mobile data",

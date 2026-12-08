@@ -7787,12 +7787,6 @@ abstract class AppLocalizations {
   /// **'Undo stroke'**
   String get handwritingUndoStroke;
 
-  /// Handwriting pad, before the recognition model is downloaded
-  ///
-  /// In en, this message translates to:
-  /// **'Reading handwriting needs a one-time download of about {size} from Google.'**
-  String handwritingNeedsDownload({required String size});
-
   /// Asked before downloading the handwriting model over mobile data
   ///
   /// In en, this message translates to:

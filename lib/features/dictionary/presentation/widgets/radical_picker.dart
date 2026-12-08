@@ -6,39 +6,8 @@ import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 
-/// Opens a radical picker. Its icon is [radicalButtonGlyph].
-class RadicalPickerButton extends StatelessWidget {
-  const RadicalPickerButton({super.key, required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: context.l10n.dictionarySearchByRadical,
-      onPressed: onPressed,
-      // A glyph standing in for an icon, sized like one. Screen readers
-      // announce the tooltip, not the glyph.
-      icon: ExcludeSemantics(
-        child: Builder(
-          builder: (context) => Text(
-            radicalButtonGlyph,
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: IconTheme.of(context).color,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Search by radical: tap the parts you can see in a kanji, then tap the
-/// kanji among those that contain them all. One scrollable, so it can drive
-/// a draggable sheet's [scrollController].
+/// kanji among those that contain them all.
 class RadicalPicker extends ConsumerStatefulWidget {
   const RadicalPicker({
     super.key,
@@ -128,39 +97,18 @@ class _RadicalPickerState extends ConsumerState<RadicalPicker> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            children: [
-              Text(
-                _picked.isEmpty
-                    ? l10n.radicalPickerHint
-                    : l10n.radicalPickerMatches(
-                        count: selection.matches.length,
-                      ),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+        KanjiInputHeader(
+          title: _picked.isEmpty
+              ? l10n.radicalPickerHint
+              : l10n.radicalPickerMatches(count: selection.matches.length),
+          actions: [
+            if (_picked.isNotEmpty)
+              TextButton(
+                onPressed: () => setState(_picked.clear),
+                child: Text(l10n.commonClear),
               ),
-              Wrap(
-                spacing: 4,
-                children: [
-                  if (_picked.isNotEmpty)
-                    TextButton(
-                      onPressed: () => setState(_picked.clear),
-                      child: Text(l10n.commonClear),
-                    ),
-                  TextButton(
-                    onPressed: widget.onDone,
-                    child: Text(l10n.commonDone),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          ],
+          onDone: widget.onDone,
         ),
         if (_picked.isNotEmpty) ...[
           Padding(
@@ -172,7 +120,7 @@ class _RadicalPickerState extends ConsumerState<RadicalPicker> {
                 for (final i in _picked)
                   InputChip(
                     label: Text(
-                      index.radicals[i].display,
+                      index.radicals[i],
                       style: theme.textTheme.titleMedium,
                     ),
                     deleteButtonTooltipMessage: l10n.commonRemove,
@@ -228,7 +176,7 @@ class _RadicalButton extends StatelessWidget {
     required this.onTap,
   });
 
-  final Radical radical;
+  final String radical;
   final bool picked;
   final bool available;
   final VoidCallback onTap;
@@ -246,7 +194,7 @@ class _RadicalButton extends StatelessWidget {
       selected: picked,
       enabled: available,
       child: GlyphTile(
-        glyph: radical.display,
+        glyph: radical,
         style: Theme.of(
           context,
         ).textTheme.titleMedium?.copyWith(color: foreground),

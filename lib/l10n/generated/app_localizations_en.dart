@@ -4790,11 +4790,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get handwritingUndoStroke => 'Undo stroke';
 
   @override
-  String handwritingNeedsDownload({required String size}) {
-    return 'Reading handwriting needs a one-time download of about $size from Google.';
-  }
-
-  @override
   String handwritingMobileDataBody({required String size}) {
     return 'The handwriting model is about $size. You\'re on mobile data or a hotspot, so downloading it may use your data plan.';
   }

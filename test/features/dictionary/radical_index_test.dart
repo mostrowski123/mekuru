@@ -12,8 +12,7 @@ void main() {
     );
   });
 
-  int part(String display) =>
-      index.radicals.indexWhere((r) => r.display == display);
+  int part(String display) => index.radicals.indexOf(display);
   List<String> kanji(Set<int> picked) => index.select(picked).matches;
 
   test('with nothing picked there are no matches and every part is open', () {
@@ -50,10 +49,10 @@ void main() {
 
   test('parts RADKFILE names by a stand-in kanji show as the part', () {
     for (final shown in ['亻', '氵', '辶']) {
-      expect(index.radicals.map((r) => r.display), contains(shown));
+      expect(index.radicals, contains(shown));
     }
     for (final standIn in ['化', '汁', '込']) {
-      expect(index.radicals.map((r) => r.display), isNot(contains(standIn)));
+      expect(index.radicals, isNot(contains(standIn)));
     }
   });
 

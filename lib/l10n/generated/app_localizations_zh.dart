@@ -4542,11 +4542,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get handwritingUndoStroke => '撤销一笔';
 
   @override
-  String handwritingNeedsDownload({required String size}) {
-    return '识别手写需要从 Google 下载一次约 $size 的数据。';
-  }
-
-  @override
   String handwritingMobileDataBody({required String size}) {
     return '手写模型约 $size。你正在使用移动数据或热点，下载可能会消耗你的流量。';
   }
@@ -9111,11 +9106,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get handwritingUndoStroke => '撤销一笔';
-
-  @override
-  String handwritingNeedsDownload({required String size}) {
-    return '识别手写需要从 Google 下载一次约 $size 的数据。';
-  }
 
   @override
   String handwritingMobileDataBody({required String size}) {

@@ -14,6 +14,12 @@ import 'jlpt_kanji_levels.dart';
 bool isKanji(int rune) =>
     (rune >= 0x4E00 && rune <= 0x9FFF) || (rune >= 0x3400 && rune <= 0x4DBF);
 
+/// Whether [text] is one [isKanji] character and nothing else.
+bool isSingleKanji(String text) {
+  final runes = text.runes;
+  return runes.length == 1 && isKanji(runes.single);
+}
+
 /// Characters that carry a reading during furigana alignment: kanji plus
 /// 々 (U+3005), 〆 (U+3006), ヵ (U+30F5), and ヶ (U+30F6).
 ///

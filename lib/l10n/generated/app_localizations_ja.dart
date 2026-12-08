@@ -4648,11 +4648,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get handwritingUndoStroke => '1画戻す';
 
   @override
-  String handwritingNeedsDownload({required String size}) {
-    return '手書きの認識には、Googleから約$sizeを一度だけダウンロードする必要があります。';
-  }
-
-  @override
   String handwritingMobileDataBody({required String size}) {
     return '手書きモデルは約$sizeです。モバイルデータまたはテザリングに接続中のため、ダウンロードでデータ通信量を消費する場合があります。';
   }

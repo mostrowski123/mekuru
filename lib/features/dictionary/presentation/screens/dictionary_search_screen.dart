@@ -9,10 +9,8 @@ import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_input.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_stroke_order.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/radical_picker.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/user_definition_dialog.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
@@ -208,17 +206,17 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
       builder: (context) => FractionallySizedBox(
         heightFactor: 0.65,
         child: input.build(
-          onPicked: (kanji) => _insertKanji(kanji, input),
+          from: 'search',
+          onPicked: _insertKanji,
           onDone: Navigator.of(context).pop,
         ),
       ),
     );
   }
 
-  void _insertKanji(String kanji, KanjiInput input) {
+  void _insertKanji(String kanji) {
     insertAtCursor(_controller, kanji);
     _onSearchChanged(_controller.text);
-    logKanjiPicked(input, from: 'search');
   }
 
   Future<void> _performSearch(String term) async {
@@ -415,12 +413,7 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    RadicalPickerButton(
-                      onPressed: () => _openKanjiInput(KanjiInput.radicals),
-                    ),
-                    HandwritingPadButton(
-                      onPressed: () => _openKanjiInput(KanjiInput.handwriting),
-                    ),
+                    KanjiInputButtons(onOpen: _openKanjiInput),
                     if (_controller.text.isNotEmpty)
                       IconButton(
                         icon: const Icon(Icons.clear),
@@ -642,9 +635,8 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
 
     final fontSize = ref.watch(lookupFontSizeProvider);
     final query = _lastQuery;
-    final isSingleKanji = query.length == 1 && isKanji(query.codeUnitAt(0));
     final slivers = <Widget>[
-      if (isSingleKanji) ...[
+      if (isSingleKanji(query)) ...[
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

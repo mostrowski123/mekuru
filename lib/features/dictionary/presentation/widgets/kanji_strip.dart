@@ -1,4 +1,52 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/l10n/l10n.dart';
+
+/// The top of a kanji input: [title] (what to do, or what was found), then
+/// [actions] and Done.
+class KanjiInputHeader extends StatelessWidget {
+  const KanjiInputHeader({
+    super.key,
+    required this.title,
+    required this.actions,
+    required this.onDone,
+  });
+
+  final String title;
+  final List<Widget> actions;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ...actions,
+              TextButton(
+                onPressed: onDone,
+                child: Text(context.l10n.commonDone),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Kanji to pick from, in one row that scrolls sideways. Built lazily: one
 /// common radical alone matches over a thousand.
