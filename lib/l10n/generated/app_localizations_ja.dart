@@ -4590,6 +4590,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ankidroidWordAudioPreview => 'この単語の音声';
 
   @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return '$readingsのピッチアクセントの図';
+  }
+
+  @override
   String get wordAudioAnkiFailed => '単語の音声を追加できなかったため、音声なしでカードを送信しました。';
 
   @override

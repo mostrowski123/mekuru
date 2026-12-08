@@ -1068,17 +1068,10 @@ class GroupedDictionaryEntryBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: accents.map((p) {
-              return PitchAccentDiagram(
-                reading: p.reading,
-                downstepPosition: p.downstepPosition,
-                fontSize: fontSize * 0.9,
-                color: theme.colorScheme.onSurface,
-              );
-            }).toList(),
+          PitchAccentDiagrams(
+            accents: accents,
+            fontSize: fontSize * 0.9,
+            color: theme.colorScheme.onSurface,
           ),
           SourceSectionLabel(
             label: sourceName,

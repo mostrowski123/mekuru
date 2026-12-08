@@ -6,6 +6,9 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/ankidroid/data/models/anki_note_data.dart';
 import 'package:mekuru/features/ankidroid/data/models/ankidroid_config.dart';
+import 'package:mekuru/features/ankidroid/data/services/anki_pitch_graph.dart';
+import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
+import 'package:mekuru/shared/widgets/pitch_accent_diagram.dart';
 import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_providers.dart';
 import 'package:mekuru/features/ankidroid/presentation/screens/anki_card_creation_screen.dart';
 import 'package:mekuru/main.dart';
@@ -40,6 +43,7 @@ void main() {
     WidgetTester tester, {
     String? saveSource,
     AnkidroidConfig config = _defaultConfig,
+    AnkiNoteData note = noteData,
     void Function(FakeAnkidroidService service)? setUpService,
   }) async {
     fakeService = FakeAnkidroidService();
@@ -57,12 +61,9 @@ void main() {
         ],
         child: buildLocalizedTestApp(
           home: saveSource == null
-              ? const AnkiCardCreationScreen(
-                  noteData: noteData,
-                  entryGlossaries: '',
-                )
+              ? AnkiCardCreationScreen(noteData: note, entryGlossaries: '')
               : AnkiCardCreationScreen(
-                  noteData: noteData,
+                  noteData: note,
                   entryGlossaries: '',
                   saveSource: saveSource,
                 ),
@@ -264,6 +265,48 @@ void main() {
 
     expect(find.textContaining('Failed to add note'), findsWidgets);
     expect(failureParams.single?['error_type'], 'StateError');
+  });
+
+  testWidgets('a field mapped to pitch accent shows the graph, not its '
+      'markup, and sends the graph', (tester) async {
+    const pitched = AnkiNoteData(
+      expression: '食べる',
+      reading: 'たべる',
+      glossaries: '["to eat"]',
+      dictionaryName: 'JMdict',
+      pitchAccents: [
+        PitchAccentResult(
+          reading: 'たべる',
+          downstepPosition: 2,
+          dictionaryName: 'Pitch',
+          dictionaryId: 1,
+        ),
+      ],
+    );
+    await pumpScreen(
+      tester,
+      note: pitched,
+      config: const AnkidroidConfig(
+        modelId: 5,
+        modelName: 'Basic',
+        deckId: 1,
+        deckName: 'Default',
+        fieldMapping: {'Front': 'expression', 'Back': 'pitch_accent'},
+      ),
+    );
+
+    expect(find.byType(PitchAccentDiagram), findsOneWidget);
+    expect(find.textContaining('<svg'), findsNothing);
+    // Front and Tags stay editable.
+    expect(find.byType(TextField), findsNWidgets(2));
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(fakeService.sentFields, [
+      '食べる',
+      pitchGraphHtml(pitched.pitchAccents),
+    ]);
   });
 
   testWidgets('tapping the fix-mapping banner opens Mekuru\'s AnkiDroid '

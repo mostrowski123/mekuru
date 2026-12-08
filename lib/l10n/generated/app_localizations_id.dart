@@ -4758,6 +4758,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get ankidroidWordAudioPreview => 'Audio untuk kata ini';
 
   @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return 'Grafik aksen nada untuk $readings';
+  }
+
+  @override
   String get wordAudioAnkiFailed =>
       'Kartu dikirim tanpa audio karena audio kata tidak dapat ditambahkan.';
 

@@ -18,7 +18,7 @@ Each field of your Anki note type gets one of these sources. You choose them in 
 | **Sentence Translation** | That sentence translated into the app's language |
 | **Frequency Rank** | How common the word is, from your frequency dictionary |
 | **Dictionary Name** | The dictionary the definitions come from |
-| **Pitch Accent** | The word's pitch accent (its pattern of high and low pitch), as the reading and the position of the pitch drop, for example `はし [1]` |
+| **Pitch Accent** | A graph of the word's pitch accent (its pattern of high and low pitch): a dot above each mora, high or low, with the mora before the drop in red. A word with more than one accent gets one graph for each |
 | **(Empty)** | Nothing |
 
 Notes on the sources:

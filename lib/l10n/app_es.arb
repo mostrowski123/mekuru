@@ -3079,6 +3079,7 @@
   "aboutWordAudioWordsLabel": "Lista de palabras: ",
   "ankidroidDataSourceWordAudio": "Audio de la palabra",
   "ankidroidWordAudioPreview": "Audio de esta palabra",
+  "ankidroidPitchGraphPreview": "Gráfico de acento de tono de {readings}",
   "wordAudioAnkiFailed": "La tarjeta se envió sin audio porque no se pudo añadir el audio de la palabra.",
   "wordAudioPackTitle": "Paquete sin conexión de audio de palabras",
   "wordAudioPackDescription": "El audio de todas las palabras en este dispositivo, para que el altavoz y las tarjetas de Anki funcionen sin conexión.",

@@ -4486,6 +4486,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ankidroidWordAudioPreview => '这个单词的音频';
 
   @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return '$readings 的音调图';
+  }
+
+  @override
   String get wordAudioAnkiFailed => '无法添加单词音频，卡片已在没有音频的情况下发送。';
 
   @override
@@ -9055,6 +9060,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ankidroidWordAudioPreview => '这个单词的音频';
+
+  @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return '$readings 的音调图';
+  }
 
   @override
   String get wordAudioAnkiFailed => '无法添加单词音频，卡片已在没有音频的情况下发送。';

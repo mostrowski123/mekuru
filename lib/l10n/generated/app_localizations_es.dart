@@ -4795,6 +4795,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ankidroidWordAudioPreview => 'Audio de esta palabra';
 
   @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return 'Gráfico de acento de tono de $readings';
+  }
+
+  @override
   String get wordAudioAnkiFailed =>
       'La tarjeta se envió sin audio porque no se pudo añadir el audio de la palabra.';
 

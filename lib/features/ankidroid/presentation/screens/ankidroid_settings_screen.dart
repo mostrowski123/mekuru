@@ -674,14 +674,8 @@ class _AnkidroidSettingsScreenState
       values: AppDataSource.values,
       selected: AppDataSource.fromKey(currentKey),
       labelOf: (source) => source.localizedLabel(l10n),
-      subtitleOf: (source) {
-        if (source == AppDataSource.empty) return null;
-        if (source == AppDataSource.wordAudio && mayHaveAudio) {
-          return l10n.ankidroidWordAudioPreview;
-        }
-        final preview = source.valueFor(note).trim();
-        return preview.isEmpty ? l10n.ankidroidDataSourceEmpty : preview;
-      },
+      subtitleOf: (source) =>
+          source.previewFor(note, l10n, mayHaveAudio: mayHaveAudio),
       onSelected: (source) => ref
           .read(ankidroidConfigProvider.notifier)
           .setFieldMapping(ankiFieldName, source.key),

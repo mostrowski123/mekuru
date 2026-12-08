@@ -5976,6 +5976,16 @@
   "@ankidroidWordAudioPreview": {
     "description": "Preview under Word Audio in the Anki field mapping sheet, where other sources show the text they would fill in"
   },
+  "ankidroidPitchGraphPreview": "Pitch graph for {readings}",
+  "@ankidroidPitchGraphPreview": {
+    "description": "Preview under Pitch Accent in the Anki field mapping sheet. The field holds a pitch accent graph (an image), so the preview names the readings it draws instead of showing it.",
+    "placeholders": {
+      "readings": {
+        "type": "String",
+        "example": "たべる"
+      }
+    }
+  },
   "wordAudioAnkiFailed": "The card was sent without audio, because the word's audio couldn't be added.",
   "@wordAudioAnkiFailed": {
     "description": "Shown after a card went to Anki without its word audio"

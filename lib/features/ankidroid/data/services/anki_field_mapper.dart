@@ -1,6 +1,7 @@
 import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/ankidroid/data/models/ankidroid_config.dart';
 import 'package:mekuru/features/ankidroid/data/models/anki_note_data.dart';
+import 'package:mekuru/features/ankidroid/data/services/anki_pitch_graph.dart';
 import 'package:mekuru/features/dictionary/data/services/glossary_parser.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 
@@ -55,12 +56,35 @@ enum AppDataSource {
       AppDataSource.sentenceTranslation => note.sentenceTranslation ?? '',
       AppDataSource.frequency => note.frequencyRank?.toString() ?? '',
       AppDataSource.dictionaryName => note.dictionaryName,
-      AppDataSource.pitchAccent => AnkiFieldMapper._formatPitchAccents(note),
+      AppDataSource.pitchAccent => pitchGraphHtml(note.pitchAccents),
       AppDataSource.wordAudio => switch (note.wordAudioClipId) {
         final id? => AnkiFieldMapper.wordAudioPlaceholder(id),
         null => '',
       },
       AppDataSource.empty => '',
+    };
+  }
+
+  /// What the field mapping sheet shows under this source for [note]: the
+  /// text the field would get, or what it holds where that isn't text. Null
+  /// for [empty], which needs no preview.
+  String? previewFor(
+    AnkiNoteData note,
+    AppLocalizations l10n, {
+    required bool mayHaveAudio,
+  }) {
+    if (this == empty) return null;
+    if (this == wordAudio && mayHaveAudio) {
+      return l10n.ankidroidWordAudioPreview;
+    }
+    final value = valueFor(note).trim();
+    if (value.isEmpty) return l10n.ankidroidDataSourceEmpty;
+    return switch (this) {
+      // The field holds svg markup: name what the graph draws instead.
+      pitchAccent => l10n.ankidroidPitchGraphPreview(
+        readings: {for (final p in note.pitchAccents) p.reading}.join(', '),
+      ),
+      _ => value,
     };
   }
 
@@ -80,13 +104,19 @@ class AnkiFieldMapper {
     required List<String> ankiFieldNames,
     required Map<String, String> fieldMapping,
     required AnkiNoteData noteData,
-  }) {
-    return ankiFieldNames.map((fieldName) {
-      return AppDataSource.fromKey(
-        fieldMapping[fieldName] ?? 'empty',
-      ).valueFor(noteData);
-    }).toList();
-  }
+  }) => [
+    for (final source in sourcesFor(ankiFieldNames, fieldMapping))
+      source.valueFor(noteData),
+  ];
+
+  /// The source each of [ankiFieldNames] is mapped to, in the same order.
+  static List<AppDataSource> sourcesFor(
+    List<String> ankiFieldNames,
+    Map<String, String> fieldMapping,
+  ) => [
+    for (final fieldName in ankiFieldNames)
+      AppDataSource.fromKey(fieldMapping[fieldName] ?? AppDataSource.empty.key),
+  ];
 
   /// Mapped fields that no longer exist in the note type's current field
   /// list. Anki is the source of truth: entries here mean the user renamed
@@ -108,13 +138,6 @@ class AnkiFieldMapper {
   /// really sent, so a cancelled card adds no media.
   static String wordAudioPlaceholder(String clipId) =>
       '[sound:mekuru_$clipId.mp3]';
-
-  static String _formatPitchAccents(AnkiNoteData noteData) {
-    if (noteData.pitchAccents.isEmpty) return '';
-    return noteData.pitchAccents
-        .map((p) => '${p.reading} [${p.downstepPosition}]')
-        .join(', ');
-  }
 }
 
 /// Resolves the first Anki field value for the configured note type.

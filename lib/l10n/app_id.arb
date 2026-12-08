@@ -3079,6 +3079,7 @@
   "aboutWordAudioWordsLabel": "Daftar kata: ",
   "ankidroidDataSourceWordAudio": "Audio Kata",
   "ankidroidWordAudioPreview": "Audio untuk kata ini",
+  "ankidroidPitchGraphPreview": "Grafik aksen nada untuk {readings}",
   "wordAudioAnkiFailed": "Kartu dikirim tanpa audio karena audio kata tidak dapat ditambahkan.",
   "wordAudioPackTitle": "Paket offline audio kata",
   "wordAudioPackDescription": "Audio semua kata di perangkat ini, sehingga ikon speaker dan kartu Anki berfungsi tanpa koneksi.",

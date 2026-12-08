@@ -4731,6 +4731,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ankidroidWordAudioPreview => 'Audio for this word';
 
   @override
+  String ankidroidPitchGraphPreview({required String readings}) {
+    return 'Pitch graph for $readings';
+  }
+
+  @override
   String get wordAudioAnkiFailed =>
       'The card was sent without audio, because the word\'s audio couldn\'t be added.';
 

@@ -1,87 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
+import 'package:mekuru/features/dictionary/data/services/pitch_pattern.dart';
 import 'package:mekuru/shared/theme/app_theme.dart';
-
-/// Splits a Japanese reading into morae (rhythmic units).
-///
-/// Small kana (ゃゅょぁぃぅぇぉ and katakana equivalents) combine with the
-/// preceding character into a single mora. ー, っ, ッ, and ん/ン are
-/// individual morae.
-List<String> splitIntoMorae(String reading) {
-  const smallKana = {
-    'ゃ',
-    'ゅ',
-    'ょ',
-    'ぁ',
-    'ぃ',
-    'ぅ',
-    'ぇ',
-    'ぉ',
-    'ャ',
-    'ュ',
-    'ョ',
-    'ァ',
-    'ィ',
-    'ゥ',
-    'ェ',
-    'ォ',
-  };
-
-  final morae = <String>[];
-  final runes = reading.runes.toList();
-
-  for (var i = 0; i < runes.length; i++) {
-    final char = String.fromCharCode(runes[i]);
-    // Check if next character is a small kana that should combine
-    if (i + 1 < runes.length) {
-      final next = String.fromCharCode(runes[i + 1]);
-      if (smallKana.contains(next)) {
-        morae.add('$char$next');
-        i++; // skip the small kana
-        continue;
-      }
-    }
-    morae.add(char);
-  }
-
-  return morae;
-}
-
-/// Generates a list of high/low pitch values for each mora.
-///
-/// Returns a list of booleans where `true` = high pitch.
-/// The list length is `morae.length + 1` (extra for the particle).
-///
-/// Pitch patterns:
-/// - position 0 (heiban): L H H H ... H (particle stays high)
-/// - position 1 (atamadaka): H L L L ... L (drops after first)
-/// - 1 < position < n (nakadaka): L H ... H L ... L (drops after position)
-/// - position == n (odaka): L H H ... H L (drops on particle)
-List<bool> pitchPattern(int position, int moraCount) {
-  final n = moraCount;
-  // length = morae + 1 for particle
-  final pattern = List<bool>.filled(n + 1, false);
-
-  if (position == 0) {
-    // Heiban: LHHH...H (particle high)
-    for (var i = 1; i <= n; i++) {
-      pattern[i] = true;
-    }
-  } else if (position == 1) {
-    // Atamadaka: HLLL...L
-    pattern[0] = true;
-  } else {
-    // Nakadaka or Odaka: LHHHLL...L
-    for (var i = 1; i < position; i++) {
-      pattern[i] = true;
-    }
-    // For odaka (position == n), the last mora is high
-    if (position <= n) {
-      pattern[position - 1] = true;
-    }
-  }
-
-  return pattern;
-}
 
 /// A visual diagram showing the pitch accent pattern for a Japanese word.
 ///
@@ -104,11 +24,11 @@ class PitchAccentDiagram extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final morae = splitIntoMorae(reading);
-    if (morae.isEmpty) return const SizedBox.shrink();
+    final pattern = pitchPattern(downstepPosition, morae.length);
+    if (morae.isEmpty || pattern == null) return const SizedBox.shrink();
 
     final effectiveColor = color ?? Theme.of(context).colorScheme.onSurface;
     final downstepColor = Theme.of(context).colorScheme.error;
-    final pattern = pitchPattern(downstepPosition, morae.length);
     final widths = [
       for (final mora in morae) _PitchAccentPainter.moraWidth(mora, fontSize),
     ];
@@ -129,7 +49,7 @@ class PitchAccentDiagram extends StatelessWidget {
         ),
         child: SizedBox(
           width: moraeWidth + (isLast ? particleWidth : 0),
-          height: _PitchAccentPainter.calculateHeight(fontSize),
+          height: PitchDiagramGeometry(fontSize).height,
         ),
       );
     }
@@ -146,11 +66,11 @@ class PitchAccentDiagram extends StatelessWidget {
           var width = widths[start];
           while (end < morae.length &&
               width +
-                      _PitchAccentPainter.moraSpacing +
+                      PitchDiagramGeometry.moraSpacing +
                       widths[end] +
                       particleWidth <=
                   constraints.maxWidth) {
-            width += _PitchAccentPainter.moraSpacing + widths[end];
+            width += PitchDiagramGeometry.moraSpacing + widths[end];
             end++;
           }
           rows.add(row(start, end, width));
@@ -164,6 +84,35 @@ class PitchAccentDiagram extends StatelessWidget {
       },
     );
   }
+}
+
+/// One [PitchAccentDiagram] per accent, wrapped side by side.
+class PitchAccentDiagrams extends StatelessWidget {
+  const PitchAccentDiagrams({
+    super.key,
+    required this.accents,
+    this.fontSize = 14.0,
+    this.color,
+  });
+
+  final List<PitchAccentResult> accents;
+  final double fontSize;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 4,
+    children: [
+      for (final p in accents)
+        PitchAccentDiagram(
+          reading: p.reading,
+          downstepPosition: p.downstepPosition,
+          fontSize: fontSize,
+          color: color,
+        ),
+    ],
+  );
 }
 
 /// Paints one row of a diagram: [morae] with their pitch [pattern], which has
@@ -190,26 +139,14 @@ class _PitchAccentPainter extends CustomPainter {
   final Color lineColor;
   final Color downstepColor;
 
-  static const double _dotRadius = 3.0;
-  static const double _lineWidth = 1.5;
-  static const double moraSpacing = 4.0;
-  static const double _particleExtraSpacing = 6.0;
-
-  /// Height of the pitch diagram area above the text.
-  static double _pitchAreaHeight(double fontSize) => fontSize * 1.1;
-
-  static double calculateHeight(double fontSize) {
-    return _pitchAreaHeight(fontSize) + fontSize + 4;
-  }
-
   static double moraWidth(String mora, double fontSize) =>
       (_createTextPainter(mora, fontSize)..layout()).width;
 
   /// Room taken by the particle marker after the last mora.
   static double particleWidth(double fontSize) =>
-      _particleExtraSpacing +
+      PitchDiagramGeometry.particleExtraSpacing +
       (_createTextPainter('(', fontSize * 0.8)..layout()).width +
-      _dotRadius * 2;
+      PitchDiagramGeometry.dotRadius * 2;
 
   static TextPainter _createTextPainter(
     String text,
@@ -227,14 +164,13 @@ class _PitchAccentPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final pitchAreaH = _pitchAreaHeight(fontSize);
-    final highY = _dotRadius + 2;
-    final lowY = pitchAreaH - _dotRadius - 2;
-    final textY = pitchAreaH + 2;
+    final geometry = PitchDiagramGeometry(fontSize);
+    final highY = geometry.highY;
+    final lowY = geometry.lowY;
 
     final linePaint = Paint()
       ..color = lineColor.withValues(alpha: 0.6)
-      ..strokeWidth = _lineWidth
+      ..strokeWidth = PitchDiagramGeometry.lineWidth
       ..style = PaintingStyle.stroke;
 
     final dotPaint = Paint()
@@ -255,8 +191,8 @@ class _PitchAccentPainter extends CustomPainter {
       moraCenters.add(x + tp.width / 2);
 
       // Draw mora text
-      tp.paint(canvas, Offset(x, textY));
-      x += tp.width + moraSpacing;
+      tp.paint(canvas, Offset(x, geometry.textTop));
+      x += tp.width + PitchDiagramGeometry.moraSpacing;
     }
 
     // Draw dots and connecting lines for morae
@@ -274,7 +210,7 @@ class _PitchAccentPainter extends CustomPainter {
       // Draw dot
       canvas.drawCircle(
         Offset(cx, cy),
-        _dotRadius,
+        PitchDiagramGeometry.dotRadius,
         i == downstepIndex ? downstepPaint : dotPaint,
       );
     }
@@ -283,14 +219,15 @@ class _PitchAccentPainter extends CustomPainter {
     if (morae.isNotEmpty && pattern.length > morae.length) {
       final lastMoraCx = moraCenters.last;
       final lastMoraCy = pattern[morae.length - 1] ? highY : lowY;
-      final particleCx =
-          x - moraSpacing + _particleExtraSpacing + _dotRadius * 2;
+      final particleCx = geometry.particleX(
+        x - PitchDiagramGeometry.moraSpacing,
+      );
       final particleCy = pattern[morae.length] ? highY : lowY;
 
       // Dashed line to particle
       final dashPaint = Paint()
         ..color = lineColor.withValues(alpha: 0.3)
-        ..strokeWidth = _lineWidth
+        ..strokeWidth = PitchDiagramGeometry.lineWidth
         ..style = PaintingStyle.stroke;
       canvas.drawLine(
         Offset(lastMoraCx, lastMoraCy),
@@ -301,7 +238,7 @@ class _PitchAccentPainter extends CustomPainter {
       // Particle dot (smaller, more transparent)
       canvas.drawCircle(
         Offset(particleCx, particleCy),
-        _dotRadius * 0.7,
+        PitchDiagramGeometry.particleDotRadius,
         Paint()..color = lineColor.withValues(alpha: 0.4),
       );
     }

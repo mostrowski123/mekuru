@@ -7703,6 +7703,12 @@ abstract class AppLocalizations {
   /// **'Audio for this word'**
   String get ankidroidWordAudioPreview;
 
+  /// Preview under Pitch Accent in the Anki field mapping sheet. The field holds a pitch accent graph (an image), so the preview names the readings it draws instead of showing it.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch graph for {readings}'**
+  String ankidroidPitchGraphPreview({required String readings});
+
   /// Shown after a card went to Anki without its word audio
   ///
   /// In en, this message translates to:

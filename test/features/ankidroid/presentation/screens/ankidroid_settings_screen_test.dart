@@ -194,6 +194,17 @@ void main() {
     expect(sourcePreview('Sentence Context', '(Empty)'), findsOneWidget);
   });
 
+  testWidgets('the mapping sheet previews Pitch Accent as a graph, not as '
+      'its markup', (tester) async {
+    await openWordSheet(tester);
+
+    expect(
+      sourcePreview('Pitch Accent', 'Pitch graph for たべる'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('<svg'), findsNothing);
+  });
+
   group('the mapping sheet previews Word Audio', () {
     testWidgets('as audio for a word with a clip, not as its sound tag', (
       tester,

@@ -16,6 +16,7 @@ import 'package:mekuru/features/word_audio/presentation/widgets/word_audio_butto
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
+import 'package:mekuru/shared/widgets/pitch_accent_diagram.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// How a card sent from [AnkiCardCreationScreen] went.
@@ -47,12 +48,20 @@ class AnkiCardCreationScreen extends ConsumerStatefulWidget {
       _AnkiCardCreationScreenState();
 }
 
+const _fieldDecoration = InputDecoration(
+  border: OutlineInputBorder(),
+  isDense: true,
+);
+
 class _AnkiCardCreationScreenState
     extends ConsumerState<AnkiCardCreationScreen> {
   final List<TextEditingController> _controllers = [];
   late TextEditingController _tagsController;
   late var _note = widget.noteData;
   List<String> _fieldNames = [];
+
+  /// What each field was filled from, beside [_controllers].
+  List<AppDataSource> _sources = [];
   bool _isLoading = true;
   bool _isSending = false;
   String? _error;
@@ -160,6 +169,7 @@ class _AnkiCardCreationScreenState
     }
     _controllers.clear();
     _fieldNames = [];
+    _sources = [];
 
     if (fields == null || decks == null || fields.isEmpty) {
       if (mounted) {
@@ -181,14 +191,9 @@ class _AnkiCardCreationScreenState
     _selectedDeckId = decks.containsKey(config.deckId) ? config.deckId : null;
     _tagsController.text = config.tags.join(', ');
 
-    final values = AnkiFieldMapper.resolveFields(
-      ankiFieldNames: _fieldNames,
-      fieldMapping: config.fieldMapping,
-      noteData: _note,
-    );
-
-    for (final value in values) {
-      _controllers.add(TextEditingController(text: value));
+    _sources = AnkiFieldMapper.sourcesFor(_fieldNames, config.fieldMapping);
+    for (final source in _sources) {
+      _controllers.add(TextEditingController(text: source.valueFor(_note)));
     }
 
     unawaited(_checkDuplicateInDeck());
@@ -483,18 +488,23 @@ class _AnkiCardCreationScreenState
                   ),
                 ),
 
-              // Field editors
+              // Field editors. A pitch graph is svg markup: show the graph
+              // it draws, read-only, and send the markup as it is.
               for (var i = 0; i < _fieldNames.length; i++) ...[
                 Text(_fieldNames[i], style: theme.textTheme.labelMedium),
                 const SizedBox(height: 4),
-                TextField(
-                  controller: _controllers[i],
-                  maxLines: null,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    isDense: true,
+                if (_sources[i] == AppDataSource.pitchAccent &&
+                    _controllers[i].text.isNotEmpty)
+                  InputDecorator(
+                    decoration: _fieldDecoration,
+                    child: PitchAccentDiagrams(accents: _note.pitchAccents),
+                  )
+                else
+                  TextField(
+                    controller: _controllers[i],
+                    maxLines: null,
+                    decoration: _fieldDecoration,
                   ),
-                ),
                 const SizedBox(height: 12),
               ],
 
