@@ -318,7 +318,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryImportMokuroFolderSubtitle =>
-      'フォルダを選択してください。.mokuroまたは.htmlファイルと、画像フォルダまたはアーカイブを探します。サブフォルダも対象です。';
+      '.mokuroまたは.htmlファイルと、その画像フォルダかアーカイブがあるフォルダを選択してください。サブフォルダも探します。';
 
   @override
   String get libraryWhatIsMokuro => 'Mokuroとは？';

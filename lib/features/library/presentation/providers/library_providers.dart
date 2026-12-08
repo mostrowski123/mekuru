@@ -285,7 +285,7 @@ class BookImportNotifier extends Notifier<BookImportState> {
     final repo = ref.read(bookRepositoryProvider);
     // An archive without a .mokuro, or with one that did not fit it, brings no
     // text along.
-    Book withOcr(({Book book, bool hasOcr}) imported) {
+    Book announceMissingOcr(({Book book, bool hasOcr}) imported) {
       if (!imported.hasOcr) {
         announce((l10n) => l10n.libraryImportedWithoutOcrMessage);
       }
@@ -295,7 +295,10 @@ class BookImportNotifier extends Notifier<BookImportState> {
     final book = await tracedOperation(
       'book.import_duration_ms',
       action: () => switch (format) {
-        'cbz' => repo.importCbz(filePath, onProgress: onProgress).then(withOcr),
+        'cbz' =>
+          repo
+              .importCbz(filePath, onProgress: onProgress)
+              .then(announceMissingOcr),
         'pdf' =>
           repo
               .importPdf(
@@ -316,7 +319,7 @@ class BookImportNotifier extends Notifier<BookImportState> {
                     ? null
                     : p.posix.relative(filePath, from: '/saf'),
               )
-              .then(withOcr),
+              .then(announceMissingOcr),
         _ => repo.importEpub(filePath, sourceId: sourceId),
       },
       attributes: {'format': format},

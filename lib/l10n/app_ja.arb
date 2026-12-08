@@ -86,7 +86,7 @@
   "libraryImportMangaTitle": "マンガをインポート",
   "libraryImportMangaDescription": "マンガのアーカイブ（CBZ、CBR、ZIP、RAR）と、Mokuroで書き出したフォルダのどちらをインポートするか選んでください。",
   "libraryImportMokuroFolder": "Mokuroフォルダ",
-  "libraryImportMokuroFolderSubtitle": "フォルダを選択してください。.mokuroまたは.htmlファイルと、画像フォルダまたはアーカイブを探します。サブフォルダも対象です。",
+  "libraryImportMokuroFolderSubtitle": ".mokuroまたは.htmlファイルと、その画像フォルダかアーカイブがあるフォルダを選択してください。サブフォルダも探します。",
   "libraryWhatIsMokuro": "Mokuroとは？",
   "libraryImportCbzArchive": "マンガのアーカイブ",
   "libraryImportCbzArchiveSubtitle": "マンガのページをまとめた.cbz、.cbr、.zip、.rarファイルをインポート",

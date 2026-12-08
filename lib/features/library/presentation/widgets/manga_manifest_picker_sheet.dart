@@ -33,8 +33,8 @@ bool _isMokuro(String name) => p.extension(name).toLowerCase() == '.mokuro';
 
 bool _isMobileHtml(String name) => name.toLowerCase().endsWith('.mobile.html');
 
-/// What [name] is a manifest of, its folder included: its path without `.mokuro`, `.html` or
-/// `.mobile.html`.
+/// What [name] is a manifest of: its path, folder included, without
+/// `.mokuro`, `.html` or `.mobile.html`.
 String _volume(String name) {
   final stem = p.withoutExtension(name.toLowerCase());
   return _isMobileHtml(name) ? p.withoutExtension(stem) : stem;

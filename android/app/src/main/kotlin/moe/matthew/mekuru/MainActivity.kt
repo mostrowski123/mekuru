@@ -817,8 +817,6 @@ class MainActivity : FlutterActivity() {
                 )
             try {
                 input.use { source -> dest.outputStream().use { source.copyTo(it) } }
-            } catch (e: SafFailure) {
-                throw e
             } catch (e: Exception) {
                 throw SafFailure("saf_read_failed", describeThrowable(e), documentUri.authority, "read")
             }
