@@ -1,9 +1,7 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
-import 'package:mekuru/shared/widgets/settings/setting_info_button.dart';
-
-export 'package:mekuru/shared/widgets/settings/setting_info_button.dart'
-    show SettingInfo, SettingInfoButton, titleWithInfo;
 
 /// Section header shared by the settings screens and reader settings sheets.
 class SettingsSectionHeader extends StatelessWidget {
@@ -218,14 +216,14 @@ class SettingsSwitchRow extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
 
   /// When set, an info button after the title explains the setting.
-  final SettingInfo? info;
+  final String? info;
 
   @override
   Widget build(BuildContext context) {
     final callback = onChanged;
     return SwitchListTile(
       secondary: icon != null ? Icon(icon) : null,
-      title: titleWithInfo(title, info),
+      title: SettingTitle(title, info: info),
       subtitle: subtitle != null ? Text(subtitle!) : null,
       value: value,
       onChanged: callback == null
@@ -316,4 +314,62 @@ Future<void> showSettingsOptionPickerSheet<T>({
       );
     },
   );
+}
+
+/// A setting's [title], with an info button after it when [info] is set, or
+/// below it when the title fills the line: a large font moves the button,
+/// never shrinks either. The button shows [info] under the title, so the
+/// setting can say exactly what it does. It keeps the colour of an enabled
+/// row's icons in a disabled row: a setting that cannot be changed yet (Pro)
+/// still explains itself.
+///
+/// Screen readers get [info] as an action of the row instead of the button:
+/// a switch row merges its children into one node, where the button's own
+/// tap would be lost.
+class SettingTitle extends StatelessWidget {
+  const SettingTitle(this.title, {super.key, this.info});
+
+  final String title;
+  final String? info;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = info;
+    if (body == null) return Text(title);
+    final l10n = context.l10n;
+    void show() => showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonGotIt),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.settingsInfoTooltip): show,
+      },
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(title),
+          ExcludeSemantics(
+            child: IconButton(
+              icon: const Icon(Icons.info_outline),
+              iconSize: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              visualDensity: VisualDensity.compact,
+              tooltip: l10n.settingsInfoTooltip,
+              onPressed: show,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

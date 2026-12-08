@@ -2093,6 +2093,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mangaAutoCropSubtitle => 'Remove empty margins';
 
   @override
+  String get mangaAutoCropInfo =>
+      'Auto-Crop trims the empty white margins around each manga page so the art fills more of the screen.\n\nThe first time you turn it on for a book, Mekuru scans every page once to find the margins, which can take a moment for long books. Your image files aren\'t changed: the crop only affects how pages are shown, and turning it off shows the full pages again.\n\nIf it cuts too much or too little, change White Threshold in Settings > Reader Settings, then use Re-run Auto-Crop here.';
+
+  @override
   String get mangaAutoCropRerunTitle => 'Re-run Auto-Crop';
 
   @override

@@ -2004,6 +2004,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaAutoCropSubtitle => '移除空白边距';
 
   @override
+  String get mangaAutoCropInfo =>
+      '自动裁边会去掉每页漫画四周的空白边距，让画面占满更多屏幕。\n\n首次为某本书开启时，Mekuru 会把每一页扫描一次以找出边距，较长的书可能需要一点时间。你的图片文件不会被修改：裁边只影响页面的显示方式，关闭后会重新显示完整页面。\n\n如果裁得太多或太少，请在 设置 > 阅读器设置 中调整“白色阈值”，然后在这里使用“重新执行自动裁边”。';
+
+  @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';
 
   @override
@@ -6603,6 +6607,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mangaAutoCropSubtitle => '移除空白边距';
+
+  @override
+  String get mangaAutoCropInfo =>
+      '自动裁边会去掉每页漫画四周的空白边距，让画面占满更多屏幕。\n\n首次为某本书开启时，Mekuru 会把每一页扫描一次以找出边距，较长的书可能需要一点时间。你的图片文件不会被修改：裁边只影响页面的显示方式，关闭后会重新显示完整页面。\n\n如果裁得太多或太少，请在 设置 > 阅读器设置 中调整“白色阈值”，然后在这里使用“重新执行自动裁边”。';
 
   @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';

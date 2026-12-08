@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
@@ -140,7 +141,7 @@ void main() {
               title: 'Small kana',
               value: false,
               onChanged: toggles.add,
-              info: (title: 'About small kana', body: 'What it changes.'),
+              info: 'What it changes.',
             ),
           ),
         ),
@@ -154,13 +155,41 @@ void main() {
       await tester.tap(find.byTooltip('What does this do?'));
       await tester.pumpAndSettle();
 
-      expect(find.text('About small kana'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Small kana'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('What it changes.'), findsOneWidget);
       expect(toggles, isEmpty);
 
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(find.text('What it changes.'), findsNothing);
+    });
+
+    testWidgets('screen readers turn it on with a tap and open the info as '
+        'an action of the row', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final toggles = await pumpRow(tester);
+      final row = find.semantics.byLabel(RegExp('Small kana'));
+
+      tester.semantics.customAction(
+        row,
+        const CustomSemanticsAction(label: 'What does this do?'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('What it changes.'), findsOneWidget);
+      expect(toggles, isEmpty);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      tester.semantics.tap(row);
+      await tester.pump();
+      expect(toggles, [true]);
+      semantics.dispose();
     });
 
     testWidgets('the rest of the row still turns it on', (tester) async {

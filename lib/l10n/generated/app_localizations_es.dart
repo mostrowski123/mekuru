@@ -2115,6 +2115,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mangaAutoCropSubtitle => 'Eliminar márgenes vacíos';
 
   @override
+  String get mangaAutoCropInfo =>
+      'El recorte automático quita los márgenes blancos vacíos de cada página de manga para que el dibujo ocupe más pantalla.\n\nLa primera vez que lo activas en un libro, Mekuru revisa cada página una vez para encontrar los márgenes, lo que puede tardar un poco en libros largos. Tus archivos de imagen no cambian: el recorte solo afecta a cómo se muestran las páginas, y al desactivarlo vuelven a verse completas.\n\nSi recorta demasiado o demasiado poco, cambia el Umbral de blanco en Configuración > Ajustes del lector y luego usa Volver a ejecutar Auto-Recorte aquí.';
+
+  @override
   String get mangaAutoCropRerunTitle => 'Volver a ejecutar Auto-Recorte';
 
   @override

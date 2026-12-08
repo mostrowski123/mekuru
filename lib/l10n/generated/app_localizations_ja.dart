@@ -2035,6 +2035,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mangaAutoCropSubtitle => '余白を取り除く';
 
   @override
+  String get mangaAutoCropInfo =>
+      '自動トリミングは、マンガの各ページの周りにある白い余白を取り除き、絵が画面いっぱいに表示されるようにします。\n\n本ごとに初めてオンにしたとき、Mekuruはすべてのページを一度読み取って余白を探します。長い本では少し時間がかかります。画像ファイルは変更されません。トリミングはページの表示だけに影響し、オフにすると元のページ全体が表示されます。\n\n切り取りすぎたり足りなかったりする場合は、設定 > リーダー設定の「白のしきい値」を変えてから、ここで「自動トリミングを再実行」を使ってください。';
+
+  @override
   String get mangaAutoCropRerunTitle => '自動トリミングを再実行';
 
   @override

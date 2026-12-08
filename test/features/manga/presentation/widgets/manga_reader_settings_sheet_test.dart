@@ -138,6 +138,25 @@ void main() {
     expect(find.widgetWithText(SettingsSwitchRow, 'Auto-Crop'), findsNothing);
   });
 
+  group('the auto-crop info button says what it does', () {
+    for (final pro in [true, false]) {
+      testWidgets(pro ? 'with Pro' : 'before buying Pro', (tester) async {
+        await _pumpSheet(tester, proUnlocked: pro);
+        final info = find.byTooltip('What does this do?');
+        await scrollSettingsTo(tester, info);
+
+        await tester.tap(info);
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('empty white margins'), findsOneWidget);
+        expect(
+          find.textContaining("image files aren't changed"),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
   testWidgets('view mode change fires telemetry', (tester) async {
     final changes = <String>[];
     await _pumpSheet(

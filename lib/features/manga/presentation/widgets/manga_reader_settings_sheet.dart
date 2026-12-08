@@ -104,6 +104,7 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
             icon: Icons.crop,
             title: l10n.proFeatureAutoCropTitle,
             subtitle: l10n.mangaAutoCropSubtitle,
+            info: l10n.mangaAutoCropInfo,
             value: settings.mangaAutoCrop,
             onChanged: (value) {
               onAutoCropToggled(value);
@@ -117,7 +118,10 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
               Icons.crop,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            title: Text(l10n.proFeatureAutoCropTitle),
+            title: SettingTitle(
+              l10n.proFeatureAutoCropTitle,
+              info: l10n.mangaAutoCropInfo,
+            ),
             subtitle: Text(l10n.mangaAutoCropSubtitle),
             trailing: TextButton(
               onPressed: () {

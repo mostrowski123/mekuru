@@ -2102,6 +2102,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get mangaAutoCropSubtitle => 'Hapus margin kosong';
 
   @override
+  String get mangaAutoCropInfo =>
+      'Pangkas Otomatis membuang margin putih kosong di sekitar setiap halaman manga sehingga gambar mengisi lebih banyak layar.\n\nSaat pertama kali Anda mengaktifkannya untuk sebuah buku, Mekuru memindai setiap halaman sekali untuk menemukan marginnya, yang bisa memakan waktu sebentar untuk buku yang panjang. File gambar Anda tidak diubah: pemangkasan hanya memengaruhi cara halaman ditampilkan, dan mematikannya akan menampilkan halaman penuh lagi.\n\nJika terpotong terlalu banyak atau terlalu sedikit, ubah Ambang Putih di Pengaturan > Pengaturan Pembaca, lalu gunakan Jalankan Ulang Pemotongan Otomatis di sini.';
+
+  @override
   String get mangaAutoCropRerunTitle => 'Jalankan Ulang Pemotongan Otomatis';
 
   @override

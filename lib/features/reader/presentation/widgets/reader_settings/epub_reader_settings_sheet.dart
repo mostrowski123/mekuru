@@ -157,10 +157,7 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
             icon: Icons.text_decrease,
             title: l10n.readerSmallKanaFuriganaTitle,
             subtitle: l10n.readerSmallKanaFuriganaSubtitle,
-            info: (
-              title: l10n.readerSmallKanaFuriganaTitle,
-              body: l10n.readerSmallKanaFuriganaInfo,
-            ),
+            info: l10n.readerSmallKanaFuriganaInfo,
             value: settings.smallKanaFurigana,
             onChanged: (value) {
               notifier.setSmallKanaFurigana(value);
