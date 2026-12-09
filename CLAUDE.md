@@ -37,10 +37,11 @@ Run codegen after editing `@DriftDatabase` or `environment_config.yaml`.
 
 ## Before committing
 
-1. `flutter analyze lib test integration_test benchmark` — **must be clean.** CI fails on info-level deprecation warnings too.
-2. `flutter test` — must pass.
-3. For user-facing changes, bump `version:` in `pubspec.yaml` (minor for `feat:`, patch for `fix:`). It is the one version for both stores, so an iOS-only change bumps it too (see "Versioning"). `build-release.yml` stops before the build when a pushed user-facing commit leaves it unchanged (`scripts/check_release_ready.py`).
-4. Never add `Co-Authored-By:` trailers to commits.
+1. Run `/simplify` over the set of changes and apply what it finds, before analyze and the tests. Changes made after that run (review fixes too) get their own `/simplify` before they are committed; a set of changes that lands as several commits gets one more pass over all of them before it is pushed.
+2. `flutter analyze lib test integration_test benchmark` — **must be clean.** CI fails on info-level deprecation warnings too.
+3. `flutter test` — must pass.
+4. For user-facing changes, bump `version:` in `pubspec.yaml` (minor for `feat:`, patch for `fix:`). It is the one version for both stores, so an iOS-only change bumps it too (see "Versioning"). `build-release.yml` stops before the build when a pushed user-facing commit leaves it unchanged (`scripts/check_release_ready.py`).
+5. Never add `Co-Authored-By:` trailers to commits.
 
 ## Conventions
 

@@ -21,6 +21,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Integration tests run through `scripts/run_integration_tests.sh` | partly: CI does, a local bare flutter test does not |
 | Codegen after editing `@DriftDatabase` or `environment_config.yaml` | partly: the compiler, for a missing generated member |
 | `dart format` only the files you changed | nothing |
+| `/simplify` over each set of changes before committing, again over later fixes, and over a multi-commit set before pushing | nothing |
 | `flutter analyze lib test integration_test benchmark` is clean, infos too | `checks.yml` "Run static analysis" |
 | `flutter test` passes | `checks.yml` "Run tests" |
 | Bump `version:` for user-facing changes: minor for feat, patch for fix, iOS-only too | partly: `scripts/check_release_ready.py` in `build-release.yml` (any bump, Android pushes only) |
