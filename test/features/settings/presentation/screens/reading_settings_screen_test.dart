@@ -98,6 +98,40 @@ void main() {
     expect(container.read(readerSettingsProvider).epubTwoPage, isTrue);
   });
 
+  group('small kana in furigana', () {
+    final row = find.widgetWithText(
+      SettingsSwitchRow,
+      'Small kana in furigana',
+    );
+
+    testWidgets('is off, and turns on for every book', (tester) async {
+      final container = await _pumpScreen(tester);
+      await scrollSettingsTo(tester, row);
+      expect(tester.widget<SettingsSwitchRow>(row).value, isFalse);
+
+      await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+      await tester.pumpAndSettle();
+
+      expect(container.read(readerSettingsProvider).smallKanaFurigana, isTrue);
+    });
+
+    testWidgets('its info button says what it changes', (tester) async {
+      await _pumpScreen(tester);
+      await scrollSettingsTo(tester, row);
+
+      await tester.tap(
+        find.descendant(
+          of: row,
+          matching: find.byTooltip('What does this do?'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('full-size kana'), findsOneWidget);
+      expect(find.textContaining("book file isn't changed"), findsOneWidget);
+    });
+  });
+
   testWidgets('the manga background row shows and sets the choice', (
     tester,
   ) async {

@@ -208,6 +208,14 @@ class _ReadingSettingsScreenState extends ConsumerState<ReadingSettingsScreen> {
             onChanged: settings.scrollView ? null : notifier.setEpubTwoPage,
           ),
           SettingsSwitchRow(
+            icon: Icons.text_decrease,
+            title: l10n.readerSmallKanaFuriganaTitle,
+            subtitle: l10n.readerSmallKanaFuriganaSubtitle,
+            info: l10n.readerSmallKanaFuriganaInfo,
+            value: settings.smallKanaFurigana,
+            onChanged: notifier.setSmallKanaFurigana,
+          ),
+          SettingsSwitchRow(
             icon: Icons.link_off,
             title: l10n.readerDisableLinksTitle,
             subtitle: l10n.readerDisableLinksSubtitle,

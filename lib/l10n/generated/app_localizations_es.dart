@@ -1573,11 +1573,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readerSmallKanaFuriganaTitle => 'Kana pequeños en el furigana';
 
   @override
-  String get readerSmallKanaFuriganaSubtitle => 'Muestra がっしゅく, no がつしゆく';
+  String get readerSmallKanaFuriganaSubtitle => 'Muestra いっしょ, no いつしよ';
 
   @override
   String get readerSmallKanaFuriganaInfo =>
-      'Algunos libros escriben el furigana con kana de tamaño normal, un estilo de imprenta antiguo, así que 合宿 aparece como がつしゆく en lugar de がっしゅく.\n\nCon esta opción activada, Mekuru compara el furigana del libro con su propia lectura de cada palabra. Cuando coinciden, reduce los kana que deberían ser pequeños (っ, ゃ, ゅ, ょ y similares). El furigana que no coincide se queda tal como lo escribió el libro.\n\nEl archivo del libro no cambia. Desactiva la opción para volver a ver el furigana original del libro.';
+      'Algunos libros antiguos imprimen el furigana con kana de tamaño normal, así que 一緒 se lee いつしよ. Con esta opción activada, Mekuru muestra いっしょ cuando su propia lectura de la palabra coincide. El archivo del libro no cambia.';
 
   @override
   String get readerAllSettingsTooltip => 'Todos los ajustes';
@@ -2116,7 +2116,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'El recorte automático quita los márgenes blancos vacíos de cada página de manga para que el dibujo ocupe más pantalla.\n\nLa primera vez que lo activas en un libro, Mekuru revisa cada página una vez para encontrar los márgenes, lo que puede tardar un poco en libros largos. Tus archivos de imagen no cambian: el recorte solo afecta a cómo se muestran las páginas, y al desactivarlo vuelven a verse completas.\n\nSi recorta demasiado o demasiado poco, cambia el Umbral de blanco en Configuración > Ajustes del lector y luego usa Volver a ejecutar Auto-Recorte aquí.';
+      'Recorta los márgenes blancos de cada página para que el dibujo ocupe más pantalla. Tus archivos de imagen no cambian.\n\nSi recorta demasiado o demasiado poco, ajusta el Umbral de blanco en Configuración › Ajustes del lector y luego toca Volver a ejecutar Auto-Recorte.';
 
   @override
   String get mangaAutoCropRerunTitle => 'Volver a ejecutar Auto-Recorte';

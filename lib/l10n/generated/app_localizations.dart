@@ -2673,13 +2673,13 @@ abstract class AppLocalizations {
   /// Subtitle of the small kana furigana setting, with an example of what it changes
   ///
   /// In en, this message translates to:
-  /// **'Show がっしゅく, not がつしゆく'**
+  /// **'Show いっしょ, not いつしよ'**
   String get readerSmallKanaFuriganaSubtitle;
 
-  /// Explanation shown by the info button of the small kana furigana setting
+  /// Explanation shown by the info button of the small kana furigana setting. Uses the same example word as the subtitle. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Some books write furigana with full-size kana, an older printing style, so 合宿 shows がつしゆく instead of がっしゅく.\n\nWhen this is on, Mekuru checks the book\'s furigana against its own reading of each word. Where they match, it shrinks the kana that should be small (っ, ゃ, ゅ, ょ and similar). Furigana that doesn\'t match stays as the book wrote it.\n\nThe book file isn\'t changed. Turn this off to see the book\'s original furigana again.'**
+  /// **'Some older books print furigana in full-size kana, so 一緒 reads いつしよ. With this on, Mekuru shows いっしょ when its own reading of the word agrees. The book file isn\'t changed.'**
   String get readerSmallKanaFuriganaInfo;
 
   /// Tooltip for the button in the reader quick settings sheets that opens the full reading settings screen.
@@ -3573,10 +3573,10 @@ abstract class AppLocalizations {
   /// **'Remove empty margins'**
   String get mangaAutoCropSubtitle;
 
-  /// Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings > Reader Settings) and the Re-run Auto-Crop row with their own labels.
+  /// Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings › Reader Settings) and the Re-run Auto-Crop row with their own labels: keep them matching settingsTitle, settingsReadingTitle, settingsWhiteThresholdTitle and mangaAutoCropRerunTitle. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Auto-Crop trims the empty white margins around each manga page so the art fills more of the screen.\n\nThe first time you turn it on for a book, Mekuru scans every page once to find the margins, which can take a moment for long books. Your image files aren\'t changed: the crop only affects how pages are shown, and turning it off shows the full pages again.\n\nIf it cuts too much or too little, change White Threshold in Settings > Reader Settings, then use Re-run Auto-Crop here.'**
+  /// **'Trims the white margins around each page so the art fills more of the screen. Your image files aren\'t changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings, then tap Re-run Auto-Crop.'**
   String get mangaAutoCropInfo;
 
   /// Title for re-running manga auto-crop.

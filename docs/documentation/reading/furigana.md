@@ -68,6 +68,15 @@ On the **WaniKani** screen, tap **Unlink**. Mekuru forgets the token and the kan
 
 In **JLPT** and **WaniKani** modes, the same rule applies to the furigana printed in the book. The book's furigana on words you know is hidden. Pick **Book** to see all of it again.
 
+## Show small kana in the book's furigana
+
+Some older books print furigana in full-size kana, so 一緒 reads いつしよ instead of いっしょ.
+
+1. Go to **You › Settings › Reader Settings**.
+2. Under **EPUB**, turn on **Small kana in furigana**.
+
+Mekuru then makes those kana small wherever its own reading of the word agrees with the book. Other furigana stays as printed, and the book file is not changed. The setting is off by default and applies to all books.
+
 ## Get more accurate readings
 
 Mekuru works out the readings with its built-in word analyzer. For better readings, install the **Enhanced Furigana Dictionary** from **You › Settings › Downloads**. It is a 45 MB download and takes about 250 MB on your device.

@@ -1485,11 +1485,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerSmallKanaFuriganaTitle => '振假名中的小假名';
 
   @override
-  String get readerSmallKanaFuriganaSubtitle => '显示为 がっしゅく，而不是 がつしゆく';
+  String get readerSmallKanaFuriganaSubtitle => '显示为 いっしょ，而不是 いつしよ';
 
   @override
   String get readerSmallKanaFuriganaInfo =>
-      '有些书沿用旧的印刷习惯，用正常大小的假名书写振假名，所以「合宿」显示为 がつしゆく，而不是 がっしゅく。\n\n开启后，Mekuru 会把书中的振假名与它自己对每个词的读音进行比对。两者一致时，会把应当小写的假名（っ、ゃ、ゅ、ょ 等）缩小。不一致的振假名保持书中原样。\n\n书的文件不会被修改。关闭此项即可重新看到书中原来的振假名。';
+      '有些旧书用正常大小的假名印刷振假名，所以「一緒」读作 いつしよ。开启后，书中的振假名与 Mekuru 自己对该词的读音一致时，会显示为 いっしょ。书的文件不会被修改。';
 
   @override
   String get readerAllSettingsTooltip => '所有设置';
@@ -2005,7 +2005,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      '自动裁边会去掉每页漫画四周的空白边距，让画面占满更多屏幕。\n\n首次为某本书开启时，Mekuru 会把每一页扫描一次以找出边距，较长的书可能需要一点时间。你的图片文件不会被修改：裁边只影响页面的显示方式，关闭后会重新显示完整页面。\n\n如果裁得太多或太少，请在 设置 > 阅读器设置 中调整“白色阈值”，然后在这里使用“重新执行自动裁边”。';
+      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
 
   @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';
@@ -6090,11 +6090,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readerSmallKanaFuriganaTitle => '振假名中的小假名';
 
   @override
-  String get readerSmallKanaFuriganaSubtitle => '显示为 がっしゅく，而不是 がつしゆく';
+  String get readerSmallKanaFuriganaSubtitle => '显示为 いっしょ，而不是 いつしよ';
 
   @override
   String get readerSmallKanaFuriganaInfo =>
-      '有些书沿用旧的印刷习惯，用正常大小的假名书写振假名，所以「合宿」显示为 がつしゆく，而不是 がっしゅく。\n\n开启后，Mekuru 会把书中的振假名与它自己对每个词的读音进行比对。两者一致时，会把应当小写的假名（っ、ゃ、ゅ、ょ 等）缩小。不一致的振假名保持书中原样。\n\n书的文件不会被修改。关闭此项即可重新看到书中原来的振假名。';
+      '有些旧书用正常大小的假名印刷振假名，所以「一緒」读作 いつしよ。开启后，书中的振假名与 Mekuru 自己对该词的读音一致时，会显示为 いっしょ。书的文件不会被修改。';
 
   @override
   String get readerAllSettingsTooltip => '所有设置';
@@ -6610,7 +6610,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mangaAutoCropInfo =>
-      '自动裁边会去掉每页漫画四周的空白边距，让画面占满更多屏幕。\n\n首次为某本书开启时，Mekuru 会把每一页扫描一次以找出边距，较长的书可能需要一点时间。你的图片文件不会被修改：裁边只影响页面的显示方式，关闭后会重新显示完整页面。\n\n如果裁得太多或太少，请在 设置 > 阅读器设置 中调整“白色阈值”，然后在这里使用“重新执行自动裁边”。';
+      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
 
   @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';

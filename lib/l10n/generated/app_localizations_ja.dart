@@ -1510,11 +1510,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerSmallKanaFuriganaTitle => 'ふりがなの小書き仮名';
 
   @override
-  String get readerSmallKanaFuriganaSubtitle => '「がつしゆく」を「がっしゅく」と表示';
+  String get readerSmallKanaFuriganaSubtitle => '「いつしよ」を「いっしょ」と表示';
 
   @override
   String get readerSmallKanaFuriganaInfo =>
-      '古い印刷の慣習で、ふりがなの小書き仮名を普通の大きさで書く本があります。そのため「合宿」が「がっしゅく」ではなく「がつしゆく」と表示されます。\n\nオンにすると、Mekuruは本のふりがなを単語ごとに自分の読みと比べます。一致した場合は、小さく書くべき仮名（っ・ゃ・ゅ・ょなど）を小さくします。一致しないふりがなは本のままです。\n\n本のファイルは変更されません。オフにすると、本の元のふりがなに戻ります。';
+      'ふりがなの小書き仮名を普通の大きさで印刷した古い本があり、「一緒」のふりがなが「いつしよ」になります。オンにすると、本のふりがながMekuruの読みと一致したときは「いっしょ」と表示します。本のファイルは変更されません。';
 
   @override
   String get readerAllSettingsTooltip => 'すべての設定';
@@ -2036,7 +2036,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      '自動トリミングは、マンガの各ページの周りにある白い余白を取り除き、絵が画面いっぱいに表示されるようにします。\n\n本ごとに初めてオンにしたとき、Mekuruはすべてのページを一度読み取って余白を探します。長い本では少し時間がかかります。画像ファイルは変更されません。トリミングはページの表示だけに影響し、オフにすると元のページ全体が表示されます。\n\n切り取りすぎたり足りなかったりする場合は、設定 > リーダー設定の「白のしきい値」を変えてから、ここで「自動トリミングを再実行」を使ってください。';
+      '各ページの周りの白い余白を取り除いて、絵を画面に大きく表示します。画像ファイルは変更されません。\n\n切り取りすぎたり足りなかったりする場合は、「設定 › リーダー設定」の「白のしきい値」を調整してから、「自動トリミングを再実行」をタップしてください。';
 
   @override
   String get mangaAutoCropRerunTitle => '自動トリミングを再実行';

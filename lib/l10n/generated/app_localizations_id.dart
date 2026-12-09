@@ -1562,11 +1562,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get readerSmallKanaFuriganaTitle => 'Kana kecil di furigana';
 
   @override
-  String get readerSmallKanaFuriganaSubtitle => 'Tampilkan がっしゅく, bukan がつしゆく';
+  String get readerSmallKanaFuriganaSubtitle => 'Tampilkan いっしょ, bukan いつしよ';
 
   @override
   String get readerSmallKanaFuriganaInfo =>
-      'Beberapa buku menulis furigana dengan kana berukuran penuh, gaya cetak lama, sehingga 合宿 tampil sebagai がつしゆく, bukan がっしゅく.\n\nJika ini aktif, Mekuru mencocokkan furigana buku dengan bacaannya sendiri untuk setiap kata. Jika cocok, kana yang seharusnya kecil (っ, ゃ, ゅ, ょ, dan sejenisnya) dikecilkan. Furigana yang tidak cocok tetap seperti yang ditulis buku.\n\nFile buku tidak diubah. Matikan ini untuk melihat lagi furigana asli buku.';
+      'Beberapa buku lama mencetak furigana dengan kana berukuran penuh, sehingga 一緒 terbaca いつしよ. Jika ini aktif, Mekuru menampilkan いっしょ bila bacaannya sendiri untuk kata itu cocok. File buku tidak diubah.';
 
   @override
   String get readerAllSettingsTooltip => 'Semua pengaturan';
@@ -2103,7 +2103,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'Pangkas Otomatis membuang margin putih kosong di sekitar setiap halaman manga sehingga gambar mengisi lebih banyak layar.\n\nSaat pertama kali Anda mengaktifkannya untuk sebuah buku, Mekuru memindai setiap halaman sekali untuk menemukan marginnya, yang bisa memakan waktu sebentar untuk buku yang panjang. File gambar Anda tidak diubah: pemangkasan hanya memengaruhi cara halaman ditampilkan, dan mematikannya akan menampilkan halaman penuh lagi.\n\nJika terpotong terlalu banyak atau terlalu sedikit, ubah Ambang Putih di Pengaturan > Pengaturan Pembaca, lalu gunakan Jalankan Ulang Pemotongan Otomatis di sini.';
+      'Memangkas margin putih di sekitar setiap halaman sehingga gambar mengisi lebih banyak layar. File gambar Anda tidak diubah.\n\nJika terpotong terlalu banyak atau terlalu sedikit, sesuaikan Ambang Putih di Pengaturan › Pengaturan Pembaca, lalu ketuk Jalankan Ulang Pemotongan Otomatis.';
 
   @override
   String get mangaAutoCropRerunTitle => 'Jalankan Ulang Pemotongan Otomatis';

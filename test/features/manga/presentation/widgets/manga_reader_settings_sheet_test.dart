@@ -148,7 +148,7 @@ void main() {
         await tester.tap(info);
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('empty white margins'), findsOneWidget);
+        expect(find.textContaining('white margins'), findsOneWidget);
         expect(
           find.textContaining("image files aren't changed"),
           findsOneWidget,
