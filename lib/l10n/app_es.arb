@@ -1133,6 +1133,11 @@
       }
     }
   },
+  "settingsLineSpacingTitle": "Interlineado",
+  "settingsLetterSpacingTitle": "Espaciado entre letras",
+  "settingsSpacingBook": "Del libro",
+  "settingsLineSpacingValue": "{value}",
+  "settingsLetterSpacingValue": "+{percent}%",
   "settingsSwipeSensitivityTitle": "Sensibilidad del deslizamiento",
   "@settingsSwipeSensitivityTitle": {
     "description": "Title for the swipe sensitivity setting."

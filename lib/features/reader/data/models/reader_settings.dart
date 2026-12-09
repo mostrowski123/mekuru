@@ -143,6 +143,17 @@ const double kMaxReaderFontSize = 48;
 const int kReaderFontSizeDivisions =
     (kMaxReaderFontSize - kMinReaderFontSize) ~/ 1;
 
+/// EPUB line spacing the sliders offer, as a multiple of the font size, one
+/// stop per tenth. The lowest stop, [kBookLineHeight], keeps the book's own.
+const double kBookLineHeight = 1.0;
+const double kMaxReaderLineHeight = 2.5;
+const int kReaderLineHeightDivisions = 15;
+
+/// Extra EPUB letter spacing the sliders offer, in em, one stop per 0.05.
+/// Zero keeps the book's own.
+const double kMaxReaderLetterSpacing = 0.25;
+const int kReaderLetterSpacingDivisions = 5;
+
 /// Minimum width fraction reserved for page-turn taps on each device edge in
 /// the manga reader.
 const double kMinMangaPageTurnEdgeZoneWidthFraction = 0.05;
@@ -192,6 +203,13 @@ class ReaderSettings {
   final ReaderDirection readingDirection;
   final int horizontalPadding;
   final int verticalPadding;
+
+  /// EPUB line spacing as a multiple of the font size, or [kBookLineHeight]
+  /// for the book's own. Global, like the font size.
+  final double lineHeight;
+
+  /// Extra space between EPUB characters, in em; zero keeps the book's own.
+  final double letterSpacing;
 
   /// Swipe sensitivity as a fraction of screen dimension (0.01–0.20).
   /// Lower values require less finger movement to trigger a swipe.
@@ -288,6 +306,8 @@ class ReaderSettings {
     this.readingDirection = ReaderDirection.rtl,
     this.horizontalPadding = 28,
     this.verticalPadding = 28,
+    this.lineHeight = kBookLineHeight,
+    this.letterSpacing = 0,
     this.swipeSensitivity = 0.05,
     this.mangaPageTurnEdgeZoneWidthFraction =
         kDefaultMangaPageTurnEdgeZoneWidthFraction,
@@ -322,6 +342,8 @@ class ReaderSettings {
     ReaderDirection? readingDirection,
     int? horizontalPadding,
     int? verticalPadding,
+    double? lineHeight,
+    double? letterSpacing,
     double? swipeSensitivity,
     double? mangaPageTurnEdgeZoneWidthFraction,
     ColorMode? colorMode,
@@ -356,6 +378,8 @@ class ReaderSettings {
       readingDirection: readingDirection ?? this.readingDirection,
       horizontalPadding: horizontalPadding ?? this.horizontalPadding,
       verticalPadding: verticalPadding ?? this.verticalPadding,
+      lineHeight: lineHeight ?? this.lineHeight,
+      letterSpacing: letterSpacing ?? this.letterSpacing,
       swipeSensitivity: swipeSensitivity ?? this.swipeSensitivity,
       mangaPageTurnEdgeZoneWidthFraction:
           mangaPageTurnEdgeZoneWidthFraction ??

@@ -79,6 +79,7 @@ This section has the same **Display** and **Behavior** settings as Quick Setting
 
 - **Sepia Intensity** shows when **Color Mode** is **Sepia**.
 - **Horizontal Margin** and **Vertical Margin** set the space around the text, from 0 to 100 px. The default is 28 px.
+- **Line Spacing** sets the space between lines, from 1.1 to 2.5 times the font size. **Letter Spacing** adds space between characters, from +5% to +25% of the font size. At the left end of each slider, **Book**, the book keeps its own spacing. That is the default. Furigana keeps its own spacing either way.
 - **Swipe Sensitivity** sets how far you drag before a swipe turns the page, from 1% to 20% of the screen. The default is 5%. Lower means less finger movement.
 - **Small kana in furigana** shows small kana in furigana that a book printed full size. See [Furigana](furigana.md#show-small-kana-in-the-books-furigana).
 

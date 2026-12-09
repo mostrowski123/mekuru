@@ -1405,6 +1405,40 @@
       }
     }
   },
+  "settingsLineSpacingTitle": "Line Spacing",
+  "@settingsLineSpacingTitle": {
+    "description": "Title of the EPUB line spacing slider in Reader Settings."
+  },
+  "settingsLetterSpacingTitle": "Letter Spacing",
+  "@settingsLetterSpacingTitle": {
+    "description": "Title of the EPUB letter spacing slider in Reader Settings."
+  },
+  "settingsSpacingBook": "Book",
+  "@settingsSpacingBook": {
+    "description": "Value of the line and letter spacing sliders at their lowest stop: the book's own spacing is kept."
+  },
+  "settingsLineSpacingValue": "{value}",
+  "@settingsLineSpacingValue": {
+    "description": "Value of the EPUB line spacing slider: a multiple of the font size, such as 1.8.",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "settingsLetterSpacingValue": "+{percent}%",
+  "@settingsLetterSpacingValue": {
+    "description": "Value of the EPUB letter spacing slider: space added between characters, as a percentage of the font size, such as +10%.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "settingsSwipeSensitivityTitle": "Swipe Sensitivity",
   "@settingsSwipeSensitivityTitle": {
     "description": "Title for the swipe sensitivity setting."

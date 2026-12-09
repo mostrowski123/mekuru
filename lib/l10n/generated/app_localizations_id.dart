@@ -1089,6 +1089,32 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get settingsLineSpacingTitle => 'Spasi Baris';
+
+  @override
+  String get settingsLetterSpacingTitle => 'Spasi Huruf';
+
+  @override
+  String get settingsSpacingBook => 'Bawaan buku';
+
+  @override
+  String settingsLineSpacingValue({required double value}) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString';
+  }
+
+  @override
+  String settingsLetterSpacingValue({required int percent}) {
+    return '+$percent%';
+  }
+
+  @override
   String get settingsSwipeSensitivityTitle => 'Sensitivitas Geser';
 
   @override

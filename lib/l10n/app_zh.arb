@@ -1133,6 +1133,11 @@
       }
     }
   },
+  "settingsLineSpacingTitle": "行距",
+  "settingsLetterSpacingTitle": "字距",
+  "settingsSpacingBook": "书籍默认",
+  "settingsLineSpacingValue": "{value}",
+  "settingsLetterSpacingValue": "+{percent}%",
   "settingsSwipeSensitivityTitle": "滑动灵敏度",
   "@settingsSwipeSensitivityTitle": {
     "description": "Title for the swipe sensitivity setting."

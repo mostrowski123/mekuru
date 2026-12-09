@@ -1133,6 +1133,11 @@
       }
     }
   },
+  "settingsLineSpacingTitle": "Spasi Baris",
+  "settingsLetterSpacingTitle": "Spasi Huruf",
+  "settingsSpacingBook": "Bawaan buku",
+  "settingsLineSpacingValue": "{value}",
+  "settingsLetterSpacingValue": "+{percent}%",
   "settingsSwipeSensitivityTitle": "Sensitivitas Geser",
   "@settingsSwipeSensitivityTitle": {
     "description": "Title for the swipe sensitivity setting."

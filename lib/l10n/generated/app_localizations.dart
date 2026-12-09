@@ -1914,6 +1914,36 @@ abstract class AppLocalizations {
   /// **'Vertical Margin: {pixels}px'**
   String settingsVerticalMarginValue({required int pixels});
 
+  /// Title of the EPUB line spacing slider in Reader Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Spacing'**
+  String get settingsLineSpacingTitle;
+
+  /// Title of the EPUB letter spacing slider in Reader Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter Spacing'**
+  String get settingsLetterSpacingTitle;
+
+  /// Value of the line and letter spacing sliders at their lowest stop: the book's own spacing is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get settingsSpacingBook;
+
+  /// Value of the EPUB line spacing slider: a multiple of the font size, such as 1.8.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}'**
+  String settingsLineSpacingValue({required double value});
+
+  /// Value of the EPUB letter spacing slider: space added between characters, as a percentage of the font size, such as +10%.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}%'**
+  String settingsLetterSpacingValue({required int percent});
+
   /// Title for the swipe sensitivity setting.
   ///
   /// In en, this message translates to:

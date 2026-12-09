@@ -106,6 +106,17 @@ ReaderTheme buildReaderTheme({
     descendantCss['writing-mode'] = 'horizontal-tb !important';
   }
 
+  // Spacing chosen over the book's own, on everything but furigana (rt, rp):
+  // the ruby keeps its own spacing so it stays over its kanji.
+  final letterSpaced = settings.letterSpacing > 0;
+  final spacingCss = <String, dynamic>{
+    if (settings.lineHeight != kBookLineHeight)
+      'line-height': '${settings.lineHeight.toStringAsFixed(1)} !important',
+    if (letterSpaced)
+      'letter-spacing':
+          '${settings.letterSpacing.toStringAsFixed(2)}em !important',
+  };
+
   // Descendants too: Japanese EPUBs often set fonts on their own classes.
   final fontFamily = _fontFamilyCss(settings.fontFamily, userFontFamily);
   if (fontFamily != null) {
@@ -120,6 +131,8 @@ ReaderTheme buildReaderTheme({
       'html': htmlCss,
       'body': bodyCss,
       if (descendantCss.isNotEmpty) 'body *': descendantCss,
+      if (spacingCss.isNotEmpty) 'body, body :not(rt):not(rp)': spacingCss,
+      if (letterSpaced) 'rt, rp': {'letter-spacing': 'normal !important'},
       'p': {'color': '$fgHex !important'},
       'span': {'color': '$fgHex !important'},
       'a': {

@@ -113,6 +113,14 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
     _update(state.copyWith(verticalPadding: padding));
   }
 
+  void setLineHeight(double lineHeight) {
+    _update(state.copyWith(lineHeight: lineHeight));
+  }
+
+  void setLetterSpacing(double letterSpacing) {
+    _update(state.copyWith(letterSpacing: letterSpacing));
+  }
+
   void setSwipeSensitivity(double sensitivity) {
     _update(state.copyWith(swipeSensitivity: sensitivity));
   }

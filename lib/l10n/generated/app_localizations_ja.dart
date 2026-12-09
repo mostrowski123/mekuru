@@ -1060,6 +1060,32 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsLineSpacingTitle => '行間';
+
+  @override
+  String get settingsLetterSpacingTitle => '字間';
+
+  @override
+  String get settingsSpacingBook => '本のまま';
+
+  @override
+  String settingsLineSpacingValue({required double value}) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString';
+  }
+
+  @override
+  String settingsLetterSpacingValue({required int percent}) {
+    return '+$percent%';
+  }
+
+  @override
   String get settingsSwipeSensitivityTitle => 'スワイプの感度';
 
   @override

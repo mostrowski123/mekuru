@@ -61,6 +61,35 @@ void main() {
     expect(container.read(readerSettingsProvider).fontSize, isNot(before));
   });
 
+  testWidgets(
+    "line and letter spacing start at the book's own and write through",
+    (tester) async {
+      final container = await _pumpScreen(tester);
+      for (final (title, value) in [
+        ('Line Spacing', (ReaderSettings s) => s.lineHeight),
+        ('Letter Spacing', (ReaderSettings s) => s.letterSpacing),
+      ]) {
+        final row = find.widgetWithText(SettingsSliderRow, title);
+        await scrollSettingsTo(tester, row);
+        final book = find.descendant(of: row, matching: find.text('Book'));
+        expect(book, findsOneWidget, reason: title);
+
+        await tester.drag(
+          find.descendant(of: row, matching: find.byType(Slider)),
+          const Offset(120, 0),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          value(container.read(readerSettingsProvider)),
+          greaterThan(value(const ReaderSettings())),
+          reason: title,
+        );
+        expect(book, findsNothing, reason: title);
+      }
+    },
+  );
+
   testWidgets('scroll view writes through and disables split text', (
     tester,
   ) async {

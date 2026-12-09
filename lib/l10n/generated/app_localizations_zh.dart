@@ -1043,6 +1043,32 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsLineSpacingTitle => '行距';
+
+  @override
+  String get settingsLetterSpacingTitle => '字距';
+
+  @override
+  String get settingsSpacingBook => '书籍默认';
+
+  @override
+  String settingsLineSpacingValue({required double value}) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString';
+  }
+
+  @override
+  String settingsLetterSpacingValue({required int percent}) {
+    return '+$percent%';
+  }
+
+  @override
   String get settingsSwipeSensitivityTitle => '滑动灵敏度';
 
   @override
@@ -5645,6 +5671,32 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String settingsVerticalMarginValue({required int pixels}) {
     return '上下边距：${pixels}px';
+  }
+
+  @override
+  String get settingsLineSpacingTitle => '行距';
+
+  @override
+  String get settingsLetterSpacingTitle => '字距';
+
+  @override
+  String get settingsSpacingBook => '书籍默认';
+
+  @override
+  String settingsLineSpacingValue({required double value}) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString';
+  }
+
+  @override
+  String settingsLetterSpacingValue({required int percent}) {
+    return '+$percent%';
   }
 
   @override

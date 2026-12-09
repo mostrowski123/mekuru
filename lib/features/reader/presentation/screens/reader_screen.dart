@@ -441,6 +441,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         );
       }
 
+      final spacingChanged =
+          previous.lineHeight != next.lineHeight ||
+          previous.letterSpacing != next.letterSpacing;
+      if (spacingChanged && _bookShown) _relayoutWithTheme(next);
+
       if (previous.disableLinks != next.disableLinks && _bookShown) {
         _epubController.setDisableLinks(next.disableLinks);
       }
@@ -965,14 +970,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _showFont(font);
   }
 
-  /// Re-themes with [font] (null: the book's own fonts) and re-lays out at
-  /// the current position, so highlights follow the new glyph metrics.
+  /// Shows [font] (null: the book's own fonts).
   void _showFont(UserFontSend? font) {
     if (font == null) _epubController.clearUserFont();
     _userFont = font;
-    final settings = ref.read(readerSettingsProvider);
-    _pushTheme(settings);
-    _epubController.setFontSize(settings.fontSize);
+    _relayoutWithTheme(ref.read(readerSettingsProvider));
+  }
+
+  /// Re-themes with [s] and lays the book out again at the current place,
+  /// so highlights follow the new text metrics.
+  void _relayoutWithTheme(ReaderSettings s) {
+    _pushTheme(s);
+    _epubController.setFontSize(s.fontSize);
   }
 
   /// The chosen added font's file is gone (removed outside Mekuru, or a

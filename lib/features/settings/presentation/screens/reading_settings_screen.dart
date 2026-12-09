@@ -167,6 +167,34 @@ class _ReadingSettingsScreenState extends ConsumerState<ReadingSettingsScreen> {
                       notifier.setVerticalPadding(value.round()),
                 ),
                 SettingsSliderRow(
+                  icon: Icons.format_line_spacing,
+                  label: l10n.settingsLineSpacingTitle,
+                  valueLabel: settings.lineHeight == kBookLineHeight
+                      ? l10n.settingsSpacingBook
+                      : l10n.settingsLineSpacingValue(
+                          value: settings.lineHeight,
+                        ),
+                  value: settings.lineHeight,
+                  min: kBookLineHeight,
+                  max: kMaxReaderLineHeight,
+                  divisions: kReaderLineHeightDivisions,
+                  onChanged: notifier.setLineHeight,
+                ),
+                SettingsSliderRow(
+                  icon: Icons.space_bar,
+                  label: l10n.settingsLetterSpacingTitle,
+                  valueLabel: settings.letterSpacing == 0
+                      ? l10n.settingsSpacingBook
+                      : l10n.settingsLetterSpacingValue(
+                          percent: (settings.letterSpacing * 100).round(),
+                        ),
+                  value: settings.letterSpacing,
+                  min: 0,
+                  max: kMaxReaderLetterSpacing,
+                  divisions: kReaderLetterSpacingDivisions,
+                  onChanged: notifier.setLetterSpacing,
+                ),
+                SettingsSliderRow(
                   icon: Icons.swipe,
                   label: l10n.settingsSwipeSensitivityTitle,
                   valueLabel: l10n.settingsPercentValue(

@@ -13,6 +13,8 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
   static const _customFontKey = 'reader.custom_font';
   static const _horizontalPaddingKey = 'reader.horizontal_padding';
   static const _verticalPaddingKey = 'reader.vertical_padding';
+  static const _lineHeightKey = 'reader.line_height';
+  static const _letterSpacingKey = 'reader.letter_spacing';
   static const _swipeSensitivityKey = 'reader.swipe_sensitivity';
   static const _mangaPageTurnEdgeZoneWidthKey =
       'reader.manga_page_turn_edge_zone_width';
@@ -49,6 +51,8 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
     _customFontKey,
     _horizontalPaddingKey,
     _verticalPaddingKey,
+    _lineHeightKey,
+    _letterSpacingKey,
     _swipeSensitivityKey,
     _mangaPageTurnEdgeZoneWidthKey,
     _colorModeKey,
@@ -90,6 +94,14 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
       // Books table — not loaded from global preferences. Use class defaults.
       horizontalPadding: prefs.getInt(_horizontalPaddingKey) ?? 28,
       verticalPadding: prefs.getInt(_verticalPaddingKey) ?? 28,
+      lineHeight: (prefs.getDouble(_lineHeightKey) ?? kBookLineHeight).clamp(
+        kBookLineHeight,
+        kMaxReaderLineHeight,
+      ),
+      letterSpacing: (prefs.getDouble(_letterSpacingKey) ?? 0).clamp(
+        0.0,
+        kMaxReaderLetterSpacing,
+      ),
       swipeSensitivity: prefs.getDouble(_swipeSensitivityKey) ?? 0.05,
       mangaPageTurnEdgeZoneWidthFraction:
           clampMangaPageTurnEdgeZoneWidthFraction(
@@ -142,6 +154,8 @@ class SharedPreferencesReaderSettingsStorage implements ReaderSettingsStorage {
     // verticalText and readingDirection are per-book — not saved globally.
     await prefs.setInt(_horizontalPaddingKey, settings.horizontalPadding);
     await prefs.setInt(_verticalPaddingKey, settings.verticalPadding);
+    await prefs.setDouble(_lineHeightKey, settings.lineHeight);
+    await prefs.setDouble(_letterSpacingKey, settings.letterSpacing);
     await prefs.setDouble(_swipeSensitivityKey, settings.swipeSensitivity);
     await prefs.setDouble(
       _mangaPageTurnEdgeZoneWidthKey,

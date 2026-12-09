@@ -1098,6 +1098,32 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsLineSpacingTitle => 'Interlineado';
+
+  @override
+  String get settingsLetterSpacingTitle => 'Espaciado entre letras';
+
+  @override
+  String get settingsSpacingBook => 'Del libro';
+
+  @override
+  String settingsLineSpacingValue({required double value}) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String valueString = valueNumberFormat.format(value);
+
+    return '$valueString';
+  }
+
+  @override
+  String settingsLetterSpacingValue({required int percent}) {
+    return '+$percent%';
+  }
+
+  @override
   String get settingsSwipeSensitivityTitle => 'Sensibilidad del deslizamiento';
 
   @override

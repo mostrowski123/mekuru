@@ -631,6 +631,32 @@ const checks = [
     }
   }],
 
+  ['line and letter spacing reach the text and leave the furigana alone', async () => {
+    // What buildReaderTheme sends for line spacing 1.8 and letter spacing
+    // +10% (reader_display_settings_mapper.dart). book.epub's first
+    // paragraph has the book's own ruby, 漢字 over かんじ.
+    const css = JSON.stringify({
+      'body, body :not(rt):not(rp)': { 'line-height': '1.8 !important', 'letter-spacing': '0.10em !important' },
+      'rt, rp': { 'letter-spacing': 'normal !important' },
+    });
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "20", "#000000", ${css}, 28, 28, "", "book", 1, null`);
+    try {
+      const got = await p.evaluate(() => {
+        const doc = rendition.getContents()[0].document;
+        const style = (selector) => getComputedStyle(doc.querySelector(selector));
+        const text = style('p');
+        return { size: parseFloat(text.fontSize), line: parseFloat(text.lineHeight),
+          letter: parseFloat(text.letterSpacing), rt: style('rt').letterSpacing };
+      });
+      expect(Math.abs(got.line - 1.8 * got.size) < 0.5 && Math.abs(got.letter - 0.1 * got.size) < 0.1,
+        `the paragraph has line-height ${got.line} and letter-spacing ${got.letter} at ${got.size} px`);
+      expect(got.rt === 'normal', `the furigana has letter-spacing ${got.rt}`);
+      if (p.thrown.length) throw new Error(`the page threw ${p.thrown.join(' | ')}`);
+    } finally {
+      await p.close();
+    }
+  }],
+
   ["a link with a ?query goes to the start of its chapter", async () => {
     // epub.js looked c2.xhtml?v=1 up with its query, found no chapter, and
     // the link went nowhere; found, it was placed as a target in the chapter
