@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +6,50 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:path/path.dart' as p;
 
+import 'shared/fake_icloud.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('parseSingleHtmlFile downloads OCR files still in iCloud', () async {
+    final asked = fakeICloudOnIos();
+    final root = await Directory.systemTemp.createTemp('mokuro_parser_test_');
+    addTearDown(() => root.delete(recursive: true));
+    await Directory(p.join(root.path, 'BookName')).create();
+    final ocrDir = Directory(p.join(root.path, '_ocr', 'BookName'));
+    await ocrDir.create(recursive: true);
+    final htmlPath = p.join(root.path, 'BookName.html');
+    await File(htmlPath).writeAsString('''
+<html>
+  <body>
+    <div style="background-image:url(&quot;BookName/0001.jpg&quot;)"></div>
+  </body>
+</html>
+''');
+    final ocrJson = p.join(ocrDir.path, '0001.json');
+    await File(ocrJson).writeAsString(
+      jsonEncode({
+        'img_width': 8,
+        'img_height': 12,
+        'blocks': [
+          {
+            'box': [0, 0, 4, 4],
+            'vertical': true,
+            'font_size': 10,
+            'lines_coords': const [],
+            'lines': ['こんにちは'],
+          },
+        ],
+      }),
+    );
+    moveToICloud(ocrJson);
+
+    final (_, pages) = await MokuroParser.parseSingleHtmlFile(htmlPath);
+
+    expect(pages.single.blocks.single.lines, ['こんにちは']);
+    expect(asked, [ocrJson]);
+  });
+
   test(
     'parseSingleHtmlFile uses SAF-selected filename stem instead of temp file stem',
     () async {
