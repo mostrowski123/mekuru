@@ -38,10 +38,10 @@ var _scrollView = false;
 // current section ({ index, cfi }), so scrolling back or settling twice on
 // the same text never counts it again.
 var _scrollCountedEnd = null;
-// When true, epub.js patches in epub.js will override the detected
-// writing-mode to horizontal-tb, forcing horizontal pagination.
-// Set as a window global so epub.js code can read it.
-window._forceHorizontalAxis = false;
+// The writing mode Dart gives the book's text, or null for the book's own
+// (forceSectionWritingMode() below). A fixed-layout book is never turned
+// vertical ([MEKURU PATCH] in Rendition.start(), epub.js).
+window._forcedWritingMode = null;
 // Number of stacked text blocks per page for vertical writing modes
 // (1 = full-height lines, 2 = top/bottom split). Read by the epub.js
 // [MEKURU PATCH] in Contents.columns().
@@ -65,6 +65,23 @@ function tagSectionLanguage(doc) {
 }
 
 book.spine.hooks.content.register(tagSectionLanguage);
+
+// The writing mode Dart gives the book's text in place of its own
+// (writingModeOverride in book_reading_config.dart), as important inline
+// style on the root and the body, which beats the book's stylesheets. Set
+// before epub.js serializes the section, so the axis epub.js reads from the
+// root and its first layout already follow it. Attributes only, as above.
+function forceSectionWritingMode(doc) {
+  var mode = window._forcedWritingMode;
+  if (!mode) return;
+  [doc.documentElement, doc.querySelector('body')].forEach(function (el) {
+    if (!el || !el.style) return;
+    el.style.setProperty('writing-mode', mode, 'important');
+    el.style.setProperty('-webkit-writing-mode', mode, 'important');
+  });
+}
+
+book.spine.hooks.content.register(forceSectionWritingMode);
 
 function callDart(name) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -190,7 +207,7 @@ function applyUserFont() {
   for (var i = 0; i < docs.length; i++) _registerUserFont(docs[i].defaultView, docs[i]);
 }
 
-function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, forceHorizontalAxis, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth, smallKanaFurigana) {
+function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, writingMode, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth, smallKanaFurigana) {
   if (typeof furiganaMode === 'string') _furiganaMode = furiganaMode;
   _smallKanaFurigana = smallKanaFurigana === true;
   _scrollView = (flow === 'scrolled');
@@ -201,10 +218,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
   _epubBuf = null;
   book.open(uint8);
 
-  // When vertical text is disabled via CSS override, epub.js patches read
-  // this flag and override the detected writing-mode to horizontal-tb,
-  // ensuring correct horizontal pagination from the start.
-  window._forceHorizontalAxis = !!forceHorizontalAxis;
+  window._forcedWritingMode = writingMode || null;
 
   // Stacked block count for vertical text pagination (1 or 2).
   window._verticalBlockCount = (typeof verticalBlocks === 'number' && verticalBlocks >= 1)
@@ -242,7 +256,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
     }
   });
 
-  console.log('[EPUB_BRIDGE] rendition created with snap:false flow:' + (flow || 'paginated') + ' dir:' + (direction || 'ltr') + ' forceHorizontalAxis=' + window._forceHorizontalAxis + ' verticalBlocks=' + window._verticalBlockCount + ' twoPage=' + window._twoPage);
+  console.log('[EPUB_BRIDGE] rendition created with snap:false flow:' + (flow || 'paginated') + ' dir:' + (direction || 'ltr') + ' writingMode=' + window._forcedWritingMode + ' verticalBlocks=' + window._verticalBlockCount + ' twoPage=' + window._twoPage);
   console.log('[EPUB_BRIDGE] customCss: ' + JSON.stringify(customCss));
 
   // Apply initial theme
@@ -256,11 +270,6 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
   // Apply initial margins to .epub-container CSS before first display,
   // so Stage.size() reads the correct padding when calculating layout.
   applyMargins();
-
-  // The epub.js patches (marked [MEKURU PATCH]) read window._forceHorizontalAxis
-  // during the render chain and override the detected writing-mode to
-  // horizontal-tb, so axis detection and CSS column layout are correct
-  // from the start — no post-hoc re-layout needed.
 
   // Display at CFI or beginning.
   // epub.js silently hangs when a spine item has no manifest entry (no href),

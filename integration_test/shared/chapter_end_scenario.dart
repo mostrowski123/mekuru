@@ -25,8 +25,11 @@ import 'package:path/path.dart' as p;
 import '../test_helpers.dart';
 import 'scroll_view_fixture.dart' show openReader;
 
-/// [rtl]: a horizontal book whose spine runs right to left. The reader keeps
-/// vertical text on for it, so epub.js pages it right to left.
+/// [rtl]: horizontal chapters in a book styled vertical (its stylesheet has
+/// a vertical class, as Calibre writes them), with a spine that runs right
+/// to left, like a vertical book's horizontal pages. The reader keeps
+/// vertical text on and leaves the book's writing mode alone, so epub.js
+/// pages the horizontal text right to left.
 void registerChapterEndScenario({required bool vertical, bool rtl = false}) {
   final writing = vertical
       ? 'vertical'
@@ -201,7 +204,8 @@ Future<String> _writeEpub(
     'OEBPS/style.css',
     vertical
         ? 'html { writing-mode: vertical-rl; -epub-writing-mode: vertical-rl; }\n'
-        : 'html { writing-mode: horizontal-tb; }\n',
+        : 'html { writing-mode: horizontal-tb; }\n'
+              '${rtl ? '.vrtl { writing-mode: vertical-rl; }\n' : ''}',
   );
   add(
     'OEBPS/pic.svg',

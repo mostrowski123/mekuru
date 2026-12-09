@@ -126,9 +126,23 @@ small_kana_entries = entries[:2] + [
     ('OEBPS/c2.xhtml', chapter('第二章', 2), zipfile.ZIP_DEFLATED),
 ]
 
+# fixed_layout.epub: horizontal_rtl.epub's chapters as fixed-layout
+# (pre-paginated) pages, which keep their horizontal text when the reader
+# turns a horizontally made book vertical.
+viewport = '<meta name="viewport" content="width=600, height=800"/>'
+fixed_layout_entries = entries[:2] + [
+    ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-7').replace(
+        '</meta></metadata>',
+        '</meta><meta property="rendition:layout">pre-paginated</meta></metadata>'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ('OEBPS/c1.xhtml', chapter('第一章', 1, style=viewport), zipfile.ZIP_DEFLATED),
+    ('OEBPS/c2.xhtml', chapter('第二章', 1, style=viewport), zipfile.ZIP_DEFLATED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
-                    ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries)]:
+                    ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
+                    ('fixed_layout.epub', fixed_layout_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:

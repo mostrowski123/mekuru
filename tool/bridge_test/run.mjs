@@ -134,6 +134,23 @@ async function turned(p, js) {
   return p.evaluate((f) => window.__calls.slice(f), start);
 }
 
+// Turns page p through chapter 1 with next() until another chapter shows.
+// Returns the page each turn started on, and the chapter's page count.
+async function chapterStarts(p) {
+  const where = () => p.evaluate(() => {
+    const { start } = rendition.currentLocation();
+    return [start.index, start.displayed.page, start.displayed.total];
+  });
+  let [index, page, total] = await where();
+  const shown = [];
+  while (index === 0 && shown.length <= total) {
+    shown.push(page);
+    await turned(p, 'next()');
+    [index, page] = await where();
+  }
+  return [shown, total];
+}
+
 let firstPage; // the relocation the book opened on
 
 const checks = [
@@ -148,7 +165,7 @@ const checks = [
       for (let i = 0; i < bytes.length; i += 999) {
         await page.evaluate(`appendEpubChunk('${bytes.subarray(i, i + 999).toString('base64')}')`);
       }
-      await page.evaluate('loadBook("", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null)');
+      await page.evaluate('loadBook("", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null)');
     } else {
       // Bridges before the chunked transfer took the bytes as loadBook's
       // first argument, and 'off' was the mode that generates no furigana.
@@ -317,7 +334,7 @@ const checks = [
       const bytes = fs.readFileSync(path.join(here, 'bad_href.epub'));
       await page.evaluate(`beginEpubTransfer(${bytes.length})`);
       await page.evaluate(`appendEpubChunk('${bytes.toString('base64')}')`);
-      await page.evaluate('loadBook("", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null)');
+      await page.evaluate('loadBook("", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null)');
       await until(0, `c.name === 'pageChars'`, 15000).catch((e) => {
         throw new Error(`the book showed no page: ${errors.join(' | ') || e.message}`);
       });
@@ -361,12 +378,11 @@ const checks = [
     // the chapter is in its frame (serialize), while it is themed (content),
     // or as it is reported shown (loaded).
     const bytes = fs.readFileSync(path.join(here, 'book.epub'));
-    const horizontal = JSON.stringify({ html: { 'writing-mode': 'horizontal-tb !important' } });
     // loadBook's arguments after the CFI, as Dart sends them for each mode.
     const modes = {
-      pages: `"rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`,
-      scroll: `"rtl", "scrolled", false, "18", "#000000", null, 0, 28, false, "book", 1, null`,
-      horizontal: `"ltr", "paginated", false, "18", "#000000", ${horizontal}, 28, 28, true, "book", 1, null`,
+      pages: `"rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`,
+      scroll: `"rtl", "scrolled", false, "18", "#000000", null, 0, 28, "", "book", 1, null`,
+      horizontal: `"ltr", "paginated", false, "18", "#000000", null, 28, 28, "horizontal-tb", "book", 1, null`,
     };
     function grow(moment) {
       if (!moment) return;
@@ -452,8 +468,8 @@ const checks = [
     const bytes = fs.readFileSync(path.join(here, 'book.epub'));
     const place = 'epubcfi(/6/2!/4/10/1:150)'; // mid-paragraph, mid-page
     const modes = {
-      pages: `"rtl", "paginated", false, "24", "#000000", null, 28, 28, false, "book", 1, null`,
-      scroll: `"rtl", "scrolled", false, "24", "#000000", null, 0, 28, false, "book", 1, null`,
+      pages: `"rtl", "paginated", false, "24", "#000000", null, 28, 28, "", "book", 1, null`,
+      scroll: `"rtl", "scrolled", false, "24", "#000000", null, 0, 28, "", "book", 1, null`,
     };
     for (const mode of Object.keys(modes)) {
       const p = await browser.newPage({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2.625 });
@@ -503,9 +519,9 @@ const checks = [
     // run right to left, horizontal text. epub.js turns such pages right to
     // left by making the content right-to-left, and that turned Japanese
     // text around too: right-aligned, each full stop at the line's left end.
-    // With vertical text on (Dart's default for them) nothing forces the
-    // text horizontal or left to right.
-    const pages = `"rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`;
+    // Here nothing forces a writing mode, as for a horizontal section (a
+    // colophon) in a book styled vertical.
+    const pages = `"rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`;
     for (const [file, ltr, args, size] of [
       ['horizontal_rtl.epub', true, pages, [412, 800]],
       ['horizontal_rtl.epub', true, `${pages}, 600`, [900, 600]], // two pages side by side
@@ -558,12 +574,69 @@ const checks = [
     }
   }],
 
+  ['a book made horizontal is laid out in vertical text when the reader turns it vertical', async () => {
+    // horizontal_rtl.epub (make_epub.py) has no vertical styling. With
+    // vertical text on, Dart sends 'vertical-rl' for such a book: its root
+    // and body take it before epub.js measures a chapter, so the chapter is
+    // paged as vertical text, a page (or, two pages wide, a pair) a turn.
+    for (const [flow, twoPage, size] of [
+      ['paginated', false, [412, 800]],
+      ['paginated', true, [900, 600]], // two pages side by side
+      ['scrolled', false, [412, 800]],
+    ]) {
+      const label = `${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
+      const args = `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null${twoPage ? ', 600' : ''}`;
+      const p = await openBook('horizontal_rtl.epub', args, size);
+      try {
+        // Each character below the one before it, in the same column.
+        const [modes, down, across] = await p.evaluate(() => {
+          const doc = rendition.getContents()[0].document;
+          const text = doc.querySelector('p').firstChild;
+          const box = (i) => {
+            const r = doc.createRange();
+            r.setStart(text, i);
+            r.setEnd(text, i + 1);
+            return r.getBoundingClientRect();
+          };
+          const style = (el) => getComputedStyle(el).writingMode;
+          return [[style(doc.documentElement), style(doc.body)], box(1).top - box(0).top,
+            Math.abs(box(1).left - box(0).left)];
+        });
+        expect(modes.every((m) => m === 'vertical-rl'), `${label}: html and body are ${modes.join(', ')}`);
+        expect(down > 0 && across < 1, `${label}: the text does not run down (steps ${down} down, ${across} across)`);
+        if (flow === 'paginated') {
+          // Every page is shown, or every pair's first.
+          const [shown, total] = await chapterStarts(p);
+          const step = twoPage ? 2 : 1;
+          const all = Array.from({ length: Math.ceil(total / step) }, (_, i) => 1 + i * step).join();
+          expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
+        }
+        if (p.thrown.length) throw new Error(`${label}: the page threw ${p.thrown.join(' | ')}`);
+      } finally {
+        await p.close();
+      }
+    }
+  }],
+
+  ['a fixed-layout book keeps its own writing mode when the reader would turn it vertical', async () => {
+    // fixed_layout.epub (make_epub.py): horizontal_rtl.epub as
+    // pre-paginated pages, drawn for their size.
+    const p = await openBook('fixed_layout.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null`);
+    try {
+      const mode = await p.evaluate(() => getComputedStyle(rendition.getContents()[0].document.documentElement).writingMode);
+      expect(mode === 'horizontal-tb', `the page's writing mode is ${mode}`);
+      if (p.thrown.length) throw new Error(`the page threw ${p.thrown.join(' | ')}`);
+    } finally {
+      await p.close();
+    }
+  }],
+
   ["a link with a ?query goes to the start of its chapter", async () => {
     // epub.js looked c2.xhtml?v=1 up with its query, found no chapter, and
     // the link went nowhere; found, it was placed as a target in the chapter
     // and right to left went to the chapter's end. toCfi(href) is what Dart's
     // chapter list runs; a link in the text displays its href the same way.
-    const p = await openBook('horizontal_rtl.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('horizontal_rtl.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       for (const [href, index] of [['c2.xhtml?v=1', 1], ['c1.xhtml?v=1', 0]]) {
         await turned(p, `toCfi(${JSON.stringify(href)})`);
@@ -583,7 +656,7 @@ const checks = [
     // unreadable file) leaves the screen blank. epub.js kept that display
     // pending, holding up what was queued after it, and as the one in
     // progress, so a resize showed the failed chapter again.
-    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       const place = await p.evaluate(() => {
         book.spine.get(1).render = () => Promise.reject(new Error('unreadable'));
@@ -611,7 +684,7 @@ const checks = [
     // link to a file that is not in the spine, which epub.js displays itself
     // (Rendition.handleLinks()). epub.js took such a target for the display
     // in progress, so the next re-layout showed it again: a blank page.
-    const pages = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`;
+    const pages = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`;
     const blank = [];
     for (const jump of ['toCfi("")', 'toProgress(0.5)', 'rendition.display("nowhere.xhtml")']) {
       // Locations never come, as on a book's first open before they are made.
@@ -645,7 +718,7 @@ const checks = [
     // Dart bookmarks pageStartCfi, else startCfi (EpubLocation.fromJson()).
     const bookmarked = (loc) => loc.pageStartCfi ?? loc.startCfi;
     const place = 'epubcfi(/6/2!/4/10/1:150)'; // mid-paragraph, mid-page
-    const p = await openBook('book.epub', `${JSON.stringify(place)}, "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `${JSON.stringify(place)}, "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       await p.evaluate('setFontSize("24")');
       await settle(p);
@@ -670,7 +743,7 @@ const checks = [
   ['scroll view reopened at a highlight (a range CFI) shows it', async () => {
     // A book opened from a highlight in the library opens at its range.
     const range = 'epubcfi(/6/2!/4/10,/1:150,/1:160)';
-    const p = await openBook('book.epub', `${JSON.stringify(range)}, "rtl", "scrolled", false, "24", "#000000", null, 0, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `${JSON.stringify(range)}, "rtl", "scrolled", false, "24", "#000000", null, 0, 28, "", "book", 1, null`);
     try {
       await settle(p);
       const got = await p.evaluate((asked) => {
@@ -688,7 +761,7 @@ const checks = [
     // previous() from a chapter's first page shows the chapter before, then
     // pins it to its last page (snapToLastPage()). A jump made while that
     // chapter loaded had the pin put on the jump's own chapter.
-    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       const where = () => p.evaluate(() => {
         const { start } = rendition.currentLocation();
@@ -721,7 +794,7 @@ const checks = [
     // (_redrawMarksSoon()). In WKWebView they were left where vertical text
     // had been before it flowed again; Chrome never showed that, so here
     // this guards the redraw itself: one mark, on the text.
-    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       await turned(p, 'toCfi("c2.xhtml")');
       await turned(p, 'next()');
@@ -797,7 +870,7 @@ const checks = [
     // call then read a window whose iframe was gone: Android 14's WebView
     // (Chromium 113) threw "this.window.getComputedStyle is not a function".
     // This Chrome answers such a call, so the check records the call itself.
-    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`);
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
       const late = await p.evaluate(async () => {
         const calls = [];
@@ -835,7 +908,7 @@ const checks = [
   ['a first chapter named in Japanese opens from the chapter list, a link and a saved place', async () => {
     // japanese_name.epub (make_epub.py): chapter 1 is 第一章.xhtml, and
     // chapter 2 links to it as written and percent-encoded.
-    const args = (cfi) => `${JSON.stringify(cfi)}, "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null`;
+    const args = (cfi) => `${JSON.stringify(cfi)}, "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`;
     const missed = [];
     let p = await openBook('japanese_name.epub', args(''));
     try {
@@ -868,7 +941,7 @@ const checks = [
     // small_kana.epub opens on 合宿 with ruby kanji by kanji, 合[がつ]宿[しゆく],
     // then 規約[きやく] and 結[けつ]婚[こん]. MeCab starts out not up, so Dart
     // answers null.
-    const args = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, false, "book", 1, null, undefined, true`;
+    const args = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null, undefined, true`;
     const p = await openBook('small_kana.epub', args, undefined, 'window.__mecabReady = false');
     const asked = () => p.evaluate(() => window.__calls.filter((c) => c.name === 'smallKanaRuby').length);
     const rts = () => p.evaluate(() =>
@@ -939,24 +1012,10 @@ const checks = [
     await until(0, `c.name === 'readyToLoad'`);
     const bytes = fs.readFileSync(path.join(here, 'book.epub'));
     await page.evaluate(`beginEpubTransfer(${bytes.length}); appendEpubChunk('${bytes.toString('base64')}')`);
-    // What Dart sends with vertical text off: ltr, the horizontal axis, and
-    // a writing-mode override (reader_display_settings_mapper.dart).
-    const css = JSON.stringify({ html: { 'writing-mode': 'horizontal-tb !important' } });
-    await page.evaluate(`loadBook("", "ltr", "paginated", false, "28", "#000000", ${css}, 28, 28, true, "off", 1, null)`);
+    // What Dart sends with vertical text off: ltr and horizontal-tb.
+    await page.evaluate(`loadBook("", "ltr", "paginated", false, "28", "#000000", null, 28, 28, "horizontal-tb", "off", 1, null)`);
     await until(0, `c.name === 'pageChars'`, 15000);
-    const where = () => page.evaluate(() => {
-      const s = rendition.currentLocation().start;
-      return [s.index, s.displayed.page, s.displayed.total];
-    });
-    let [index, shown, total] = await where();
-    const pages = [];
-    while (index === 0 && pages.length <= total) {
-      pages.push(shown);
-      const at = await mark();
-      await page.evaluate('next()');
-      await until(at, `c.name === 'pageChars'`);
-      [index, shown] = await where();
-    }
+    const [pages, total] = await chapterStarts(page);
     const all = Array.from({ length: total }, (_, i) => i + 1).join();
     expect(total >= 3 && pages.join() === all, `chapter 1 showed pages ${pages.join()} of ${total}`);
   }],

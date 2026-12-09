@@ -36,14 +36,12 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   /// verticalText or readingDirection.
   int? _currentBookId;
 
-  /// The current book's native vertical-text default as computed by
-  /// [applyBookDefaults] (ignoring any per-book override). `null` when no
-  /// book is open, or when the default comes from the spine alone (see
-  /// there). Lets UI (e.g. the quick-settings sheet) flag non-native
-  /// display modes without re-deriving the default from book metadata.
-  bool? _nativeVerticalText;
+  /// Whether the open book's own styling is vertical ([bookStyledVertical]),
+  /// as computed by [applyBookDefaults]; `null` when no book is open. Read
+  /// instead of re-deriving it from book metadata, which may be stale.
+  bool? _styledVertical;
 
-  bool? get nativeVerticalTextForCurrentBook => _nativeVerticalText;
+  bool? get styledVerticalForCurrentBook => _styledVertical;
 
   /// The furigana mode of books without their own: the last one the user
   /// picked. [state] holds the open book's mode, which may be its override.
@@ -254,21 +252,20 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   }) {
     _currentBookId = bookId;
 
-    final nativeVerticalText = defaultVerticalText(
+    _styledVertical = bookStyledVertical(
       language: language,
       pageProgressionDirection: pageProgressionDirection,
       primaryWritingMode: primaryWritingMode,
       hasVerticalCss: hasVerticalCss,
     );
-    // A book whose own styling has no vertical text gets it by default only
-    // for its right-to-left spine. The settings sheet would then say it was
-    // formatted for vertical text, so it says nothing.
-    final spineOnly =
-        nativeVerticalText &&
-        primaryWritingMode == null &&
-        hasVerticalCss == false;
-    _nativeVerticalText = spineOnly ? null : nativeVerticalText;
-    final effectiveVerticalText = overrideVerticalText ?? nativeVerticalText;
+    final effectiveVerticalText =
+        overrideVerticalText ??
+        defaultVerticalText(
+          language: language,
+          pageProgressionDirection: pageProgressionDirection,
+          primaryWritingMode: primaryWritingMode,
+          hasVerticalCss: hasVerticalCss,
+        );
 
     final effectiveDirection = overrideReadingDirection != null
         ? readerDirectionFromString(overrideReadingDirection)
@@ -293,7 +290,7 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   /// to a book that is no longer open.
   void clearCurrentBook() {
     _currentBookId = null;
-    _nativeVerticalText = null;
+    _styledVertical = null;
   }
 
   void _persistSettings() {

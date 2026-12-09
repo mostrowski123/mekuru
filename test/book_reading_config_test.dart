@@ -285,4 +285,92 @@ void main() {
       });
     });
   });
+
+  group('bookStyledVertical', () {
+    test('vertical CSS is vertical styling', () {
+      expect(bookStyledVertical(language: 'ja', hasVerticalCss: true), isTrue);
+    });
+
+    test('an rtl spine without vertical CSS is not vertical styling', () {
+      // Such a book opens with vertical text on (defaultVerticalText), and
+      // the reader turns it vertical.
+      expect(
+        bookStyledVertical(
+          language: 'ja',
+          pageProgressionDirection: 'rtl',
+          hasVerticalCss: false,
+        ),
+        isFalse,
+      );
+      expect(
+        defaultVerticalText(
+          language: 'ja',
+          pageProgressionDirection: 'rtl',
+          hasVerticalCss: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('writing-mode metadata decides over the sniff', () {
+      expect(
+        bookStyledVertical(
+          language: 'ja',
+          primaryWritingMode: 'horizontal-lr',
+          hasVerticalCss: true,
+        ),
+        isFalse,
+      );
+      expect(
+        bookStyledVertical(
+          language: 'ja',
+          primaryWritingMode: 'vertical-rl',
+          hasVerticalCss: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a book imported before sniffing keeps the old heuristic', () {
+      expect(bookStyledVertical(language: 'ja'), isTrue);
+      expect(bookStyledVertical(language: 'zh'), isFalse);
+    });
+
+    test('never for a language without vertical text', () {
+      expect(
+        bookStyledVertical(language: 'en', primaryWritingMode: 'vertical-rl'),
+        isFalse,
+      );
+    });
+  });
+
+  group('writingModeOverride', () {
+    test('vertical text off forces horizontal text', () {
+      for (final styled in [true, false]) {
+        expect(
+          writingModeOverride(verticalText: false, styledVertical: styled),
+          WritingModeOverride.horizontal,
+        );
+      }
+    });
+
+    test('vertical text on turns a book made horizontal vertical', () {
+      expect(
+        writingModeOverride(verticalText: true, styledVertical: false),
+        WritingModeOverride.vertical,
+      );
+    });
+
+    test("vertical text on keeps a vertical book's own writing mode", () {
+      expect(
+        writingModeOverride(verticalText: true, styledVertical: true),
+        isNull,
+      );
+    });
+
+    test('carries the CSS writing-mode value', () {
+      expect(WritingModeOverride.horizontal.css, 'horizontal-tb');
+      expect(WritingModeOverride.vertical.css, 'vertical-rl');
+    });
+  });
 }

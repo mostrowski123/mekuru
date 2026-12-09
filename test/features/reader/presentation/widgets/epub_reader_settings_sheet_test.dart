@@ -191,11 +191,12 @@ void main() {
   });
 
   // A book's own formatting, the reader's choice, and the line shown under
-  // the switch (null: none).
+  // the switch (null: none). The line says when the switch is set the other
+  // way from how the book is styled.
   final en = AppLocalizationsEn();
   for (final (label, ppd, verticalCss, verticalText, line) in [
     // Vertical text is the default for its right-to-left spine, but none of
-    // the book's own styling is vertical.
+    // the book's own styling is vertical: the reader turns it vertical.
     (
       'an rtl spine and no vertical CSS, vertical off',
       'rtl',
@@ -203,7 +204,13 @@ void main() {
       false,
       null,
     ),
-    ('an rtl spine and no vertical CSS, vertical on', 'rtl', false, true, null),
+    (
+      'an rtl spine and no vertical CSS, vertical on',
+      'rtl',
+      false,
+      true,
+      en.readerVerticalTextNonNativeWarning,
+    ),
     (
       'vertical CSS, vertical off',
       null,

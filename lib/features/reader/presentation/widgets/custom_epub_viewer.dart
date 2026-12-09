@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../../data/models/book_reading_config.dart';
 import '../../data/models/epub_models.dart';
 import '../../data/models/reader_settings.dart';
 import '../../data/services/epub_locations_cache.dart';
@@ -83,7 +84,7 @@ class CustomEpubViewer extends StatefulWidget {
     this.customCss,
     this.horizontalMargin = 28,
     this.verticalMargin = 28,
-    this.forceHorizontalAxis = false,
+    this.writingModeOverride,
     this.verticalTextBlocks = 1,
     this.scrollView = false,
     this.twoPageMinWidth,
@@ -130,7 +131,10 @@ class CustomEpubViewer extends StatefulWidget {
   final Map<String, dynamic>? customCss;
   final int horizontalMargin;
   final int verticalMargin;
-  final bool forceHorizontalAxis;
+
+  /// The writing mode the reader gives the book's text; null keeps the
+  /// book's own.
+  final WritingModeOverride? writingModeOverride;
 
   /// Number of stacked text blocks per page for vertical writing modes
   /// (1 = full-height lines, 2 = top/bottom split). Ignored for
@@ -809,7 +813,7 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
       '$cssParam, '
       '${widget.horizontalMargin}, '
       '${widget.verticalMargin}, '
-      '${widget.forceHorizontalAxis}, '
+      '"${widget.writingModeOverride?.css ?? ''}", '
       '$furiganaParam, '
       '${widget.verticalTextBlocks}, '
       '${cachedLocations ?? 'null'}, '

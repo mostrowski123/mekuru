@@ -25,7 +25,7 @@ When you open a book for the first time, **Vertical Text** and **Reading Directi
 
 ### This book
 
-- **Vertical Text** shows the book in tategaki (vertical writing: top to bottom, lines from right to left). Only Japanese, Chinese and Korean books can use it. For other books the switch is grayed out and says "Not available for this book's language".
+- **Vertical Text** shows the book in tategaki (vertical writing: top to bottom, lines from right to left), also a book made in horizontal text. Only Japanese, Chinese and Korean books can use it. For other books the switch is grayed out and says "Not available for this book's language". Turning it on leaves a fixed-layout book (pages drawn at a set size) as it was made.
 - **Reading Direction** is **Right to Left** or **Left to Right**. It sets which way pages turn, which screen edge goes forward, and which way the seek bar runs.
 - **Furigana** sets which kanji get small kana readings: **Off**, **Book**, **All kanji**, **JLPT** or **WaniKani**. See [Furigana](furigana.md).
 

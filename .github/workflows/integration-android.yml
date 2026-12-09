@@ -215,6 +215,7 @@ jobs:
             integration_test/navigation_bar_customization_test.dart
             integration_test/orphan_sweep_flow_test.dart
             integration_test/reader_indesign_vertical_epub_test.dart
+            integration_test/reader_horizontal_book_vertical_test.dart
             integration_test/reader_scroll_view_vertical_test.dart
             integration_test/reader_scroll_view_horizontal_test.dart
             integration_test/reader_scroll_view_resume_test.dart

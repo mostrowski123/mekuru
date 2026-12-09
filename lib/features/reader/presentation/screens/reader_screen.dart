@@ -14,6 +14,7 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/library/data/services/epub_parser.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
+import 'package:mekuru/features/reader/data/models/book_reading_config.dart';
 import 'package:mekuru/features/reader/data/models/epub_models.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/reader_session_tracker.dart';
@@ -535,13 +536,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             initialCfi: _initialCfi,
                             // The layout is the session's, so the session
                             // knows what the page shows.
-                            // epub.js uses direction to determine its pagination axis:
-                            // 'rtl' → vertical axis (for vertical Japanese text),
-                            // 'ltr' → horizontal axis.
-                            // When vertical text is disabled, we MUST pass 'ltr' so
-                            // epub.js paginates horizontally, regardless of the
-                            // user's reading direction (which only affects tap zones
-                            // and swipe interpretation in Dart).
+                            // Which way epub.js runs the pages. The axis comes
+                            // from writingModeOverride; with horizontal text the
+                            // pages always run left to right, and the reading
+                            // direction only sets Dart's tap zones and swipes.
                             direction:
                                 viewer.layout.verticalText &&
                                     viewer.layout.readingDirection ==
@@ -554,11 +552,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             customCss: readerTheme.customCss,
                             horizontalMargin: settings.horizontalPadding,
                             verticalMargin: settings.verticalPadding,
-                            // When vertical text is disabled, epub.js still reads
-                            // the section's original writing-mode CSS and sets axis
-                            // to vertical. This flag tells the JS bridge to force
-                            // the axis back to horizontal after each section loads.
-                            forceHorizontalAxis: !viewer.layout.verticalText,
+                            writingModeOverride: writingModeOverride(
+                              verticalText: viewer.layout.verticalText,
+                              styledVertical:
+                                  ref
+                                      .read(readerSettingsProvider.notifier)
+                                      .styledVerticalForCurrentBook ??
+                                  true,
+                            ),
                             verticalTextBlocks: viewer.layout.splitVerticalText
                                 ? 2
                                 : 1,

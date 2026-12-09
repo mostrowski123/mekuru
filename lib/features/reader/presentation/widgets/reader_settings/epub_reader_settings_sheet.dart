@@ -31,10 +31,10 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
 
   final VoidCallback? onOpenAllSettings;
 
-  /// Whether the current display diverges from the book's native default,
+  /// Whether the switch is set the other way from how the book is styled,
   /// as computed by `applyBookDefaults` when the book was opened.
-  bool _isNonNativeDisplayMode(ReaderSettings settings, bool? nativeVertical) =>
-      nativeVertical != null && settings.verticalText != nativeVertical;
+  bool _isNonNativeDisplayMode(ReaderSettings settings, bool? styledVertical) =>
+      styledVertical != null && settings.verticalText != styledVertical;
 
   String _nonNativeDisplayWarning(
     BuildContext context,
@@ -78,7 +78,7 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
         ),
         if (_isNonNativeDisplayMode(
           settings,
-          notifier.nativeVerticalTextForCurrentBook,
+          notifier.styledVerticalForCurrentBook,
         ))
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

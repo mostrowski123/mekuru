@@ -6546,16 +6546,9 @@ class Contents {
     let COLUMN_WIDTH = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["prefixed"])("column-width");
     let COLUMN_FILL = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["prefixed"])("column-fill");
     let writingMode = this.writingMode();
-    // [MEKURU PATCH] Force horizontal axis when vertical text is disabled
-    if (typeof window._forceHorizontalAxis !== 'undefined' && window._forceHorizontalAxis) {
-      writingMode = "horizontal-tb";
-    }
     let axis = writingMode.indexOf("vertical") === 0 ? "vertical" : "horizontal";
     this.layoutStyle("paginated");
-    // [MEKURU PATCH] Don't set RTL direction on the content when forcing
-    // horizontal axis — the content should flow LTR.
-    if (dir === "rtl" && axis === "horizontal" &&
-        !(typeof window._forceHorizontalAxis !== 'undefined' && window._forceHorizontalAxis)) {
+    if (dir === "rtl" && axis === "horizontal") {
       // [MEKURU PATCH] The root's direction runs the pages (its columns)
       // right to left; in HTML the body's direction decides it, so both stay
       // rtl. The text must not turn around with them: page progression says
@@ -6749,8 +6742,7 @@ class Contents {
     // off-screen). Fall back to the body's computed writing-mode and promote
     // it to the root so axis detection and column layout agree with the
     // actual rendering.
-    if (!mode && rootMode.indexOf("vertical") !== 0 && this.content &&
-        !(typeof window._forceHorizontalAxis !== 'undefined' && window._forceHorizontalAxis)) {
+    if (!mode && rootMode.indexOf("vertical") !== 0 && this.content) {
       let bodyMode = this.window.getComputedStyle(this.content)[WRITING_MODE] || '';
       if (bodyMode.indexOf("vertical") === 0) {
         this.documentElement.style[WRITING_MODE] = bodyMode;
@@ -8377,12 +8369,18 @@ class rendition_Rendition {
         settings: this.settings
       });
     }
-    // [MEKURU PATCH] When forcing horizontal axis, always use LTR direction
-    // regardless of the EPUB's page-progression-direction metadata.
-    // Without this, a Japanese EPUB with ppd="rtl" would cause the manager
-    // to scroll in the wrong direction even though the axis is horizontal.
-    if (typeof window._forceHorizontalAxis !== 'undefined' && window._forceHorizontalAxis) {
-      this.direction("ltr");
+    // [MEKURU PATCH] A fixed-layout book keeps its own writing mode when the
+    // reader would turn it vertical: its pages are drawn for their size.
+    if (window._forcedWritingMode === "vertical-rl" && this.settings.layout === "pre-paginated") {
+      window._forcedWritingMode = null;
+    }
+    // [MEKURU PATCH] When the reader gives the book's text a writing mode
+    // (reader_bridge.js loadBook()), the reader's direction wins over the
+    // EPUB's page-progression-direction, which was written for the book's
+    // own writing mode: a Japanese EPUB with ppd="rtl" shown in horizontal
+    // text (the reader sends ltr) would page the wrong way.
+    if (window._forcedWritingMode) {
+      this.direction(this.settings.defaultDirection);
     } else {
       this.direction(this.book.package.metadata.direction || this.settings.defaultDirection);
     }
@@ -9405,13 +9403,6 @@ class IframeView {
     }.bind(this)).then(function () {
       // find and report the writingMode axis
       let writingMode = this.contents.writingMode();
-
-      // [MEKURU PATCH] When forcing horizontal axis (vertical text disabled),
-      // override the detected writing mode so epub.js uses horizontal
-      // pagination regardless of the section's original CSS.
-      if (typeof window._forceHorizontalAxis !== 'undefined' && window._forceHorizontalAxis) {
-        writingMode = "horizontal-tb";
-      }
 
       // Set the axis based on the flow and writing mode
       let axis;

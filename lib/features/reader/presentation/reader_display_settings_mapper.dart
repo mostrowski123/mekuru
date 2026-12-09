@@ -92,18 +92,14 @@ ReaderTheme buildReaderTheme({
     '-webkit-text-size-adjust': textSizeAdjust,
   };
 
-  // Force horizontal writing mode when vertical text is disabled.
-  // This overrides EPUB CSS that may specify writing-mode: vertical-rl.
-  // We also need to reset direction and text-align because Japanese EPUBs
-  // typically set these for RTL vertical layout, which causes right-justified
-  // text when the writing mode is forced to horizontal.
-  // The override must also cover descendants: InDesign-exported EPUBs
+  // With vertical text off, the bridge gives the root and the body
+  // horizontal text before each section is laid out (writingModeOverride).
+  // The theme covers the rest: descendants, since InDesign-exported EPUBs
   // (e.g. JGR Sakura) declare `-epub-writing-mode: vertical-rl` directly on
-  // inner divs, which a body-level rule cannot override.
+  // inner divs, and direction and text-align, which Japanese EPUBs set for
+  // right-to-left vertical layout and which right-justify horizontal text.
   final Map<String, dynamic> descendantCss = {};
   if (!settings.verticalText) {
-    htmlCss['writing-mode'] = 'horizontal-tb !important';
-    bodyCss['writing-mode'] = 'horizontal-tb !important';
     htmlCss['direction'] = 'ltr !important';
     bodyCss['direction'] = 'ltr !important';
     bodyCss['text-align'] = 'start !important';

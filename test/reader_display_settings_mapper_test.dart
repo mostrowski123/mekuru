@@ -74,17 +74,6 @@ void main() {
       expect(htmlCss['color'], '#000000 !important');
     });
 
-    test('injects writing-mode horizontal-tb when verticalText is false', () {
-      final theme = buildReaderTheme(
-        settings: const ReaderSettings(verticalText: false),
-      );
-      final htmlCss = theme.customCss!['html'] as Map<String, dynamic>;
-      final bodyCss = theme.customCss!['body'] as Map<String, dynamic>;
-
-      expect(htmlCss['writing-mode'], 'horizontal-tb !important');
-      expect(bodyCss['writing-mode'], 'horizontal-tb !important');
-    });
-
     test(
       'injects direction ltr and text-align start when verticalText is false',
       () {
@@ -101,7 +90,7 @@ void main() {
     );
 
     test(
-      'does NOT inject writing-mode, direction, or text-align when verticalText is true',
+      'does NOT inject direction or text-align when verticalText is true',
       () {
         final theme = buildReaderTheme(
           settings: const ReaderSettings(verticalText: true),
@@ -109,8 +98,6 @@ void main() {
         final htmlCss = theme.customCss!['html'] as Map<String, dynamic>;
         final bodyCss = theme.customCss!['body'] as Map<String, dynamic>;
 
-        expect(htmlCss.containsKey('writing-mode'), isFalse);
-        expect(bodyCss.containsKey('writing-mode'), isFalse);
         expect(htmlCss.containsKey('direction'), isFalse);
         expect(bodyCss.containsKey('direction'), isFalse);
         expect(bodyCss.containsKey('text-align'), isFalse);
@@ -153,21 +140,6 @@ void main() {
 
       expect(htmlCss['-webkit-text-size-adjust'], '100% !important');
       expect(bodyCss['-webkit-text-size-adjust'], '100% !important');
-    });
-
-    test('writing-mode override works with dark color mode', () {
-      final theme = buildReaderTheme(
-        settings: const ReaderSettings(
-          verticalText: false,
-          colorMode: ColorMode.dark,
-        ),
-      );
-      final htmlCss = theme.customCss!['html'] as Map<String, dynamic>;
-
-      // Should have both color and writing-mode rules
-      expect(htmlCss['writing-mode'], 'horizontal-tb !important');
-      expect(htmlCss['background'], contains('!important'));
-      expect(htmlCss['color'], contains('!important'));
     });
 
     test('book default leaves the EPUB fonts alone', () {
