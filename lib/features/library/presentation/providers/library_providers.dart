@@ -13,6 +13,7 @@ import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:mekuru/features/manga/presentation/widgets/scanned_pdf_notice.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
+import 'package:mekuru/core/platform/icloud_files.dart';
 import 'package:mekuru/core/services/sentry_helpers.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/storage_full.dart';
@@ -178,6 +179,7 @@ String importFailureReason(AppLocalizations l10n, Object error) =>
       NoPagesException() => l10n.libraryImportReasonNoPages,
       MangaImagesMissingException(:final folderName) =>
         l10n.libraryImportReasonImagesMissing(folder: folderName),
+      NotDownloadedException() => l10n.libraryImportReasonInICloud,
       UnsupportedError() => l10n.libraryImportReasonUnsupported,
       // The copy, the extraction or the database filled the device.
       _ when isStorageFull(error) => l10n.localOcrStorageFull,

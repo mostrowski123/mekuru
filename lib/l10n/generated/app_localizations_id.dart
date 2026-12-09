@@ -193,6 +193,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get libraryImportReasonInICloud =>
+      'Beberapa filenya masih di iCloud dan tidak dapat diunduh. Di app File, sentuh dan tahan folder, ketuk Unduh Sekarang, lalu impor lagi.';
+
+  @override
   String get libraryImportReasonUnsupported => 'Jenis file ini tidak didukung.';
 
   @override

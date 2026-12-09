@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:mekuru/core/platform/android_saf_service.dart';
+import 'package:mekuru/core/platform/icloud_files.dart';
 import 'package:mekuru/core/platform/image_convert.dart';
 import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
@@ -363,7 +364,7 @@ class MokuroParser {
     } else if (originalDirPath == null && firstImage != null) {
       final found = await _imageDir(
         [volumeDirPath, if (volume != fileStem) stemDirPath, parentDir],
-        holdsFirstPage: (dir) => File(p.join(dir, firstImage)).exists(),
+        holdsFirstPage: (dir) => fileExistsOrInICloud(p.join(dir, firstImage)),
         exists: (dir) => Directory(dir).exists(),
       );
       if (found == null) throw MangaImagesMissingException(volume);
@@ -509,12 +510,14 @@ class MokuroParser {
     List<String> imageFileNames,
   ) async {
     final pages = <MokuroPage>[];
+    // Mirrors the page's subfolders, if any: _ocr/<volume>/ch1/001.json.
+    String jsonPathOf(String imageFileName) =>
+        p.join(ocrDirPath, '${p.posix.withoutExtension(imageFileName)}.json');
+    await downloadFromICloud(imageFileNames.map(jsonPathOf));
 
     for (int i = 0; i < imageFileNames.length; i++) {
       final imageFileName = imageFileNames[i];
-      // Mirrors the page's subfolders, if any: _ocr/<volume>/ch1/001.json.
-      final imageStem = p.posix.withoutExtension(imageFileName);
-      final ocrJsonPath = p.join(ocrDirPath, '$imageStem.json');
+      final ocrJsonPath = jsonPathOf(imageFileName);
 
       if (await File(ocrJsonPath).exists()) {
         pages.add(await parseOcrJson(ocrJsonPath, i, imageFileName));
@@ -617,9 +620,8 @@ class MokuroParser {
     final files = <String>[];
     try {
       await for (final entity in dir.list()) {
-        if (entity is File && CbzParser.isImageFile(entity.path)) {
-          files.add(p.basename(entity.path));
-        }
+        final name = fileNameOnDevice(p.basename(entity.path));
+        if (entity is File && CbzParser.isImageFile(name)) files.add(name);
       }
     } catch (e) {
       debugPrint('[MokuroParser] Failed to list images in $dirPath: $e');

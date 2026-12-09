@@ -393,6 +393,12 @@ abstract class AppLocalizations {
   /// **'The page images weren\'t found. Put them in a folder named \"{folder}\" next to this file.'**
   String libraryImportReasonImagesMissing({required String folder});
 
+  /// Why an import failed, on iOS only: files in the picked folder are still in iCloud and the system couldn't download them (no connection, say). 'Files' is Apple's Files app and 'Download Now' is the item its menu shows when you touch and hold a folder: use the names iOS shows in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of its files are still in iCloud and couldn\'t be downloaded. In the Files app, touch and hold the folder and tap Download Now, then import again.'**
+  String get libraryImportReasonInICloud;
+
   /// Why an import failed: Mekuru cannot import this type of file.
   ///
   /// In en, this message translates to:

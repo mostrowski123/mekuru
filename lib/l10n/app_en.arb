@@ -236,6 +236,10 @@
       }
     }
   },
+  "libraryImportReasonInICloud": "Some of its files are still in iCloud and couldn't be downloaded. In the Files app, touch and hold the folder and tap Download Now, then import again.",
+  "@libraryImportReasonInICloud": {
+    "description": "Why an import failed, on iOS only: files in the picked folder are still in iCloud and the system couldn't download them (no connection, say). 'Files' is Apple's Files app and 'Download Now' is the item its menu shows when you touch and hold a folder: use the names iOS shows in this language."
+  },
   "libraryImportReasonUnsupported": "This file type isn't supported.",
   "@libraryImportReasonUnsupported": {
     "description": "Why an import failed: Mekuru cannot import this type of file."

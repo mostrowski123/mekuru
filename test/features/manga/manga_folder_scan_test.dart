@@ -1,7 +1,31 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
+import 'package:path/path.dart' as p;
+
+import '../../shared/fake_icloud.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'listLocalFolder lists a file still in iCloud by its name, on iOS',
+    () async {
+      fakeICloudOnIos();
+      final dir = Directory.systemTemp.createTempSync('folder_scan_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File(p.join(dir.path, '.Vol 01.mokuro.icloud')).writeAsStringSync('');
+      File(p.join(dir.path, 'Vol 02.mokuro')).writeAsStringSync('');
+      Directory(p.join(dir.path, 'Vol 02')).createSync();
+
+      final entries = await listLocalFolder(dir.path);
+
+      expect(entries.files..sort(), ['Vol 01.mokuro', 'Vol 02.mokuro']);
+      expect(entries.folders, ['Vol 02']);
+    },
+  );
+
   test('isMangaManifestName takes manifests, not macOS sidecar files', () {
     expect(isMangaManifestName('vol1.mokuro'), isTrue);
     expect(isMangaManifestName('Vol1.HTML'), isTrue);

@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mekuru/core/platform/android_saf_service.dart';
 import 'package:mekuru/core/platform/capabilities.dart';
+import 'package:mekuru/core/platform/icloud_files.dart';
 import 'package:mekuru/core/platform/ios_storage.dart';
 import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/database/database_provider.dart';
@@ -291,6 +292,8 @@ class BookRepository {
             '$safSelectedFileRelativePath\n$failure',
           );
         }
+      } else {
+        await downloadFromICloud([filePath]);
       }
 
       final (MokuroBookManifest, List<MokuroPage>) parsed;
@@ -361,7 +364,9 @@ class BookRepository {
           )).files;
     final archive = volumeArchiveName(names, volumes) ?? (throw missing);
     if (treeDir == null) {
-      return importCbz(p.join(dir, archive), mokuroPath: mokuroPath);
+      final archivePath = p.join(dir, archive);
+      await downloadFromICloud([archivePath]);
+      return importCbz(archivePath, mokuroPath: mokuroPath);
     }
 
     final archivePath = p.join(p.dirname(mokuroPath), archive);
@@ -792,10 +797,11 @@ class BookRepository {
 
   /// Copies the manifest's page images into `<cacheDir>/pages/`, the layout a
   /// full restore gives a linked manga it adopts, and returns that directory.
-  /// Names that would land outside it (a hostile `img_path`) are skipped, and
-  /// so are pages the folder lacks (e.g. one a sync client never finished
-  /// downloading): the reader shows them as missing, as it does for a manga
-  /// linked in place on Android.
+  /// Pages still in iCloud are downloaded first. Names that would land
+  /// outside it (a hostile `img_path`) are skipped, and so are pages the
+  /// folder lacks (e.g. one a sync client never finished downloading): the
+  /// reader shows them as missing, as it does for a manga linked in place on
+  /// Android.
   @visibleForTesting
   static Future<String> copyPagesInto(
     Directory cacheDir,
@@ -805,9 +811,14 @@ class BookRepository {
       p.join(cacheDir.path, FullBackupManifest.linkedPagesDirName),
     );
     await pagesDir.create();
-    for (final name in manifest.imageFileNames) {
+    final names = manifest.imageFileNames
+        .where((name) => p.isWithin(pagesDir.path, p.join(pagesDir.path, name)))
+        .toList();
+    await downloadFromICloud([
+      for (final name in names) p.join(manifest.imageDirPath, name),
+    ]);
+    for (final name in names) {
       final dest = File(p.join(pagesDir.path, name));
-      if (!p.isWithin(pagesDir.path, dest.path)) continue;
       final source = File(p.join(manifest.imageDirPath, name));
       if (!await source.exists()) continue;
       await dest.parent.create(recursive: true);

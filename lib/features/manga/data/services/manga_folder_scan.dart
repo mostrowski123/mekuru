@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:mekuru/core/platform/icloud_files.dart';
 import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
 import 'package:path/path.dart' as p;
 
@@ -74,11 +75,14 @@ String manifestVolume(String name) {
 }
 
 /// The names of the files and folders directly inside [dir] on this device's
-/// own storage.
+/// own storage. A file still in iCloud is listed by its own name.
 Future<FolderEntries> listLocalFolder(String dir) async {
   final entities = await Directory(dir).list().toList();
   return (
-    files: [for (final f in entities.whereType<File>()) p.basename(f.path)],
+    files: {
+      for (final f in entities.whereType<File>())
+        fileNameOnDevice(p.basename(f.path)),
+    }.toList(),
     folders: [
       for (final d in entities.whereType<Directory>()) p.basename(d.path),
     ],

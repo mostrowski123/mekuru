@@ -187,6 +187,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get libraryImportReasonInICloud =>
+      '部分文件仍在 iCloud 中，无法下载。请在“文件”App 中按住该文件夹，轻点“立即下载”，然后重新导入。';
+
+  @override
   String get libraryImportReasonUnsupported => '不支持此文件类型。';
 
   @override
@@ -4752,6 +4756,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String libraryImportReasonImagesMissing({required String folder}) {
     return '未找到页面图片。请将图片放在此文件旁名为“$folder”的文件夹中。';
   }
+
+  @override
+  String get libraryImportReasonInICloud =>
+      '部分文件仍在 iCloud 中，无法下载。请在“文件”App 中按住该文件夹，轻点“立即下载”，然后重新导入。';
 
   @override
   String get libraryImportReasonUnsupported => '不支持此文件类型。';

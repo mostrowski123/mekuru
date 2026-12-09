@@ -192,6 +192,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get libraryImportReasonInICloud =>
+      'Some of its files are still in iCloud and couldn\'t be downloaded. In the Files app, touch and hold the folder and tap Download Now, then import again.';
+
+  @override
   String get libraryImportReasonUnsupported =>
       'This file type isn\'t supported.';
 

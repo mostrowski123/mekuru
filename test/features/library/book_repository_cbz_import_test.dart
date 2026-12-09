@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/database/database_provider.dart';
+import 'package:mekuru/core/platform/icloud_files.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
@@ -15,6 +16,7 @@ import 'package:rar_reader/rar_reader.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../shared/epub_fixtures.dart';
+import '../../shared/fake_icloud.dart';
 import '../../shared/fake_path_provider.dart';
 import '../../shared/rar_fixtures.dart';
 import '../../shared/test_database.dart';
@@ -424,6 +426,47 @@ void main() {
         (await readPagesCache(imported.book.filePath)).pages,
         hasLength(1),
       );
+    });
+
+    group('in a picked iOS folder, still in iCloud', () {
+      test('downloads the .mokuro and the archive, then imports', () async {
+        final asked = fakeICloudOnIos();
+        final archive = await writeCbz('Vol 01.cbz', ['001.png']);
+        final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+        moveToICloud(archive);
+        moveToICloud(mokuro);
+
+        final imported = await repo.importMangaFromFile(mokuro);
+
+        expect(imported.hasOcr, isTrue);
+        expect(asked, [mokuro, archive]);
+      });
+
+      test('finds pages beside the .mokuro that are still in iCloud', () async {
+        final asked = fakeICloudOnIos();
+        final page = p.join(series.path, '001.png');
+        await File(page).writeAsBytes(png(8, 12));
+        moveToICloud(page);
+        final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+
+        final imported = await repo.importMangaFromFile(mokuro);
+
+        expect(imported.hasOcr, isTrue);
+        expect(asked, [mokuro]);
+      });
+
+      test('a file iCloud could not download fails the import', () async {
+        fakeICloudOnIos(failWith: 'NSURLErrorDomain -1009');
+        final archive = await writeCbz('Vol 01.cbz', ['001.png']);
+        final mokuro = await writeMokuro('Vol 01.mokuro', ['001.png']);
+        moveToICloud(archive);
+
+        await expectLater(
+          repo.importMangaFromFile(mokuro),
+          throwsA(isA<NotDownloadedException>()),
+        );
+        expect(await db.select(db.books).get(), isEmpty);
+      });
     });
 
     group('in an Android folder grant', () {

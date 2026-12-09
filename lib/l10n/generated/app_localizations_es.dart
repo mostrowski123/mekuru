@@ -193,6 +193,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get libraryImportReasonInICloud =>
+      'Algunos de sus archivos siguen en iCloud y no se pudieron descargar. En la app Archivos, mantén pulsada la carpeta, toca Descargar ahora y vuelve a importar.';
+
+  @override
   String get libraryImportReasonUnsupported =>
       'Este tipo de archivo no es compatible.';
 

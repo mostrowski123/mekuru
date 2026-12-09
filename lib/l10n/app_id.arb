@@ -130,6 +130,7 @@
   "libraryImportReasonDamaged": "File rusak atau formatnya tidak sesuai.",
   "libraryImportReasonNoPages": "Tidak ada halaman atau gambar yang ditemukan.",
   "libraryImportReasonImagesMissing": "Gambar halaman tidak ditemukan. Letakkan di folder bernama “{folder}” di samping file ini.",
+  "libraryImportReasonInICloud": "Beberapa filenya masih di iCloud dan tidak dapat diunduh. Di app File, sentuh dan tahan folder, ketuk Unduh Sekarang, lalu impor lagi.",
   "libraryImportReasonUnsupported": "Jenis file ini tidak didukung.",
   "libraryImportReasonUnreadable": "File tidak dapat dibaca.",
   "libraryImportReasonUnknown": "Terjadi kesalahan.",

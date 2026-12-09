@@ -457,6 +457,9 @@ final class NdlTextRecognizer {
 ///  - `pickFolder()`: the path of the folder the user picked, or nil. Used by
 ///    the mokuro folder import.
 ///  - `freeBytes()`: space the system is willing to give the app.
+///  - `download(paths)`: has the system download those files in a picked
+///    folder that are still only in iCloud, and answers once all are on the
+///    device. Fails with `not_downloaded` when one could not be.
 final class FilesBridge: NSObject, UIDocumentPickerDelegate {
   static let shared = FilesBridge()
   private var pending: FlutterResult?
@@ -486,10 +489,36 @@ final class FilesBridge: NSObject, UIDocumentPickerDelegate {
           let values = try? URL(fileURLWithPath: NSHomeDirectory())
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
           result(values?.volumeAvailableCapacityForImportantUsage)
+        case "download":
+          guard let paths = call.arguments as? [String] else { return result(FlutterMethodNotImplemented) }
+          Self.download(paths.map { URL(fileURLWithPath: $0) }, result: result)
         default:
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  /// A coordinated read is what makes the system fetch a file for an app, and
+  /// it waits for the file. Starting every download first lets them run side
+  /// by side instead of one per read.
+  private static func download(_ urls: [URL], result: @escaping FlutterResult) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      for url in urls {
+        try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+      }
+      let coordinator = NSFileCoordinator()
+      coordinator.coordinate(
+        with: urls.map { NSFileAccessIntent.readingIntent(with: $0) }, queue: OperationQueue()
+      ) { error in
+        withExtendedLifetime(coordinator) {}
+        let answer = error.map { error -> FlutterError in
+          let nsError = error as NSError
+          return FlutterError(
+            code: "not_downloaded", message: "\(nsError.domain) \(nsError.code)", details: nil)
+        }
+        DispatchQueue.main.async { result(answer) }
+      }
+    }
   }
 
   private func present(_ picker: UIDocumentPickerViewController, exporting: Bool, result: @escaping FlutterResult) {

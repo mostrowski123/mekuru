@@ -189,6 +189,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get libraryImportReasonInICloud =>
+      'iCloudにあるファイルの一部をダウンロードできませんでした。ファイルAppでフォルダを長押しして「今すぐダウンロード」をタップしてから、もう一度インポートしてください。';
+
+  @override
   String get libraryImportReasonUnsupported => 'このファイル形式には対応していません。';
 
   @override
