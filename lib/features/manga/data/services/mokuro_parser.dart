@@ -11,6 +11,7 @@ import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/xhtml.dart';
 import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
+import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:path/path.dart' as p;
 
 import '../models/mokuro_models.dart';
@@ -181,16 +182,23 @@ class MokuroParser {
         '[MokuroParser] HTML image extraction failed, '
         'trying dir listing for: $imageDirPath',
       );
+      var names = const <String>[];
       if (safTreeUri != null && safImageDirRel != null) {
-        final names = await AndroidSafService.listNamesInTreeDir(
+        names = (await AndroidSafService.listNamesInTreeDir(
           safTreeUri,
           relativePath: safImageDirRel,
-        );
-        imageFiles = names.files.where(CbzParser.isImageFile).toList()
-          ..sort(_naturalCompare);
+        )).files;
       } else {
-        imageFiles = await _listSortedImageFiles(imageDirPath);
+        try {
+          names = (await listLocalFolder(imageDirPath)).files;
+        } catch (e) {
+          debugPrint(
+            '[MokuroParser] Failed to list images in $imageDirPath: $e',
+          );
+        }
       }
+      imageFiles = names.where(CbzParser.isImageFile).toList()
+        ..sort(_naturalCompare);
     }
 
     if (imageFiles.isEmpty) {
@@ -608,29 +616,6 @@ class MokuroParser {
       debugPrint('[MokuroParser] _extractTitle failed for $htmlPath: $e');
     }
     return fallbackTitle;
-  }
-
-  /// List image files in a directory, sorted naturally by name.
-  ///
-  /// This uses [Directory.list] which works on desktop and iOS but may
-  /// return empty results on Android due to scoped storage. Callers should
-  /// prefer [_extractImageFileNamesFromHtml] when an HTML file is available.
-  static Future<List<String>> _listSortedImageFiles(String dirPath) async {
-    final dir = Directory(dirPath);
-    final files = <String>[];
-    try {
-      await for (final entity in dir.list()) {
-        final name = fileNameOnDevice(p.basename(entity.path));
-        if (entity is File && CbzParser.isImageFile(name)) files.add(name);
-      }
-    } catch (e) {
-      debugPrint('[MokuroParser] Failed to list images in $dirPath: $e');
-      return [];
-    }
-
-    // Natural sort: '0.jpg' before '00002.jpg' before '00010.jpg'
-    files.sort(_naturalCompare);
-    return files;
   }
 
   /// Natural string comparison that handles embedded numbers.

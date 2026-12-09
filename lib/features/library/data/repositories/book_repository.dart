@@ -811,15 +811,16 @@ class BookRepository {
       p.join(cacheDir.path, FullBackupManifest.linkedPagesDirName),
     );
     await pagesDir.create();
-    final names = manifest.imageFileNames
-        .where((name) => p.isWithin(pagesDir.path, p.join(pagesDir.path, name)))
-        .toList();
-    await downloadFromICloud([
-      for (final name in names) p.join(manifest.imageDirPath, name),
-    ]);
-    for (final name in names) {
-      final dest = File(p.join(pagesDir.path, name));
-      final source = File(p.join(manifest.imageDirPath, name));
+    final pages = [
+      for (final name in manifest.imageFileNames)
+        if (p.join(pagesDir.path, name) case final dest
+            when p.isWithin(pagesDir.path, dest))
+          (source: p.join(manifest.imageDirPath, name), dest: dest),
+    ];
+    await downloadFromICloud(pages.map((page) => page.source));
+    for (final page in pages) {
+      final source = File(page.source);
+      final dest = File(page.dest);
       if (!await source.exists()) continue;
       await dest.parent.create(recursive: true);
       await source.copy(dest.path);
@@ -837,7 +838,9 @@ class BookRepository {
       // iOS grants a picked folder for this session only (a security-scoped
       // URL), so a manga linked in place would be unreadable after a
       // relaunch. Copy its pages in instead.
-      final imageDirPath = Platform.isIOS && manifest.safTreeUri == null
+      final imageDirPath =
+          defaultTargetPlatform == TargetPlatform.iOS &&
+              manifest.safTreeUri == null
           ? await copyPagesInto(cacheDir, manifest)
           : manifest.imageDirPath;
 

@@ -5,17 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'file_dialog_fakes.dart';
+
 /// Runs the rest of the test as iOS, with the Files bridge's `download`
 /// faked: it turns each placeholder at the paths asked back into the file
 /// (see [moveToICloud]), or fails with `not_downloaded` and [failWith] as
 /// the system's error. Unless [downloads], it answers without downloading.
 /// Returns the paths asked, in order.
 List<String> fakeICloudOnIos({String? failWith, bool downloads = true}) {
-  const channel = MethodChannel('mekuru/ios_files');
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final asked = <String>[];
-  messenger.setMockMethodCallHandler(channel, (call) async {
+  fakeChannel(const MethodChannel('mekuru/ios_files'), (call) {
     if (call.method != 'download') return null;
     final paths = (call.arguments as List<Object?>).cast<String>();
     asked.addAll(paths);
@@ -29,10 +28,7 @@ List<String> fakeICloudOnIos({String? failWith, bool downloads = true}) {
     return null;
   });
   debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-  addTearDown(() {
-    debugDefaultTargetPlatformOverride = null;
-    messenger.setMockMethodCallHandler(channel, null);
-  });
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
   return asked;
 }
 

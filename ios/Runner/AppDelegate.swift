@@ -458,8 +458,8 @@ final class NdlTextRecognizer {
 ///    the mokuro folder import.
 ///  - `freeBytes()`: space the system is willing to give the app.
 ///  - `download(paths)`: has the system download those files in a picked
-///    folder that are still only in iCloud, and answers once all are on the
-///    device. Fails with `not_downloaded` when one could not be.
+///    folder that are still only in iCloud, and answers when it is done.
+///    Fails with `not_downloaded` when the system reports an error.
 final class FilesBridge: NSObject, UIDocumentPickerDelegate {
   static let shared = FilesBridge()
   private var pending: FlutterResult?
@@ -491,7 +491,7 @@ final class FilesBridge: NSObject, UIDocumentPickerDelegate {
           result(values?.volumeAvailableCapacityForImportantUsage)
         case "download":
           guard let paths = call.arguments as? [String] else { return result(FlutterMethodNotImplemented) }
-          Self.download(paths.map { URL(fileURLWithPath: $0) }, result: result)
+          Self.download(paths, result: result)
         default:
           result(FlutterMethodNotImplemented)
         }
@@ -501,8 +501,9 @@ final class FilesBridge: NSObject, UIDocumentPickerDelegate {
   /// A coordinated read is what makes the system fetch a file for an app, and
   /// it waits for the file. Starting every download first lets them run side
   /// by side instead of one per read.
-  private static func download(_ urls: [URL], result: @escaping FlutterResult) {
+  private static func download(_ paths: [String], result: @escaping FlutterResult) {
     DispatchQueue.global(qos: .userInitiated).async {
+      let urls = paths.map { URL(filePath: $0, directoryHint: .notDirectory) }
       for url in urls {
         try? FileManager.default.startDownloadingUbiquitousItem(at: url)
       }

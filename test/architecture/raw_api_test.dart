@@ -55,7 +55,6 @@ final _rows = [
       'lib/core/platform/ios_storage.dart': 1,
       'lib/core/services/sentry_setup.dart': 2,
       'lib/features/backup/data/services/prepare_staged_restore.dart': 1,
-      'lib/features/library/data/repositories/book_repository.dart': 1,
       'lib/features/library/presentation/screens/library_screen.dart': 5,
       'lib/features/sync/data/services/server_client.dart': 2,
       'lib/features/sync/presentation/providers/sync_providers.dart': 2,

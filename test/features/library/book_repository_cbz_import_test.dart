@@ -452,7 +452,7 @@ void main() {
         final imported = await repo.importMangaFromFile(mokuro);
 
         expect(imported.hasOcr, isTrue);
-        expect(asked, [mokuro]);
+        expect(asked, [mokuro, page]);
       });
 
       test('a file iCloud could not download fails the import', () async {
