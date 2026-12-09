@@ -36,10 +36,12 @@ concurrency:
 jobs:
   ios-integration:
     runs-on: xcode-27
-    timeout-minutes: 120
-    # Each shard pays for one cold app build (about ten minutes on a runner)
-    # for its shared files, plus three to five minutes per file that builds
-    # on its own; the tests themselves take a minute or two per file. Four shards: macOS runners are free for
+    timeout-minutes: 150
+    # Each shard pays for one cold app build (four to seventeen minutes on a
+    # runner) for its shared files, plus one to eight minutes per file that
+    # builds on its own; the tests themselves take a minute or two per file.
+    # Runners differ that much for the same code: shards have taken 35 to 120
+    # minutes. Four shards: macOS runners are free for
     # this public repo, but GitHub Free runs at most five macOS jobs at once,
     # and a PR also starts build-ios-pr.yml.
     strategy:
