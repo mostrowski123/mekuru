@@ -197,6 +197,10 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           ASC_BYPASS_KEYCHAIN: 1
         run: |
+          # A build wait that times out (Apple still processing the upload)
+          # must stop here with its own message, not hand an empty build id
+          # through the jq pipes to the commands below.
+          set -o pipefail
           brew install asc
           version=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
           build=(--app "$ASC_APP_ID" --build-number "${{ github.run_number }}" --version "$version")
