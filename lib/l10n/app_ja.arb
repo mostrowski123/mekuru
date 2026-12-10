@@ -39,6 +39,7 @@
   "commonGotIt": "わかりました",
   "settingsInfoTooltip": "この設定について",
   "commonNoFilePicker": "この端末にはファイル選択画面がないため、Mekuruはストレージ内のファイルを開けません。",
+  "commonPickedFileUnreadable": "選択したファイルをMekuruで読み込めませんでした。もう一度選択するか、別のアプリやフォルダから選択してください。",
   "ankidroidAlreadyInDeck": "「{deck}」に登録済み",
   "libraryBatchImportProgress": "{total}件中{current}件をインポート中…",
   "libraryImportedBooks": "{count, plural, one {{count}冊の本をインポートしました} other {{count}冊の本をインポートしました}}",

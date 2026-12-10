@@ -138,6 +138,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device has no file picker, so Mekuru can\'t open files from storage here.';
 
   @override
+  String get commonPickedFileUnreadable =>
+      'Mekuru couldn\'t read the file you picked. Try picking it again, or from a different app or folder.';
+
+  @override
   String ankidroidAlreadyInDeck({required String deck}) {
     return 'Already in “$deck”';
   }

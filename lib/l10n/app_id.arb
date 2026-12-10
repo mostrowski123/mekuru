@@ -102,6 +102,7 @@
   },
   "settingsInfoTooltip": "Apa fungsinya?",
   "commonNoFilePicker": "Perangkat ini tidak memiliki pemilih file, sehingga Mekuru tidak dapat membuka file dari penyimpanan di sini.",
+  "commonPickedFileUnreadable": "Mekuru tidak dapat membaca file yang Anda pilih. Coba pilih lagi, atau pilih dari aplikasi atau folder lain.",
   "ankidroidAlreadyInDeck": "Sudah ada di “{deck}”",
   "@ankidroidAlreadyInDeck": {
     "description": "Warning banner when a note with the same first field already exists in the selected deck.",

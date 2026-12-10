@@ -137,6 +137,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'この端末にはファイル選択画面がないため、Mekuruはストレージ内のファイルを開けません。';
 
   @override
+  String get commonPickedFileUnreadable =>
+      '選択したファイルをMekuruで読み込めませんでした。もう一度選択するか、別のアプリやフォルダから選択してください。';
+
+  @override
   String ankidroidAlreadyInDeck({required String deck}) {
     return '「$deck」に登録済み';
   }

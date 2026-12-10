@@ -161,6 +161,10 @@
   "@commonNoFilePicker": {
     "description": "Shown when the user tries to import a book, dictionary or font from a file on an Android device that has no system file picker (some e-readers)."
   },
+  "commonPickedFileUnreadable": "Mekuru couldn't read the file you picked. Try picking it again, or from a different app or folder.",
+  "@commonPickedFileUnreadable": {
+    "description": "Shown when the user picks a file to import but the system file picker could not hand Mekuru a readable copy of it (seen with an e-reader's own picker)."
+  },
   "ankidroidAlreadyInDeck": "Already in “{deck}”",
   "@ankidroidAlreadyInDeck": {
     "description": "Warning banner when a note with the same first field already exists in the selected deck.",

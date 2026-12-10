@@ -102,6 +102,7 @@
   },
   "settingsInfoTooltip": "¿Qué hace esto?",
   "commonNoFilePicker": "Este dispositivo no tiene selector de archivos, así que Mekuru no puede abrir archivos del almacenamiento aquí.",
+  "commonPickedFileUnreadable": "Mekuru no pudo leer el archivo que elegiste. Vuelve a elegirlo, o elígelo desde otra app o carpeta.",
   "ankidroidAlreadyInDeck": "Ya está en “{deck}”",
   "@ankidroidAlreadyInDeck": {
     "description": "Warning banner when a note with the same first field already exists in the selected deck.",

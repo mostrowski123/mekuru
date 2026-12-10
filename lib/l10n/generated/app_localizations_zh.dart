@@ -135,6 +135,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonNoFilePicker => '此设备没有文件选择器，因此 Mekuru 无法在此打开存储中的文件。';
 
   @override
+  String get commonPickedFileUnreadable =>
+      'Mekuru 无法读取你选择的文件。请重新选择，或从其他应用或文件夹中选择。';
+
+  @override
   String ankidroidAlreadyInDeck({required String deck}) {
     return '已存在于“$deck”';
   }
@@ -4768,6 +4772,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get commonNoFilePicker => '此设备没有文件选择器，因此 Mekuru 无法在此打开存储中的文件。';
+
+  @override
+  String get commonPickedFileUnreadable =>
+      'Mekuru 无法读取你选择的文件。请重新选择，或从其他应用或文件夹中选择。';
 
   @override
   String ankidroidAlreadyInDeck({required String deck}) {

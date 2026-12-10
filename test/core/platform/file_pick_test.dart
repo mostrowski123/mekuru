@@ -105,6 +105,27 @@ void main() {
           expect(await pickFiles(), _failed(FileDialogFailure.nameTooLong));
         });
 
+        test('a pick the picker could not copy for the app is '
+            'unreadable (MEKURU-3B)', () async {
+          fakeFilePicker(
+            (_) => throw PlatformException(
+              code: 'unknown_path',
+              message: 'Failed to retrieve path.',
+            ),
+          );
+          expect(await pickFiles(), _failed(FileDialogFailure.unreadable));
+        });
+
+        test('a selection the picker could copy none of is unreadable, '
+            'not cancelled', () async {
+          // Android drops each pick it fails to copy from a selection.
+          fakeFilePicker((_) => []);
+          expect(
+            await pickFiles(multiple: true),
+            _failed(FileDialogFailure.unreadable),
+          );
+        });
+
         test('a missing plugin is no picker', () async {
           expect(await pickFiles(), _failed(FileDialogFailure.noPicker));
         });

@@ -336,6 +336,12 @@ abstract class AppLocalizations {
   /// **'This device has no file picker, so Mekuru can\'t open files from storage here.'**
   String get commonNoFilePicker;
 
+  /// Shown when the user picks a file to import but the system file picker could not hand Mekuru a readable copy of it (seen with an e-reader's own picker).
+  ///
+  /// In en, this message translates to:
+  /// **'Mekuru couldn\'t read the file you picked. Try picking it again, or from a different app or folder.'**
+  String get commonPickedFileUnreadable;
+
   /// Warning banner when a note with the same first field already exists in the selected deck.
   ///
   /// In en, this message translates to:

@@ -138,6 +138,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Perangkat ini tidak memiliki pemilih file, sehingga Mekuru tidak dapat membuka file dari penyimpanan di sini.';
 
   @override
+  String get commonPickedFileUnreadable =>
+      'Mekuru tidak dapat membaca file yang Anda pilih. Coba pilih lagi, atau pilih dari aplikasi atau folder lain.';
+
+  @override
   String ankidroidAlreadyInDeck({required String deck}) {
     return 'Sudah ada di “$deck”';
   }

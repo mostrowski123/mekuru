@@ -56,12 +56,17 @@ enum FileDialogFailure {
   /// Android's picker copies each pick into the cache under its own name,
   /// which fails past 255 bytes (about 85 Japanese characters) and drops
   /// the whole selection (MEKURU-2R).
-  nameTooLong;
+  nameTooLong,
+
+  /// Android's picker could not copy the pick for the app (MEKURU-3B: an
+  /// e-reader's own picker).
+  unreadable;
 
   String message(AppLocalizations l10n) => switch (this) {
     noPicker => l10n.commonNoFilePicker,
     noSaveDialog => l10n.commonNoSaveDialog,
     nameTooLong => l10n.libraryFileNameTooLong,
+    unreadable => l10n.commonPickedFileUnreadable,
   };
 }
 
@@ -80,20 +85,23 @@ Future<FileDialogResult<List<String>>> pickFiles({
       ? FileType.any
       : FileType.custom;
   return _open(() async {
-    final paths = multiple
-        ? [
-            ...?(await FilePicker.pickFiles(
-              type: type,
-              allowedExtensions: extensions,
-            ))?.files.map((f) => f.path).nonNulls,
-          ]
-        : [
-            ?(await FilePicker.pickFile(
-              type: type,
-              allowedExtensions: extensions,
-            ))?.path,
-          ];
-    return paths.isEmpty ? null : paths;
+    if (!multiple) {
+      final path = (await FilePicker.pickFile(
+        type: type,
+        allowedExtensions: extensions,
+      ))?.path;
+      return path == null ? null : [path];
+    }
+    final picked = await FilePicker.pickFiles(
+      type: type,
+      allowedExtensions: extensions,
+    );
+    if (picked == null) return null;
+    final paths = picked.paths.nonNulls.toList();
+    // Android leaves out each pick it could not copy for the app, so a
+    // selection with none left failed the way one pick does (MEKURU-3B).
+    if (paths.isEmpty) throw PlatformException(code: 'unknown_path');
+    return paths;
   });
 }
 
@@ -224,6 +232,7 @@ Future<FileDialogResult<T>> _open<T extends Object>(
       'unknown_activity' ||
       'no_activity' => FileDialogCancelled(),
       'explorer_not_found' => FileDialogFailed(noApp),
+      'unknown_path' => FileDialogFailed(FileDialogFailure.unreadable),
       'file_picker_error'
           when e.message?.contains('File name too long') ?? false =>
         FileDialogFailed(FileDialogFailure.nameTooLong),
