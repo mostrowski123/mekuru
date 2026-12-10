@@ -1511,6 +1511,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Pembaca terlalu lama memuat. Ketuk coba lagi untuk mengulang.';
 
   @override
+  String get readerStorageFullPlaceNotSaved =>
+      'Penyimpanan perangkat ini penuh, jadi Mekuru tidak dapat menyimpan posisi baca di buku ini sampai Anda mengosongkan sebagian ruang.';
+
+  @override
   String get readerUserFontFailed =>
       'Font ini tidak dapat dimuat; menampilkan font bawaan buku.';
 

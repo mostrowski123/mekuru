@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/services/usage_telemetry.dart';
 
 /// CRUD for the stats tables. Writes are small and infrequent (a few rows
 /// per day); readers watch the full table and aggregate in memory.
@@ -60,7 +60,7 @@ class StatsRepository {
         ),
       );
     } catch (e, st) {
-      await Sentry.captureException(e, stackTrace: st);
+      logFailure('stats.session_save_failed', e, stackTrace: st);
     }
   }
 

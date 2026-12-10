@@ -407,6 +407,7 @@
   "backupHistoryTypeManual": "手動バックアップ",
   "readerDismiss": "閉じる",
   "readerLoadTimeout": "リーダーの読み込みに時間がかかっています。「再試行」をタップしてもう一度お試しください。",
+  "readerStorageFullPlaceNotSaved": "この端末の空き容量がないため、空き容量を増やすまでこの本の読書位置を保存できません。",
   "readerUserFontFailed": "このフォントを読み込めなかったため、本のフォントで表示しています。",
   "readerVerticalTextNonNativeWarning": "この本は元々縦書き用に作られていません。表示が崩れる場合があります。",
   "readerHorizontalTextNonNativeWarning": "この本は元々縦書き用に作られています。横書きでは表示が崩れる場合があります。",

@@ -1922,6 +1922,10 @@
   "@readerLoadTimeout": {
     "description": "Shown when the reader's load watchdog trips before the EPUB finishes opening."
   },
+  "readerStorageFullPlaceNotSaved": "This device is out of storage, so Mekuru can't save your place in this book until you free up some space.",
+  "@readerStorageFullPlaceNotSaved": {
+    "description": "Snackbar in the reader, shown once per book opened, when the device is out of storage so the reading position cannot be saved. Saving resumes on its own once there is room."
+  },
   "readerUserFontFailed": "Couldn't load this font; showing the book's own font.",
   "@readerUserFontFailed": {
     "description": "Snackbar in the reader when the font the user added cannot be read by the reader; the text falls back to the book's fonts."

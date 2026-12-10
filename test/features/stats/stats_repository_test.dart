@@ -1,10 +1,23 @@
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
+import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/reader/data/reader_session_tracker.dart';
 import 'package:mekuru/features/stats/data/repositories/stats_repository.dart';
 
+import '../../shared/storage_full_fakes.dart';
 import '../../shared/test_database.dart';
+
+/// Every session write fails with [error].
+class _FailingSessions extends StatsRepository {
+  _FailingSessions(super.db, this.error);
+
+  final Object error;
+
+  @override
+  Future<void> insertSession(ReadingSessionsCompanion entry) async =>
+      throw error;
+}
 
 class _FakeStopwatch extends Stopwatch {
   int fakeElapsedMs = 0;
@@ -104,6 +117,37 @@ void main() {
     expect(session.charactersRead, 500);
     expect(session.lookups, 1);
     expect(session.wordsSaved, 1);
+  });
+
+  group('recordSessionSummary when the write fails', () {
+    late List<Object> issues;
+    late Map<String, Object> summary;
+    setUp(() {
+      issues = [];
+      usageIssueSinkOverride = (error, stackTrace) => issues.add(error);
+      summary = (ReaderSessionTracker(
+        bookFormat: 'manga',
+      )..recordPageTurn()).takeSummary(endReason: 'closed')!;
+    });
+    tearDown(() => usageIssueSinkOverride = null);
+
+    test('a full device files no issue (MEKURU-39)', () async {
+      await _FailingSessions(
+        db,
+        noRoomForJournal(),
+      ).recordSessionSummary(summary: summary, bookId: 1);
+
+      expect(issues, isEmpty);
+    });
+
+    test('any other failure files an issue', () async {
+      await _FailingSessions(
+        db,
+        StateError('boom'),
+      ).recordSessionSummary(summary: summary, bookId: 1);
+
+      expect(issues, [isA<StateError>()]);
+    });
   });
 
   test('insertWordEvent defaults source to other', () async {

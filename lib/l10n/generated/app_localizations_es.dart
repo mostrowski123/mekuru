@@ -1522,6 +1522,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El lector tardó demasiado en cargar. Toca reintentar para volver a intentarlo.';
 
   @override
+  String get readerStorageFullPlaceNotSaved =>
+      'Este dispositivo se ha quedado sin espacio, así que Mekuru no puede guardar tu posición de lectura en este libro hasta que liberes algo de espacio.';
+
+  @override
   String get readerUserFontFailed =>
       'No se pudo cargar esta fuente; se muestra la fuente del libro.';
 

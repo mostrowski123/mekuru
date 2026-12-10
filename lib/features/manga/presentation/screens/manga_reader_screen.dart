@@ -29,6 +29,7 @@ import 'package:mekuru/features/manga/presentation/widgets/manga_scroll_view.dar
 import 'package:mekuru/features/manga/presentation/widgets/manga_spread_view.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/reader_session_tracker.dart';
+import 'package:mekuru/features/reader/data/services/reading_place_saver.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/features/manga/presentation/providers/ocr_progress_provider.dart';
 import 'package:mekuru/features/reader/presentation/reader_interaction_logic.dart';
@@ -79,6 +80,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
   // where `ref` is already unusable.
   late final StatsRepository _statsRepository;
   late final ReaderBrightnessNotifier _brightnessNotifier;
+  late final ReadingPlaceSaver _placeSaver;
 
   late PageController _pageController;
   int _currentPage = 0;
@@ -151,6 +153,11 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     _statsRepository = ref.read(statsRepositoryProvider);
     // Captured here because dispose() calls it after `ref` is unusable.
     _brightnessNotifier = ref.read(readerBrightnessProvider.notifier);
+    _placeSaver = ReadingPlaceSaver(
+      ref.read(bookRepositoryProvider),
+      widget.book.id,
+      onNoRoom: _showNoRoomForPlace,
+    );
     _bookDirection.addListener(_onBookDirectionPicked);
     _spreadShift.addListener(_onSpreadShiftPicked);
 
@@ -306,15 +313,19 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
 
     // Save progress: the position is the lower page on screen, the progress
     // the furthest one, so ending on the last two pages finishes the book.
-    ref
-        .read(bookRepositoryProvider)
-        .updateProgress(
-          widget.book.id,
-          page.toString(),
-          progress: readProgressFor(displayedPages ?? [page], totalPages),
-        );
+    _placeSaver.save(
+      page.toString(),
+      readProgressFor(displayedPages ?? [page], totalPages),
+    );
 
     _precacheAdjacentPages();
+  }
+
+  void _showNoRoomForPlace() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.readerStorageFullPlaceNotSaved)),
+    );
   }
 
   /// Precache the next few pages so they display instantly when swiped to.
@@ -1583,7 +1594,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
         return MangaScrollView(
           key: _scrollViewKey,
           mokuroBook: mokuroBook,
-          bookId: widget.book.id,
+          saveProgress: _placeSaver.save,
           initialScrollOffset: _scrollResume?.page == _currentPage
               ? _scrollResume!.offset
               : mangaScrollPageTops(

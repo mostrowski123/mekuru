@@ -2,8 +2,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_page_view.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_overlay.dart';
@@ -43,12 +41,13 @@ int mangaScrollPageAt(
 /// Continuous vertical scroll view for manga pages.
 ///
 /// Each page is rendered at full width with its natural aspect ratio.
-/// A debounced timer saves reading progress as `'scroll:<offset>'` in the
-/// book's `lastReadCfi` field. The current page (see [mangaScrollPageAt]) is
-/// reported via [onPageEstimateChanged] for the parent's slider/indicator.
-class MangaScrollView extends ConsumerStatefulWidget {
+/// A debounced timer passes the position, `'scroll:<offset>'`, and the
+/// reading progress to [saveProgress]. The current page (see
+/// [mangaScrollPageAt]) is reported via [onPageEstimateChanged] for the
+/// parent's slider/indicator.
+class MangaScrollView extends StatefulWidget {
   final MokuroBook mokuroBook;
-  final int bookId;
+  final void Function(String position, double progress) saveProgress;
   final double initialScrollOffset;
   final bool debugOverlay;
   final bool autoCrop;
@@ -61,7 +60,7 @@ class MangaScrollView extends ConsumerStatefulWidget {
   const MangaScrollView({
     super.key,
     required this.mokuroBook,
-    required this.bookId,
+    required this.saveProgress,
     this.initialScrollOffset = 0.0,
     this.debugOverlay = false,
     this.autoCrop = false,
@@ -73,10 +72,10 @@ class MangaScrollView extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<MangaScrollView> createState() => MangaScrollViewState();
+  State<MangaScrollView> createState() => MangaScrollViewState();
 }
 
-class MangaScrollViewState extends ConsumerState<MangaScrollView> {
+class MangaScrollViewState extends State<MangaScrollView> {
   late final ScrollController _scrollController;
   Timer? _saveDebounce;
 
@@ -143,13 +142,7 @@ class MangaScrollViewState extends ConsumerState<MangaScrollView> {
       if (!mounted) return;
       final totalPages = widget.mokuroBook.pages.length;
       final progress = totalPages > 1 ? page / (totalPages - 1) : 0.0;
-      ref
-          .read(bookRepositoryProvider)
-          .updateProgress(
-            widget.bookId,
-            'scroll:${_scrollController.offset}',
-            progress: progress,
-          );
+      widget.saveProgress('scroll:${_scrollController.offset}', progress);
     });
   }
 

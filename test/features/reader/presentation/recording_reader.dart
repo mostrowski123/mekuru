@@ -172,12 +172,14 @@ Book recordedBook(Directory dir, {String? direction}) => Book(
 );
 
 /// Opens [book] with [settings] in an app with [theme], and lets the page
-/// report it shown unless [loaded] is false.
+/// report it shown unless [loaded] is false. Progress saves go to [books],
+/// or nowhere.
 Future<ProviderContainer> openRecordedReader(
   WidgetTester tester, {
   required AppDatabase db,
   required Book book,
   required ReaderSettings settings,
+  BookRepository? books,
   UserFontStore? fonts,
   ThemeData? theme,
   bool loaded = true,
@@ -192,7 +194,7 @@ Future<ProviderContainer> openRecordedReader(
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(db),
-      readerBookRepositoryProvider.overrideWithValue(_NoProgress(db)),
+      readerBookRepositoryProvider.overrideWithValue(books ?? _NoProgress(db)),
       readerSettingsStorageProvider.overrideWithValue(
         _SettingsStorage(settings),
       ),

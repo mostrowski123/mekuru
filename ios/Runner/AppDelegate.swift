@@ -160,7 +160,13 @@ private let imageQueue = DispatchQueue(label: "mekuru.image_convert", qos: .user
           }
           result(nil)
         } catch {
-          result(FlutterError(code: "exclude_failed", message: error.localizedDescription, details: nil))
+          // A full device is the user's to fix, not a bug: Dart's isStorageFull
+          // knows it by this code.
+          let full = (error as? CocoaError)?.code == .fileWriteOutOfSpace
+            || (error as? POSIXError)?.code == .ENOSPC
+          result(FlutterError(
+            code: full ? "storage_full" : "exclude_failed",
+            message: error.localizedDescription, details: nil))
         }
       }
   }

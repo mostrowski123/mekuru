@@ -23,6 +23,7 @@ import 'package:mekuru/features/reader/data/services/epub_file_resolver.dart';
 import 'package:mekuru/features/reader/data/services/epub_image_zoom.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/features/reader/data/services/reader_progress_persistence.dart';
+import 'package:mekuru/features/reader/data/services/reading_place_saver.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
 import 'package:mekuru/features/reader/presentation/reader_display_settings_mapper.dart';
@@ -239,17 +240,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     // Capture the repository once so the persistence callback never reaches
     // back through `ref` after the widget begins unmounting (queued saves can
     // flush during dispose, when ConsumerStatefulElement disallows reads).
-    final bookRepository = ref.read(readerBookRepositoryProvider);
     _progressPersistence = ReaderProgressPersistence(
-      saveProgress: (cfi, progress, {href, hrefProgression}) {
-        return bookRepository.updateProgress(
-          widget.book.id,
-          cfi,
-          progress: progress,
-          href: href,
-          hrefProgression: hrefProgression,
-        );
-      },
+      saveProgress: ReadingPlaceSaver(
+        ref.read(readerBookRepositoryProvider),
+        widget.book.id,
+        onNoRoom: _showNoRoomForPlace,
+      ).save,
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -991,6 +987,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(context.l10n.readerUserFontFailed)));
+  }
+
+  void _showNoRoomForPlace() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.readerStorageFullPlaceNotSaved)),
+    );
   }
 
   /// The bridge could not read the added font [family]: show the book's own

@@ -1503,6 +1503,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reader took too long to load. Tap retry to try again.';
 
   @override
+  String get readerStorageFullPlaceNotSaved =>
+      'This device is out of storage, so Mekuru can\'t save your place in this book until you free up some space.';
+
+  @override
   String get readerUserFontFailed =>
       'Couldn\'t load this font; showing the book\'s own font.';
 

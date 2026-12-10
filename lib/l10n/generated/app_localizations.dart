@@ -2556,6 +2556,12 @@ abstract class AppLocalizations {
   /// **'Reader took too long to load. Tap retry to try again.'**
   String get readerLoadTimeout;
 
+  /// Snackbar in the reader, shown once per book opened, when the device is out of storage so the reading position cannot be saved. Saving resumes on its own once there is room.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is out of storage, so Mekuru can\'t save your place in this book until you free up some space.'**
+  String get readerStorageFullPlaceNotSaved;
+
   /// Snackbar in the reader when the font the user added cannot be read by the reader; the text falls back to the book's fonts.
   ///
   /// In en, this message translates to:

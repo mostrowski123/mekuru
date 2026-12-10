@@ -1461,6 +1461,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'リーダーの読み込みに時間がかかっています。「再試行」をタップしてもう一度お試しください。';
 
   @override
+  String get readerStorageFullPlaceNotSaved =>
+      'この端末の空き容量がないため、空き容量を増やすまでこの本の読書位置を保存できません。';
+
+  @override
   String get readerUserFontFailed => 'このフォントを読み込めなかったため、本のフォントで表示しています。';
 
   @override

@@ -1438,6 +1438,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerLoadTimeout => '阅读器加载时间过长。点击重试。';
 
   @override
+  String get readerStorageFullPlaceNotSaved =>
+      '此设备的存储空间已满，在你释放一些空间之前，Mekuru 无法保存这本书的阅读位置。';
+
+  @override
   String get readerUserFontFailed => '无法加载此字体，正在显示书籍自带的字体。';
 
   @override
@@ -6067,6 +6071,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get readerLoadTimeout => '阅读器加载时间过长。点击重试。';
+
+  @override
+  String get readerStorageFullPlaceNotSaved =>
+      '此设备的存储空间已满，在你释放一些空间之前，Mekuru 无法保存这本书的阅读位置。';
 
   @override
   String get readerUserFontFailed => '无法加载此字体，正在显示书籍自带的字体。';
