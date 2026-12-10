@@ -120,6 +120,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
+      # One flavor's failure leaves the other to finish, so running the
+      # failed job again is enough.
+      fail-fast: false
       matrix:
         include:
           - flavor: play
@@ -198,15 +201,17 @@ jobs:
         run: echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
 
       # The signing variables go to the build steps only, not to $GITHUB_ENV,
-      # so the upload steps never see them.
+      # so the upload steps never see them. A build that fails on a download
+      # is tried again (scripts/retry_downloads.sh).
       - name: Build release APK
-        timeout-minutes: 15
+        timeout-minutes: 30
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: >
+          scripts/retry_downloads.sh
           flutter build apk --release --no-pub --flavor ${{ matrix.flavor }}
           ${{ matrix.define }} --dart-define=OFFICIAL_BUILD=true
           --build-number=${{ needs.prepare.outputs.version_code }}
@@ -218,13 +223,14 @@ jobs:
       # Only the play flavor goes to Google Play.
       - name: Build release App Bundle
         if: matrix.flavor == 'play'
-        timeout-minutes: 15
+        timeout-minutes: 30
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: >
+          scripts/retry_downloads.sh
           flutter build appbundle --release --no-pub --flavor play
           --dart-define=OFFICIAL_BUILD=true
           --build-number=${{ needs.prepare.outputs.version_code }}
