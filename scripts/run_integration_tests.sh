@@ -19,10 +19,10 @@
 # IT_BUILD_ONCE=1, for an iOS simulator, builds the app once instead: its entry
 # point imports every file of the shard, and `flutter drive` starts that one
 # build once for the files before "--" and once for each file after it, so
-# every run still gets a fresh app process. A run's files are named in
-# IT_FILES, which reaches the app through `simctl launch` (it hands the app
-# every SIMCTL_CHILD_ variable). The simulator boots after the build, so the
-# two never share the machine.
+# every run still gets a fresh app process. The app reads the names of a run's
+# files from a file the script writes first: a simulator sees the Mac's disk,
+# and dart:io has no environment variables on iOS. The simulator boots after
+# the build, so the two never share the machine.
 #
 # A watchdog stops a run that prints nothing for 15 minutes after its build: a
 # failing integration test can leave `flutter test -d <device>` hanging
@@ -40,8 +40,9 @@ quiet_limit="${IT_TIMEOUT_SECONDS:-900}"
 shard="${IT_SHARD:-1/1}"
 build_once="${IT_BUILD_ONCE:-}"
 log="$(mktemp)"
+selection="$(mktemp)"
 combined=integration_test/_shard_test.dart
-trap 'rm -f "$combined"' EXIT
+trap 'rm -f "$combined" "$selection"' EXIT
 mkdir -p build/integration_results
 failed=()
 
@@ -52,7 +53,8 @@ run() {
   shift
   label="$*"
   if [ -n "$build_once" ]; then
-    cmd=(env "SIMCTL_CHILD_IT_FILES=${*##*/}" flutter drive
+    printf '%s' "${*##*/}" > "$selection"
+    cmd=(flutter drive
       --use-application-binary build/ios/iphonesimulator/Runner.app
       --driver test_driver/integration_test.dart -d "$device" --no-pub)
   else
@@ -121,7 +123,7 @@ for test in "$@"; do
 done
 
 # Writes the entry point for the files given, each in a group named after its
-# file. A build-once entry point runs only the files IT_FILES names.
+# file. A build-once entry point runs only the files $selection names.
 write_entry_point() {
   local files=("$@") i
   {
@@ -138,17 +140,22 @@ write_entry_point() {
     else
       echo "  final files = <String, void Function()>{"
       for i in "${!files[@]}"; do echo "    '$(basename "${files[$i]}")': t$i.main,"; done
+      echo "  };"
+      echo "  const selection = r'$selection';"
       cat <<'EOF'
-  };
-  // A name that is not in the build fails the run through the driver instead
-  // of leaving it waiting for an app with no tests.
+  // A name that is not in the build, or a list that is not there, fails the
+  // run through the driver instead of leaving it waiting for an app with no
+  // tests.
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  for (final name in (Platform.environment['IT_FILES'] ?? '').split(' ')) {
+  final names = File(selection).existsSync()
+      ? File(selection).readAsStringSync().split(' ')
+      : ['(nothing: the file is missing)'];
+  for (final name in names) {
     group(
       name,
       files[name] ??
           () => testWidgets('is in this build', (_) async {
-            fail('IT_FILES names "$name", which this build does not hold');
+            fail('$selection names $name, which this build does not hold');
           }),
     );
   }
