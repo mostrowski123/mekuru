@@ -37,14 +37,16 @@ jobs:
   android-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Each shard pays about eight minutes before its first test (setup, the AVD
-    # cache, a cold Gradle build), then 40 to 60 seconds per later build; the
-    # tests themselves take seconds per file. With 34 files after "--" in four
+    # Each shard pays about eight minutes before its first test (setup, the
+    # emulator image, a cold Gradle build), then 40 to 60 seconds per later
+    # build; the tests themselves take seconds per file. With 34 files after "--" in four
     # shards the test step took 14 to 22 minutes of its 35 (2026-11-17). The
     # list reached 49 on 2026-11-22, so there are five shards: about ten of
-    # those files each. Add a shard before a step nears 30 minutes. Linux
-    # runners are free for this public repo and GitHub Free runs 20 jobs at
-    # once (macOS: five).
+    # those files each. Add a shard before a step nears 30 minutes. The
+    # emulator image is not cached: at 5.4 GB of the repo's 10 GB it pushed
+    # the Gradle cache out and restored no faster than the download
+    # (2026-12-10). Linux runners are free for this public repo and GitHub
+    # Free runs 20 jobs at once (macOS: five).
     strategy:
       fail-fast: false
       matrix:
@@ -139,31 +141,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Cache AVD system image
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-            /usr/local/lib/android/sdk/system-images/android-34
-          key: avd-34-google_atd-x86_64-v1
-
-      - name: Pre-create AVD
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        run: |
-          ANDROID_SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$ANDROID_SDK_ROOT" -type f -path '*/bin/sdkmanager' | head -n 1)"
-          AVDMANAGER="$(find "$ANDROID_SDK_ROOT" -type f -path '*/bin/avdmanager' | head -n 1)"
-
-          if [ -z "$SDKMANAGER" ] || [ -z "$AVDMANAGER" ]; then
-            echo "Android SDK command-line tools not found under $ANDROID_SDK_ROOT" >&2
-            exit 1
-          fi
-
-          yes | "$SDKMANAGER" --install "system-images;android-34;google_atd;x86_64" --channel=0
-          echo "no" | "$AVDMANAGER" create avd -n test -k "system-images;android-34;google_atd;x86_64" --device "pixel_6" --force
-
       # The files before "--" run together from one entry point with one build:
       # the files iOS runs together. The files after it build on their own
       # (see scripts/run_integration_tests.sh).
@@ -187,7 +164,6 @@ jobs:
             -noaudio
             -no-boot-anim
             -no-metrics
-          force-avd-creation: ${{ steps.avd-cache.outputs.cache-hit != 'true' }}
           # The runner executes every line of `script` as its own `sh -c`; a folded
           # scalar keeps these in one shell so the test status survives the logcat dump.
           script: >-
