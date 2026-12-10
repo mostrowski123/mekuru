@@ -271,6 +271,10 @@ class OcrStoreService {
     final productDetails = products[productId]!;
     final purchaseParam = PurchaseParam(productDetails: productDetails);
     final waiter = Completer<PurchaseGrantResult>();
+    // StoreKit 2 reports how the sheet ended before the buy call returns,
+    // so the waiter can fail before anything below listens to it; marked
+    // handled, it still reaches the listener added later (MEKURU-3A).
+    waiter.future.ignore();
     _pendingWaiters.putIfAbsent(productId, () => []).add(waiter);
 
     bool started = false;

@@ -157,7 +157,7 @@ class _FakeInAppPurchase implements InAppPurchase {
   Object? isAvailableError;
   int isAvailableCalls = 0;
   bool buyStarts = true;
-  void Function(PurchaseParam param)? onBuy;
+  FutureOr<void> Function(PurchaseParam param)? onBuy;
   Object? completePurchaseError;
 
   @override
@@ -194,7 +194,7 @@ class _FakeInAppPurchase implements InAppPurchase {
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     callLog.add('buy(${purchaseParam.productDetails.id})');
-    onBuy?.call(purchaseParam);
+    await onBuy?.call(purchaseParam);
     return buyStarts;
   }
 
@@ -204,7 +204,7 @@ class _FakeInAppPurchase implements InAppPurchase {
     bool autoConsume = true,
   }) async {
     callLog.add('buy(${purchaseParam.productDetails.id})');
-    onBuy?.call(purchaseParam);
+    await onBuy?.call(purchaseParam);
     return buyStarts;
   }
 
@@ -323,12 +323,18 @@ class _Harness {
       callLog.where((c) => c.startsWith('completePurchase('));
 
   /// Starts a live purchase and delivers [update] through the purchase
-  /// stream, the way Google Play does after the payment sheet closes.
+  /// stream, the way Google Play does after the payment sheet closes; with
+  /// [beforeBuyReturns], delivered before the buy call returns, the way
+  /// StoreKit 2 does.
   Future<PurchaseGrantResult> buyAndDeliver(
     String productId,
-    PurchaseDetails update,
-  ) {
-    iap.onBuy = (_) => iap.purchaseUpdates.add([update]);
+    PurchaseDetails update, {
+    bool beforeBuyReturns = false,
+  }) {
+    iap.onBuy = (_) async {
+      iap.purchaseUpdates.add([update]);
+      if (beforeBuyReturns) await pumpEventQueue();
+    };
     return service.purchaseProduct(productId);
   }
 
@@ -561,6 +567,25 @@ void main() {
         lessThan(h.callLog.indexOf('completePurchase($proUnlockProductId)')),
       );
     });
+
+    for (final (status, code) in [
+      (PurchaseStatus.canceled, 'purchase_cancelled'),
+      (PurchaseStatus.pending, 'purchase_pending'),
+    ]) {
+      test('a ${status.name} purchase reaches the buyer with $code and is '
+          'never an uncaught error (MEKURU-3A)', () async {
+        await expectLater(
+          h.buyAndDeliver(
+            proUnlockProductId,
+            _appStorePurchase(status: status),
+            beforeBuyReturns: true,
+          ),
+          throwsA(
+            isA<OcrBillingException>().having((e) => e.code, 'code', code),
+          ),
+        );
+      });
+    }
 
     test(
       'a refund notice is finished and takes Pro away, not granted',
