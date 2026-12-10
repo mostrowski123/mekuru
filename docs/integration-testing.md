@@ -5,8 +5,7 @@ Emulator-based integration tests live in `integration_test/` and run in CI via t
 
 ## What Runs in CI
 
-The workflow boots a real Android emulator (API 34 `google_atd` x86_64, `pixel_6`
-profile, cached AVD) and runs these 18 test files in a single invocation:
+The workflow boots a real Android emulator (API 34 `google_atd` x86_64) and runs these 18 test files in a single invocation:
 
 - `app_smoke_test.dart` — startup, bottom nav (Library / Dictionary / Vocabulary / You), Settings via the You-tab gear
 - `dictionary_search_flow_test.dart`

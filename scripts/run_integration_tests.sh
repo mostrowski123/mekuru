@@ -21,8 +21,11 @@
 # build once for the files before "--" and once for each file after it, so
 # every run still gets a fresh app process. The app reads the names of a run's
 # files from a file the script writes first: a simulator sees the Mac's disk,
-# and dart:io has no environment variables on iOS. The simulator boots after
-# the build, so the two never share the machine.
+# and dart:io has no environment variables on iOS. The driver
+# (test_driver/integration_test.dart) prints the app's output and gives the
+# verdict. The simulator boots after the build, so the two never share the
+# machine: a simulator that has just booted keeps a CI runner busy for
+# minutes (a load average of 170 to 455, 2026-12-11).
 #
 # A watchdog stops a run that prints nothing for 15 minutes after its build: a
 # failing integration test can leave `flutter test -d <device>` hanging
@@ -90,19 +93,11 @@ run() {
     status=$?
     kill "$watchdog" 2>/dev/null
     wait "$watchdog" 2>/dev/null
-    if [ -n "$build_once" ] || [ "$status" -ne 0 ]; then
-      sleep 1 # let tee finish writing the log
-    fi
-    # `flutter drive` hears only of a failure inside testWidgets. The app's
-    # own reporter ends with one of these lines when nothing failed, a plain
-    # test() or a setUpAll included.
-    if [ -n "$build_once" ] && [ "$status" -eq 0 ]; then
-      grep -qE 'All tests (passed!|skipped\.)' "$log" || status=1
-    fi
     # Sometimes the simulator never gives Flutter a debug connection: the app is
     # built, no test starts, and the run sits until the watchdog. That says
     # nothing about the test, so try once more.
     if [ "$status" -eq 0 ] || [ "$attempt" -eq 2 ]; then break; fi
+    sleep 1 # let tee finish writing the log
     grep -q "Error waiting for a debug connection" "$log" || break
     echo "retry: the app never connected for $label"
   done
