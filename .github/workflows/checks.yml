@@ -10,6 +10,7 @@ name: Checks
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +23,12 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Each job runs its share of the test files: in one job the 3,842 tests
+    # took eight minutes (2026-12-10). The list's length is the shard count.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -59,8 +66,9 @@ jobs:
           --sentryEnvironment=ci
 
       - name: Run static analysis
+        if: matrix.shard == 0
         run: flutter analyze lib test integration_test benchmark
 
       - name: Run tests
         timeout-minutes: 20
-        run: flutter test -r expanded
+        run: flutter test -r expanded --total-shards ${{ strategy.job-total }} --shard-index ${{ matrix.shard }}
