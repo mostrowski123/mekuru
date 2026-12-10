@@ -186,8 +186,11 @@ jobs:
             echo "GRADLE_RO_DEP_CACHE=$HOME/gradle-shared" >> "$GITHUB_ENV"
           fi
 
-      # No restore-keys: a new key starts empty, so old versions do not pile up.
+      # Only beside the shared cache: without it the build fetches everything,
+      # and this cache would hold all of it. No restore-keys: a new key starts
+      # empty, so old versions do not pile up.
       - name: Cache the release-only dependencies
+        if: env.GRADLE_RO_DEP_CACHE != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
