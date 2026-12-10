@@ -38,11 +38,14 @@ concurrency:
 jobs:
   ios-integration:
     runs-on: xcode-27
-    timeout-minutes: 150
-    # Each shard builds the app once (IT_BUILD_ONCE, see the script) and starts
-    # that build for every run; a run takes a minute or two. Four shards:
-    # macOS runners are free for this public repo, but GitHub Free runs at
-    # most five macOS jobs at once, and a PR also starts build-ios-pr.yml.
+    timeout-minutes: 90
+    # Each shard builds the app once (IT_BUILD_ONCE, see the script): 8 to 12
+    # minutes. Its first run then takes six to eight minutes, while the
+    # simulator that has just booted keeps the runner busy, and each later
+    # run one to three. Shards took 32 to 45 minutes (2026-12-11); a run that
+    # hangs adds 15 before the watchdog stops it. Four shards: macOS runners
+    # are free for this public repo, but GitHub Free runs at most five macOS
+    # jobs at once, and a PR also starts build-ios-pr.yml.
     strategy:
       fail-fast: false
       matrix:
