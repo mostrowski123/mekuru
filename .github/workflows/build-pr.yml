@@ -8,6 +8,7 @@ on:
       - 'android/**'
       - 'assets/**'
       - 'test/**'
+      - 'scripts/unit_test_shard.sh'
       - 'scripts/verify_native_libs.py'
       - 'scripts/test_verify_native_libs.py'
       - 'scripts/check_release_ready.py'
@@ -80,8 +81,8 @@ jobs:
       - name: Run tests
         timeout-minutes: 20
         run: >
-          flutter test -r expanded --file-reporter=json:build/flutter-tests.json
-          --total-shards ${{ strategy.job-total }} --shard-index ${{ matrix.shard }}
+          scripts/unit_test_shard.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+          -r expanded --file-reporter=json:build/flutter-tests.json
 
       - name: Upload test reports
         if: always()

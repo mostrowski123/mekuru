@@ -131,7 +131,7 @@ Sentry environments: `play-store`, `sideload`, `sideload-parallel`, `ios` (every
 
 **Flutter is pinned in CI**: `flutter-version` (3.50.2) in all seven workflows that set up Flutter; `test/architecture/flutter_pin_test.dart` fails when they differ. A new stable can break the build (3.50.0 failed every job on 2026-11-14), so move the pin only after analyze, `flutter test` and a release build pass on that version locally, and change all seven at once.
 
-`checks.yml` and `build-pr.yml` run the unit tests in shards (`matrix.shard`). The list must count up from 0, or part of the suite never runs.
+`checks.yml` and `build-pr.yml` run the unit tests in shards: `scripts/unit_test_shard.sh` gives each `matrix.shard` its share of the test files. The list must count up from 0, or part of the suite never runs.
 
 iOS: `build-ios-pr.yml` (release build without signing, plus a check that the MeCab and sqlite frameworks are in `Runner.app`), `integration-ios.yml` (simulator tests through `scripts/run_integration_tests.sh`), both build jobs set `FIREBASE_ANALYTICS_WITHOUT_ADID` (no ATT prompt, so the ad-ID Analytics frameworks must not be in `Runner.app`; needs `firebase_analytics` >= 12.5), `release-ios.yml` (TestFlight; runs after every green `integration-ios.yml` push run on main, writes What to Test from the feat/fix/perf/l10n commits since the last `testflight-*` tag, and submits the build to the external group for Beta App Review: unsigned archive, then every framework and the app are ad-hoc signed with `Runner.entitlements` before `xcodebuild -exportArchive` signs with a cloud-managed certificate, because the export step re-signs only fully signed code and reads entitlements from the signature; the App Store Connect API key needs the Admin role).
 

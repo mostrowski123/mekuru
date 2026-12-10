@@ -23,8 +23,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Each job runs its share of the test files: in one job the 3,842 tests
-    # took eight minutes (2026-12-10). The list's length is the shard count.
+    # Each job runs its share of the test files (scripts/unit_test_shard.sh):
+    # in one job the 3,842 tests took eight minutes (2026-12-10). The list's
+    # length is the shard count.
     strategy:
       fail-fast: false
       matrix:
@@ -71,4 +72,4 @@ jobs:
 
       - name: Run tests
         timeout-minutes: 20
-        run: flutter test -r expanded --total-shards ${{ strategy.job-total }} --shard-index ${{ matrix.shard }}
+        run: scripts/unit_test_shard.sh ${{ matrix.shard }} ${{ strategy.job-total }} -r expanded
