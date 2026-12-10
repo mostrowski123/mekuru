@@ -160,13 +160,11 @@ jobs:
           key: pub-${{ hashFiles('pubspec.lock') }}
           restore-keys: pub-
 
-      # Debug builds save the shared Gradle cache, so it lacks what only a
-      # release build needs: the engine's release files and lint, 244 MB that
-      # each flavor fetched on every release (2026-12-11). A second whole
-      # cache would not fit beside the others in the repository's 10 GB, so
-      # the shared one is only read here and becomes Gradle's read-only
-      # dependency cache. What the build then fetches lands in the empty
-      # ~/.gradle/caches/modules-2, and the second cache keeps just that.
+      # Debug builds save the shared Gradle cache, so it lacks the 244 MB only
+      # a release build needs (the engine's release files, lint). A second
+      # whole cache would not fit in the repository's 10 GB, so this job only
+      # reads the shared one, as Gradle's read-only dependency cache, and a
+      # second cache keeps just what the build adds.
       - name: Restore the shared Gradle cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -176,7 +174,8 @@ jobs:
           key: gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle.kts', 'android/app/build.gradle.kts') }}
           restore-keys: gradle-
 
-      # Gradle wants the read-only copy without its lock and clean-up files.
+      # A read-only dependency cache must not hold Gradle's lock and clean-up
+      # files. What the build fetches then lands in a new, empty modules-2.
       - name: Make the shared dependencies read-only
         run: |
           if [ -d ~/.gradle/caches/modules-2 ]; then
@@ -194,7 +193,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
-          key: gradle-release-modules-${{ hashFiles('pubspec.lock', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts', 'android/build.gradle.kts', 'android/app/build.gradle.kts', '.github/workflows/build-release.yml') }}
+          key: release-modules-${{ hashFiles('pubspec.lock', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts', 'android/build.gradle.kts', 'android/app/build.gradle.kts', 'packages/*/android/build.gradle*', '.github/workflows/build-release.yml') }}
 
       - name: Configure Gradle for GitHub runner
         run: |
