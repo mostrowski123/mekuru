@@ -85,6 +85,7 @@ run() {
         if [ "$size" -eq "$last" ]; then quiet=$((quiet + 10)); else quiet=0; last=$size; fi
       done
       echo "watchdog: $label printed nothing for ${quiet_limit}s, stopping it"
+      : > "$log.stopped"
       pkill -P "$pid"
       kill "$pid"
     ) &
@@ -93,6 +94,12 @@ run() {
     status=$?
     kill "$watchdog" 2>/dev/null
     wait "$watchdog" 2>/dev/null
+    # A run the watchdog stopped has failed, whatever it exits with: a
+    # stopped `flutter drive` exits 0.
+    if [ -e "$log.stopped" ]; then
+      rm -f "$log.stopped"
+      status=1
+    fi
     # Sometimes the simulator never gives Flutter a debug connection: the app is
     # built, no test starts, and the run sits until the watchdog. That says
     # nothing about the test, so try once more.
