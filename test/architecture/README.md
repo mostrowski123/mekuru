@@ -23,7 +23,8 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | `dart format` only the files you changed | nothing |
 | `/simplify` over each set of changes before committing, again over later fixes, and over a multi-commit set before pushing | nothing |
 | `flutter analyze lib test integration_test benchmark` is clean, infos too | `checks.yml` "Run static analysis" |
-| `flutter test` passes | `checks.yml` "Run tests" |
+| `flutter test` passes | `checks.yml` "Run tests", in every shard |
+| The unit test shards add up to the whole suite | `test/architecture/test_shards_test.dart` |
 | Integration tests pass locally before a push the integration workflows run on | partly: `integration-android.yml` and `integration-ios.yml`, after the push |
 | Bump `version:` for user-facing changes: minor for feat, patch for fix, iOS-only too | partly: `scripts/check_release_ready.py` in `build-release.yml` (any bump, Android pushes only) |
 | No `Co-Authored-By:` trailer | nothing |
@@ -91,6 +92,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Submit or release only when Matt asks; never set the declarations | nothing |
 | A flavor change updates every `bundle/...` path | partly: `build-release.yml` verify step, after the push |
 | A workflow fix is confirmed from a run | nothing |
+| `build-release.yml` started from a branch other than main publishes nothing | `test/architecture/release_publish_test.dart` |
 | `await db.close()` in `tearDown` | nothing |
 | Seed rows with `Companion.insert(...)`, no DB fixture files | nothing |
 | No MeCab in unit tests | nothing: an uninitialized MeCab returns no tokens |
