@@ -3,6 +3,7 @@
 #
 #   scripts/run_integration_tests.sh <device id> integration_test/a_test.dart ... [-- integration_test/b_test.dart ...]
 #   IT_SHARD=2/3 scripts/run_integration_tests.sh <device id> <the same full lists>
+#   IT_BUILD_ONCE=1 scripts/run_integration_tests.sh <iOS simulator id> <lists>
 #
 # Every `flutter test` run rebuilds the app (one to fifteen minutes on a CI
 # runner): Flutter writes each run's entry point to a new temporary file, so no
@@ -15,12 +16,21 @@
 # hasn't been checked to run beside the others. Without "--", every file runs
 # on its own.
 #
+# IT_BUILD_ONCE=1, for an iOS simulator, builds the app once instead: its entry
+# point imports every file of the shard, and `flutter drive` starts that one
+# build once for the files before "--" and once for each file after it, so
+# every run still gets a fresh app process. A run's files are named in
+# IT_FILES, which reaches the app through `simctl launch` (it hands the app
+# every SIMCTL_CHILD_ variable). The simulator boots after the build, so the
+# two never share the machine.
+#
 # A watchdog stops a run that prints nothing for 15 minutes after its build: a
 # failing integration test can leave `flutter test -d <device>` hanging
 # forever instead of exiting non-zero. A build that never finishes is left to
 # the CI job's own time limit.
 #
-# Each run also writes a JSON report to build/integration_results/.
+# Each `flutter test` run also writes a JSON report to
+# build/integration_results/.
 set -u
 device="$1"
 shift
@@ -28,28 +38,40 @@ quiet_limit="${IT_TIMEOUT_SECONDS:-900}"
 # IT_SHARD="2/3" runs every third file of each list starting with the
 # second, so CI can spread the lists over parallel jobs.
 shard="${IT_SHARD:-1/1}"
+build_once="${IT_BUILD_ONCE:-}"
 log="$(mktemp)"
 combined=integration_test/_shard_test.dart
 trap 'rm -f "$combined"' EXIT
 mkdir -p build/integration_results
 failed=()
 
-# Runs one entry point; a run whose app never connects is tried once more.
+# Runs the entry point $1, which holds the test files that follow it; a run
+# whose app never connects is tried once more.
 run() {
-  local target="$1" label="$2" pid watchdog status attempt
+  local target="$1" label cmd pid watchdog status attempt
+  shift
+  label="$*"
+  if [ -n "$build_once" ]; then
+    cmd=(env "SIMCTL_CHILD_IT_FILES=${*##*/}" flutter drive
+      --use-application-binary build/ios/iphonesimulator/Runner.app
+      --driver test_driver/integration_test.dart -d "$device" --no-pub)
+  else
+    cmd=(flutter test "$target" -d "$device" --no-pub
+      --dart-define=FORCE_DEBUG_APP_CHECK_PROVIDER=true -r expanded
+      --file-reporter "json:build/integration_results/$(basename "$target" .dart).json")
+  fi
   echo "::group::$label"
   for attempt in 1 2; do
     : > "$log" # no finished build left over from the previous run
-    flutter test "$target" -d "$device" --no-pub \
-      --dart-define=FORCE_DEBUG_APP_CHECK_PROVIDER=true -r expanded \
-      --file-reporter "json:build/integration_results/$(basename "$target" .dart).json" \
-      > >(tee "$log") 2>&1 &
+    "${cmd[@]}" > >(tee "$log") 2>&1 &
     pid=$!
     (
       # Stood down (TERM's default action) when the run ends first.
       # iOS prints "Xcode build done", Android "✓ Built build/app/outputs/..."
-      # (with backslashes on Windows).
-      until grep -qE 'Xcode build done|Built build[/\\]' "$log"; do sleep 5; done
+      # (with backslashes on Windows). A build-once run builds nothing.
+      if [ -z "$build_once" ]; then
+        until grep -qE 'Xcode build done|Built build[/\\]' "$log"; do sleep 5; done
+      fi
       local last quiet=0 size
       last=$(wc -c < "$log" | tr -d ' ')
       while [ "$quiet" -lt "$quiet_limit" ]; do
@@ -66,11 +88,19 @@ run() {
     status=$?
     kill "$watchdog" 2>/dev/null
     wait "$watchdog" 2>/dev/null
+    if [ -n "$build_once" ] || [ "$status" -ne 0 ]; then
+      sleep 1 # let tee finish writing the log
+    fi
+    # `flutter drive` hears only of a failure inside testWidgets. The app's
+    # own reporter ends with one of these lines when nothing failed, a plain
+    # test() or a setUpAll included.
+    if [ -n "$build_once" ] && [ "$status" -eq 0 ]; then
+      grep -qE 'All tests (passed!|skipped\.)' "$log" || status=1
+    fi
     # Sometimes the simulator never gives Flutter a debug connection: the app is
     # built, no test starts, and the run sits until the watchdog. That says
     # nothing about the test, so try once more.
     if [ "$status" -eq 0 ] || [ "$attempt" -eq 2 ]; then break; fi
-    sleep 1 # let tee finish writing the log
     grep -q "Error waiting for a debug connection" "$log" || break
     echo "retry: the app never connected for $label"
   done
@@ -90,18 +120,54 @@ for test in "$@"; do
   if [ "$list" = shared ]; then shared+=("$test"); else own+=("$test"); fi
 done
 
-if [ "${#shared[@]}" -gt 0 ]; then
+# Writes the entry point for the files given, each in a group named after its
+# file. A build-once entry point runs only the files IT_FILES names.
+write_entry_point() {
+  local files=("$@") i
   {
     echo "// Generated by scripts/run_integration_tests.sh; not checked in."
     echo "import 'package:flutter_test/flutter_test.dart';"
-    for i in "${!shared[@]}"; do echo "import '$(basename "${shared[$i]}")' as t$i;"; done
+    if [ -n "$build_once" ]; then
+      echo "import 'dart:io';"
+      echo "import 'package:integration_test/integration_test.dart';"
+    fi
+    for i in "${!files[@]}"; do echo "import '$(basename "${files[$i]}")' as t$i;"; done
     echo "void main() {"
-    for i in "${!shared[@]}"; do echo "  group('$(basename "${shared[$i]}")', t$i.main);"; done
+    if [ -z "$build_once" ]; then
+      for i in "${!files[@]}"; do echo "  group('$(basename "${files[$i]}")', t$i.main);"; done
+    else
+      echo "  final files = <String, void Function()>{"
+      for i in "${!files[@]}"; do echo "    '$(basename "${files[$i]}")': t$i.main,"; done
+      cat <<'EOF'
+  };
+  // A name that is not in the build fails the run through the driver instead
+  // of leaving it waiting for an app with no tests.
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  for (final name in (Platform.environment['IT_FILES'] ?? '').split(' ')) {
+    group(
+      name,
+      files[name] ??
+          () => testWidgets('is in this build', (_) async {
+            fail('IT_FILES names "$name", which this build does not hold');
+          }),
+    );
+  }
+EOF
+    fi
     echo "}"
   } > "$combined"
-  run "$combined" "$(printf '%s ' "${shared[@]}")"
-fi
+}
+
 # ${a[@]+...}: an empty array is "unbound" to set -u in macOS's bash 3.2.
+if [ -n "$build_once" ] && [ $((${#shared[@]} + ${#own[@]})) -gt 0 ]; then
+  write_entry_point ${shared[@]+"${shared[@]}"} ${own[@]+"${own[@]}"}
+  flutter build ios --debug --simulator --no-pub --target "$combined" \
+    --dart-define=FORCE_DEBUG_APP_CHECK_PROVIDER=true || exit 1
+  xcrun simctl bootstatus "$device" -b || exit 1
+elif [ "${#shared[@]}" -gt 0 ]; then
+  write_entry_point "${shared[@]}"
+fi
+if [ "${#shared[@]}" -gt 0 ]; then run "$combined" "${shared[@]}"; fi
 for test in ${own[@]+"${own[@]}"}; do run "$test" "$test"; done
 
 if [ "${#failed[@]}" -gt 0 ]; then

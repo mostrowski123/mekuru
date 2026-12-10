@@ -37,13 +37,10 @@ jobs:
   ios-integration:
     runs-on: xcode-27
     timeout-minutes: 150
-    # Each shard pays for one cold app build (four to seventeen minutes on a
-    # runner) for its shared files, plus one to eight minutes per file that
-    # builds on its own; the tests themselves take a minute or two per file.
-    # Runners differ that much for the same code: shards have taken 35 to 120
-    # minutes. Four shards: macOS runners are free for
-    # this public repo, but GitHub Free runs at most five macOS jobs at once,
-    # and a PR also starts build-ios-pr.yml.
+    # Each shard builds the app once (IT_BUILD_ONCE, see the script) and starts
+    # that build for every run; a run takes a minute or two. Four shards:
+    # macOS runners are free for this public repo, but GitHub Free runs at
+    # most five macOS jobs at once, and a PR also starts build-ios-pr.yml.
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +49,7 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       IT_SHARD: ${{ matrix.shard }}/4
+      IT_BUILD_ONCE: 1
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,22 +92,21 @@ jobs:
 
       # The iPhone is named, not "the first one listed": the runner image's
       # order changed on 2026-11-23 and put an iPhone 18 Pro Max first, where
-      # two vertical-text reader tests fail. No match stops the job here.
-      - name: Boot a simulator
+      # two vertical-text reader tests fail. No match stops the job here. The
+      # script boots it, after the build.
+      - name: Pick a simulator
         id: simulator
         run: |
           udid=$(xcrun simctl list devices available --json |
             python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'] == 'iPhone 18 Pro'))")
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
       # Each line is a test file that has passed on an iPhone simulator. The
-      # files before "--" run together from one generated entry point, so
-      # they share one app build; the files after it build the app each:
-      # they boot the real app, open the EPUB reader (whose WebView broke
-      # when a second reader test ran in the same process), or haven't been
-      # checked beside the others. A watchdog stops a run that goes quiet:
+      # files before "--" run together in one app process; each file after
+      # it gets a process of its own: it boots the real app, opens the EPUB
+      # reader (whose WebView broke when a second reader test ran in the
+      # same process), or hasn't been checked beside the others. A watchdog
+      # stops a run that goes quiet:
       # a failing iOS integration test can hang instead of failing (see the
       # script). Not listed: Android-only suites (full_backup_*, local_ocr_*,
       # pro_entitlement_flow) and word_tap_lookup_* (no tap reaches the
