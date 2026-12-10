@@ -171,25 +171,6 @@ if [ -n "$build_once" ] && [ $((${#shared[@]} + ${#own[@]})) -gt 0 ]; then
   flutter build ios --debug --simulator --no-pub --target "$combined" \
     --dart-define=FORCE_DEBUG_APP_CHECK_PROVIDER=true || exit 1
   xcrun simctl bootstatus "$device" -b || exit 1
-  # TEMPORARY diagnostics: which step after boot is slow?
-  diag() {
-    local t0 status
-    t0=$(date +%s)
-    "$@" > /dev/null 2>&1
-    status=$?
-    echo "DIAG $(($(date +%s) - t0))s (exit $status): $*"
-  }
-  diag_app=build/ios/iphonesimulator/Runner.app
-  diag_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$diag_app/Info.plist")
-  echo "DIAG app size: $(du -sh "$diag_app" | cut -f1), load: $(uptime | sed 's/.*load/load/')"
-  diag xcrun simctl list devices booted
-  diag xcrun xcdevice list --timeout 5
-  diag flutter devices --device-timeout 5
-  diag xcrun simctl install "$device" "$diag_app"
-  diag xcrun simctl launch "$device" "$diag_id"
-  diag xcrun simctl terminate "$device" "$diag_id"
-  diag xcrun simctl uninstall "$device" "$diag_id"
-  echo "DIAG load after: $(uptime | sed 's/.*load/load/')"
 elif [ "${#shared[@]}" -gt 0 ]; then
   write_entry_point "${shared[@]}"
 fi
