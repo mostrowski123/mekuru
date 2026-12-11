@@ -144,6 +144,7 @@ jobs:
           java-version: 21
 
       - name: Set up Flutter
+        id: flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -186,14 +187,17 @@ jobs:
           fi
 
       # Only beside the shared cache: without it the build fetches everything,
-      # and this cache would hold all of it. No restore-keys: a new key starts
-      # empty, so old versions do not pile up.
+      # and this cache would hold all of it. A new key starts from the cache
+      # before it, so only what changed is fetched: Maven Central refuses a
+      # runner often. A new Flutter, Gradle, Android plugin or Kotlin starts
+      # empty: most of the cache is their files, and old ones would pile up.
       - name: Cache the release-only dependencies
         if: env.GRADLE_RO_DEP_CACHE != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
-          key: release-modules-${{ hashFiles('pubspec.lock', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts', 'android/build.gradle.kts', 'android/app/build.gradle.kts', 'packages/*/android/build.gradle*', '.github/workflows/build-release.yml') }}
+          key: release-modules-${{ steps.flutter.outputs.VERSION }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts') }}-${{ hashFiles('pubspec.lock', 'android/build.gradle.kts', 'android/app/build.gradle.kts', 'packages/*/android/build.gradle*') }}
+          restore-keys: release-modules-${{ steps.flutter.outputs.VERSION }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle.kts') }}-
 
       - name: Configure Gradle for GitHub runner
         run: |
