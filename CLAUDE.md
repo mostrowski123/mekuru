@@ -26,7 +26,7 @@ flutter test test/path/to/file_test.dart                   # single test
 dart format <files you changed>
 flutter run                                                # device/emulator
 flutter build ios --no-codesign                            # iOS release build (what CI checks)
-scripts/run_integration_tests.sh <device-id> integration_test/x_test.dart   # iOS simulator or Android emulator, as CI does (CI's iOS runs add IT_BUILD_ONCE=1: one build for all files)
+scripts/run_integration_tests.sh <device-id> integration_test/x_test.dart   # iOS simulator or Android emulator, as CI does (a simulator gets one build for all files)
 ```
 
 iOS: never run two iOS builds at once in this checkout (an integration-test run counts; they share `build/ios` and the loser fails to link). After changing `ios/Podfile`, run `pod install` in `ios/` with `LANG=en_US.UTF-8`. A failing integration test can hang on a simulator instead of failing, hence the script's per-file watchdog.

@@ -39,7 +39,7 @@ jobs:
   ios-integration:
     runs-on: xcode-27
     timeout-minutes: 90
-    # Each shard builds the app once (IT_BUILD_ONCE, see the script): 8 to 12
+    # Each shard builds the app once (see the script): 8 to 12
     # minutes. Its first run then takes six to eight minutes, while the
     # simulator that has just booted keeps the runner busy, and each later
     # run one to three. Shards took 32 to 45 minutes (2026-12-11); a run that
@@ -54,7 +54,6 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       IT_SHARD: ${{ matrix.shard }}/4
-      IT_BUILD_ONCE: 1
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
