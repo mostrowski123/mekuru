@@ -1,0 +1,37 @@
+name: Prune Caches
+
+# After any workflow that saves a cache has run on main: GitHub keeps a
+# replaced cache for a week, and its space is needed (see the script).
+on:
+  workflow_run:
+    workflows:
+      - Checks
+      - Android Integration Tests
+      - iOS Integration Tests
+      - Build & Release APK
+      - Release iOS to TestFlight
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # deleting a cache
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+
+      - name: Delete replaced caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/prune_caches.sh
