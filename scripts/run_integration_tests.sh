@@ -104,12 +104,13 @@ run() {
       status=1
     fi
     # Sometimes the simulator never gives Flutter a debug connection: the app is
-    # built, no test starts, and the run sits until the watchdog. That says
-    # nothing about the test, so try once more.
+    # built, no test starts, and the run sits until the watchdog. Or simctl
+    # itself crashes while Flutter looks for the simulator, and Flutter finds
+    # no device. Neither says anything about the test, so try once more.
     if [ "$status" -eq 0 ] || [ "$attempt" -eq 2 ]; then break; fi
     sleep 1 # let tee finish writing the log
-    grep -q "Error waiting for a debug connection" "$log" || break
-    echo "retry: the app never connected for $label"
+    grep -qE "Error waiting for a debug connection|No supported devices found with name or id" "$log" || break
+    echo "retry: the app never started for $label"
   done
   echo "::endgroup::"
   if [ "$status" -eq 0 ]; then echo "PASS $label"; else echo "FAIL $label ($status)"; failed+=("$label"); fi
