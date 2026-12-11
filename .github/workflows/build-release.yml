@@ -325,6 +325,8 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
+          # The commit that was built, not whatever main is by now.
+          target_commitish: ${{ github.sha }}
           name: ${{ needs.prepare.outputs.name }}
           generate_release_notes: true
           files: |
