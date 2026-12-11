@@ -49,12 +49,15 @@ void main() {
     Future<Map<String, dynamic>> state() => evalJson(
       controller,
       '(function () {'
+      // A section that is still loading has no heading yet: not an error.
       '  var l = rendition.location.start;'
       '  var c = rendition.getContents().filter(function (c) {'
       '    return c.sectionIndex === l.index; })[0];'
-      '  var img = c && c.document.querySelector("img");'
+      '  var doc = c && c.document;'
+      '  var img = doc && doc.querySelector("img");'
+      '  var h1 = doc && doc.querySelector("h1");'
       '  return JSON.stringify({href: l.href, cfi: l.cfi,'
-      '    title: c ? c.document.querySelector("h1").textContent : null,'
+      '    title: h1 ? h1.textContent : null,'
       '    picture: !!img && img.complete && img.naturalWidth > 0});'
       '})()',
     );
