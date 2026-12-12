@@ -152,6 +152,8 @@ iOS: `build-ios-pr.yml` (release build without signing, plus a check that the Me
 - Build DB seed rows inline with `Companion.insert(...)` — no DB fixture files. (EPUB/SAF byte fixtures live in `test/shared/`.)
 - MeCab needs device assets — cannot run in unit tests. For compound-word tests, construct `WordIdentification` objects directly.
 - Integration tests live in `integration_test/` and run on a real emulator via `.github/workflows/integration-android.yml` and on an iOS simulator via `integration-ios.yml`. Keep them out of `test/`.
+- Guard a fix with a unit or widget test, a row in `test/architecture/raw_api_test.dart`, or a bridge check for the reader's JavaScript. Add an integration test only when none of them can show the fault: the integration lists already take long.
+- Try a user-facing fix in the running app on an Android emulator before reporting it done. A widget test with a simulated inset, or the bridge test, does not stand in for that. Without a Mac, iOS is left to CI.
 
 ## Tools
 

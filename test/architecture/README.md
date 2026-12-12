@@ -100,6 +100,8 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | No MeCab in unit tests | nothing: an uninitialized MeCab returns no tokens |
 | Integration tests run in a workflow | partly: `test/architecture/ci_coverage_test.dart` (or its exclusion table) |
 | Integration tests stay out of `test/` | nothing |
+| A fix is guarded by a unit test, an architecture row or a bridge check; by an integration test only when none of them can show the fault | nothing |
+| A user-facing fix is tried in the app on an Android emulator before it is reported done | nothing |
 | Serena symbol tools for code | nothing |
 | A system file dialog is opened only in `lib/core/platform/file_pick.dart` | `test/architecture/raw_api_test.dart` |
 | A save passes a file's path, never its bytes | `test/architecture/raw_api_test.dart` (no other file can reach a save dialog), `test/core/platform/file_pick_test.dart` |
