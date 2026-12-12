@@ -15362,7 +15362,9 @@ class packaging_Packaging {
  * @param {document} xml navigation html / xhtml / ncx
  */
 class navigation_Navigation {
-  constructor(xml) {
+  // [MEKURU PATCH] resolveHref: see Book.loadNavigation().
+  constructor(xml, resolveHref) {
+    this.resolveHref = resolveHref || (href => href);
     this.toc = [];
     this.tocByHref = {};
     this.tocById = {};
@@ -15526,7 +15528,7 @@ class navigation_Navigation {
     if (!content) {
       return;
     }
-    let src = content.getAttribute("href") || "";
+    let src = this.resolveHref(content.getAttribute("href") || ""); // [MEKURU PATCH]
     if (!id) {
       id = src;
     }
@@ -15626,7 +15628,7 @@ class navigation_Navigation {
   ncxItem(item) {
     var id = item.getAttribute("id") || false,
       content = Object(core["qs"])(item, "content"),
-      src = content.getAttribute("src"),
+      src = this.resolveHref(content.getAttribute("src")), // [MEKURU PATCH]
       navLabel = Object(core["qs"])(item, "navLabel"),
       text = navLabel.textContent ? navLabel.textContent : "",
       subitems = [],
@@ -17511,7 +17513,19 @@ class book_Book {
       });
     }
     return this.load(navPath, "xml").then(xml => {
-      this.navigation = new navigation(xml);
+      // [MEKURU PATCH] A nav or NCX file's links are relative to that file,
+      // and the spine names its chapters relative to the package file.
+      // Upstream kept each link as written, so with the nav in a folder of
+      // its own (xhtml/nav.xhtml listing c1.xhtml beside it) no entry of the
+      // table of contents named a chapter. A link is read against the nav
+      // file's folder when that names a chapter, and as written otherwise.
+      let navFile = new utils_path["a" /* default */]("/" + navPath);
+      let resolveHref = href => {
+        if (!href || href.indexOf("://") > -1) return href;
+        let resolved = navFile.resolve(href).substring(1);
+        return this.spine.get(resolved) ? resolved : href;
+      };
+      this.navigation = new navigation(xml, resolveHref);
       this.pageList = new pagelist(xml);
       return this.navigation;
     });
