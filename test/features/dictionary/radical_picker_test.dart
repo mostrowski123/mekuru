@@ -14,6 +14,7 @@ import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../shared/navigation_bar_view.dart';
 import '../../shared/test_database.dart';
 import '../../test_app.dart';
 
@@ -43,6 +44,21 @@ final _index = RadicalIndex.parse(
         'strokes': 4,
         'kanji': [3],
       },
+    ],
+  }),
+);
+
+/// More parts than the picker shows at once, so its chart scrolls.
+final _manyParts = RadicalIndex.parse(
+  jsonEncode({
+    'kanji': '口',
+    'radicals': [
+      for (var i = 0; i < 300; i++)
+        {
+          'display': String.fromCharCode(0x4E00 + i),
+          'strokes': 1 + i ~/ 20,
+          'kanji': [0],
+        },
     ],
   }),
 );
@@ -85,7 +101,11 @@ class _RecordingQueryService extends DictionaryQueryService {
   ) async => const {};
 }
 
-Future<_RecordingQueryService> _pump(WidgetTester tester, Widget home) async {
+Future<_RecordingQueryService> _pump(
+  WidgetTester tester,
+  Widget home, {
+  RadicalIndex? index,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final db = createTestDatabase();
   addTearDown(db.close);
@@ -96,7 +116,7 @@ Future<_RecordingQueryService> _pump(WidgetTester tester, Widget home) async {
         databaseProvider.overrideWithValue(db),
         dictionaryQueryServiceProvider.overrideWithValue(service),
         dictionariesProvider.overrideWith((ref) => Stream.value([_jmdict])),
-        radicalIndexProvider.overrideWith((ref) async => _index),
+        radicalIndexProvider.overrideWith((ref) async => index ?? _index),
       ],
       child: buildLocalizedTestApp(home: home),
     ),
@@ -158,6 +178,22 @@ void main() {
     expect(service.searched, ['語']);
     // Lets the pause-to-save-history timer run out.
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('on the search screen the last parts scroll clear of a '
+      '3-button navigation bar', (tester) async {
+    drawUnderNavigationBar(tester);
+    await _pump(tester, const DictionarySearchScreen(), index: _manyParts);
+
+    await tester.tap(find.byTooltip('Search by radical'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(RadicalPicker), const Offset(0, -20000));
+    await tester.pumpAndSettle();
+
+    expectAboveNavigationBar(
+      tester,
+      find.text(String.fromCharCode(0x4E00 + 299)),
+    );
   });
 
   testWidgets('in the lookup sheet the picker replaces the results and Done '

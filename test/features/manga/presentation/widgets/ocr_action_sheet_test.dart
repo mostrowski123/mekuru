@@ -27,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../shared/fake_download_notifiers.dart';
 import '../../../../shared/fake_path_provider.dart';
+import '../../../../shared/navigation_bar_view.dart';
 import '../../../../shared/test_database.dart';
 
 class _FreeClient implements LocalOcrClient {
@@ -237,6 +238,18 @@ void main() {
       );
     },
   );
+  testWidgets('its last button stays above a 3-button navigation bar', (
+    tester,
+  ) async {
+    drawUnderNavigationBar(tester);
+    await open(tester);
+
+    expectAboveNavigationBar(
+      tester,
+      find.byWidgetPredicate((w) => w is ButtonStyleButton).last,
+    );
+  });
+
   testWidgets('a running page-loop scan is headed by the backend running it', (
     tester,
   ) async {
