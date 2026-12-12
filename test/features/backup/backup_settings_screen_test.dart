@@ -15,6 +15,7 @@ import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../shared/navigation_bar_view.dart';
 import '../../shared/test_database.dart';
 import '../../test_app.dart';
 import 'fake_full_backup_api.dart';
@@ -54,18 +55,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// [bottomInset] is the height of a system bar the screen is drawn under.
-  Future<void> pumpScreen(
-    WidgetTester tester, {
-    Size size = const Size(1080, 3200),
-    double bottomInset = 0,
-  }) async {
-    final insets = FakeViewPadding(bottom: bottomInset);
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1.0
-      ..padding = insets
-      ..viewPadding = insets;
+  Future<void> pumpScreen(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     container = ProviderContainer(
       overrides: [
@@ -125,15 +117,17 @@ void main() {
   testWidgets('the last tile scrolls clear of a 3-button navigation bar', (
     tester,
   ) async {
-    // The app draws edge to edge, so a pushed screen reaches under the
-    // navigation bar, whose height arrives as bottom padding.
-    await pumpScreen(tester, size: const Size(1280, 800), bottomInset: 48);
+    await pumpScreen(tester);
+    drawUnderNavigationBar(tester);
+    await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView), const Offset(0, -5000));
     await tester.pumpAndSettle();
 
-    final restore = find.widgetWithText(ListTile, l10n.backupFullRestoreTitle);
-    expect(tester.getRect(restore).bottom, lessThanOrEqualTo(800 - 48));
+    expectAboveNavigationBar(
+      tester,
+      find.widgetWithText(ListTile, l10n.backupFullRestoreTitle),
+    );
     await settleJob(tester);
   });
 

@@ -13,6 +13,7 @@ import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_provi
 import 'package:mekuru/features/ankidroid/presentation/screens/anki_card_creation_screen.dart';
 import 'package:mekuru/main.dart';
 
+import '../../../../shared/navigation_bar_view.dart';
 import '../../../../shared/test_database.dart';
 import '../../../../test_app.dart';
 import '../../ankidroid_test_doubles.dart';
@@ -79,6 +80,18 @@ void main() {
     await tester.tap(find.text(deckName).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Add to Anki stays above a 3-button navigation bar', (
+    tester,
+  ) async {
+    drawUnderNavigationBar(tester);
+    await pumpScreen(tester);
+
+    expectAboveNavigationBar(
+      tester,
+      find.widgetWithText(FilledButton, 'Add to Anki'),
+    );
+  });
 
   testWidgets('no duplicate banner for a deck without the note', (
     tester,

@@ -9,6 +9,7 @@ import 'package:mekuru/features/stats/presentation/providers/stats_providers.dar
 import 'package:mekuru/features/stats/presentation/screens/stats_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../shared/navigation_bar_view.dart';
 import '../../test_app.dart';
 
 void main() {
@@ -73,6 +74,19 @@ void main() {
       HomeTabLayout.decode(prefs.getString('app.home_tabs')).visible,
       contains(HomeTab.recent),
     );
+  });
+
+  testWidgets('the last tab scrolls clear of a 3-button navigation bar', (
+    tester,
+  ) async {
+    // Too short for every tab to fit, so the list scrolls.
+    drawUnderNavigationBar(tester, size: const Size(800, 400));
+    await pumpEditor(tester);
+
+    await tester.drag(find.byType(ReorderableListView), const Offset(0, -5000));
+    await tester.pumpAndSettle();
+
+    expectAboveNavigationBar(tester, find.byType(ListTile).last);
   });
 
   testWidgets('Library cannot be hidden', (tester) async {
