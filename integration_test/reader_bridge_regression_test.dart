@@ -65,7 +65,9 @@ void main() {
       ))['ja'],
       isTrue,
     );
-    // A declared language is kept: a Chinese book stays Chinese.
+    // A declared language is kept: a Chinese book stays Chinese. Declared as
+    // xml:lang alone it is given as lang too, the one a page shown as HTML
+    // reads.
     expect(
       await evalJson(controller, r'''(function () {
         var doc = new DOMParser().parseFromString(
@@ -79,7 +81,7 @@ void main() {
           xmlLang: root.getAttribute('xml:lang'),
         });
       })()'''),
-      {'lang': null, 'xmlLang': 'zh'},
+      {'lang': 'zh', 'xmlLang': 'zh'},
     );
 
     // A selection across ruby reports its base text, not the readings

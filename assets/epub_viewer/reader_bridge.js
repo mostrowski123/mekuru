@@ -54,14 +54,17 @@ window._verticalBlockCount = 1;
 // section that declares none follows the system locale, which on an English
 // device means the Chinese glyphs. Screen readers also pick their voice from
 // it. Such a section gets the book's language, else Japanese; a declared one
-// is kept, so a Chinese book stays Chinese. Done before epub.js serializes the
+// is kept, so a Chinese book stays Chinese. A section is shown as HTML, where
+// only `lang` names the language: one declared as `xml:lang` alone, as many
+// EPUBs have it, is given as `lang` too. Done before epub.js serializes the
 // section into the iframe, so the first layout already uses the right fonts.
 // Attributes only: the node tree, and so every CFI, is unchanged.
 function tagSectionLanguage(doc) {
   var root = doc.documentElement;
-  if (root.getAttribute('lang') || root.getAttribute('xml:lang')) return;
+  if (root.getAttribute('lang')) return;
   var metadata = book.packaging && book.packaging.metadata;
-  root.setAttribute('lang', (metadata && metadata.language) || 'ja');
+  root.setAttribute('lang',
+    root.getAttribute('xml:lang') || (metadata && metadata.language) || 'ja');
 }
 
 book.spine.hooks.content.register(tagSectionLanguage);
