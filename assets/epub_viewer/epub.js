@@ -5668,7 +5668,20 @@ class Contents {
 
     // get the width of the text content
     rect = range.getBoundingClientRect();
-    width = rect.width;
+    // [MEKURU PATCH] Upstream took the range's width alone. As in
+    // textHeight(), a picture that a page break moved to a page of its own
+    // counts too: with pages side by side it lies wholly to one side of the
+    // text.
+    let left = rect.left;
+    let right = rect.right;
+    content.querySelectorAll("img, svg").forEach(picture => {
+      let box = picture.getBoundingClientRect();
+      let beside = box.width && (box.left >= rect.right || box.right <= rect.left);
+      if (!beside || this.placedOnPage(picture)) return;
+      left = Math.min(left, box.left);
+      right = Math.max(right, box.right);
+    });
+    width = right - left;
     if (border && border.width) {
       width += border.width;
     }
@@ -5697,15 +5710,28 @@ class Contents {
     range.selectNodeContents(content);
     rect = range.getBoundingClientRect();
     height = rect.bottom;
-    // [MEKURU PATCH] The range's box holds the text and the boxes of the
-    // body's children. A float that a page break moved to the next page is
-    // outside both, so a picture floated at the end of a chapter sat on a
-    // page that was never counted, and the reader never showed it. Pictures
-    // count as well.
-    this.document.querySelectorAll("img, svg").forEach(picture => {
-      height = Math.max(height, picture.getBoundingClientRect().bottom);
+    // [MEKURU PATCH] Upstream returned the range's bottom alone: the text's
+    // and that of the body's children. A float that a page break moved to
+    // the next page is outside both, so a picture floated at the end of a
+    // chapter sat on a page that was never counted. A picture that lies
+    // wholly below the text counts too. One that only reaches past it does
+    // not: its page is already counted.
+    content.querySelectorAll("img, svg").forEach(picture => {
+      let box = picture.getBoundingClientRect();
+      let below = box.height && box.top >= rect.bottom;
+      if (below && !this.placedOnPage(picture)) height = Math.max(height, box.bottom);
     });
     return Math.round(height);
+  }
+
+  // [MEKURU PATCH] Whether a picture was taken out of the text's flow and
+  // placed on the page, as reader_bridge.js fitImagePage() places the picture
+  // of an image page. Such a picture is where it was put, not where a page
+  // break moved it: counted as beside the text, it widened its section with
+  // every measurement.
+  placedOnPage(picture) {
+    let position = this.window.getComputedStyle(picture).position;
+    return position === "absolute" || position === "fixed";
   }
 
   /**
@@ -17529,7 +17555,7 @@ class book_Book {
       // file's folder when that names a chapter, and as written otherwise.
       let navFile = new utils_path["a" /* default */]("/" + navPath);
       let resolveHref = href => {
-        if (!href || href.indexOf("://") > -1) return href;
+        if (!href || href.charAt(0) === "#" || href.indexOf("://") > -1) return href;
         let resolved = navFile.resolve(href).substring(1);
         return this.spine.get(resolved) ? resolved : href;
       };
