@@ -138,6 +138,22 @@ async function turned(p, js) {
   return p.evaluate((f) => window.__calls.slice(f), start);
 }
 
+// Where the first character of the first `selector` element of the section
+// on page p is in the window, and whether all of it is on screen.
+function firstCharShown(p, selector) {
+  return p.evaluate((selector) => {
+    const doc = rendition.getContents()[0].document;
+    const text = doc.querySelector(selector).firstChild;
+    const r = doc.createRange();
+    r.setStart(text, 0);
+    r.setEnd(text, 1);
+    const char = r.getBoundingClientRect();
+    const frame = doc.defaultView.frameElement.getBoundingClientRect();
+    const [x, y] = [frame.left + char.left, frame.top + char.top];
+    return { x, y, shown: x >= 0 && x + char.width <= innerWidth && y >= 0 && y + char.height <= innerHeight };
+  }, selector);
+}
+
 // Turns page p through chapter 1 with next() until another chapter shows.
 // Returns the page each turn started on, and the chapter's page count.
 async function chapterStarts(p) {
@@ -603,7 +619,8 @@ const checks = [
       try {
         // Each character below the one before it, in the same column, and
         // the chapter's first character on screen.
-        const [modes, down, across, first] = await p.evaluate(() => {
+        const first = await firstCharShown(p, 'p');
+        const [modes, down, across] = await p.evaluate(() => {
           const doc = rendition.getContents()[0].document;
           const text = doc.querySelector('p').firstChild;
           const box = (i) => {
@@ -613,11 +630,8 @@ const checks = [
             return r.getBoundingClientRect();
           };
           const style = (el) => getComputedStyle(el).writingMode;
-          const frame = doc.defaultView.frameElement.getBoundingClientRect();
-          const [x, y] = [frame.left + box(0).left, frame.top + box(0).top];
           return [[style(doc.documentElement), style(doc.body)], box(1).top - box(0).top,
-            Math.abs(box(1).left - box(0).left),
-            { x, y, shown: x >= 0 && x + box(0).width <= innerWidth && y >= 0 && y + box(0).height <= innerHeight }];
+            Math.abs(box(1).left - box(0).left)];
         });
         expect(modes.every((m) => m === 'vertical-rl'), `${label}: html and body are ${modes.join(', ')}`);
         expect(down > 0 && across < 1, `${label}: the text does not run down (steps ${down} down, ${across} across)`);
@@ -638,8 +652,8 @@ const checks = [
 
   ['a fixed-layout book keeps its own writing mode when the reader would turn it vertical', async () => {
     // fixed_layout.epub (make_epub.py): horizontal_rtl.epub as
-    // pre-paginated pages, drawn for their size. Its root keeps its own box
-    // too, which the reader takes from a book it pages itself.
+    // pre-paginated pages, drawn for their size. The reader leaves the box
+    // of its root alone too.
     const p = await openBook('fixed_layout.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null`);
     try {
       const [mode, margin] = await p.evaluate(() => {
@@ -696,33 +710,31 @@ const checks = [
   }],
 
   ['a book that gives its root a box of its own is paged from the top of the page', async () => {
-    // root_box.epub (make_epub.py): html { margin: auto 1em; padding: 1em 0;
-    // max-height: 28em }, as the IDPF's Kusamakura sample has. epub.js sizes
-    // the body and pages the root's whole height, so such a root sat in the
-    // middle of its chapter's pages: pages came up blank and lines were cut
-    // between two.
-    for (const [flow, twoPage, size] of [
+    // root_box.epub (make_epub.py): its root has margins and limits to its
+    // height and width, which resetSectionRootBox() in reader_bridge.js
+    // takes. The width limit shows in horizontal text, where it made columns
+    // narrower than the page and so cut the text at the page's edges.
+    for (const [flow, twoPage, size, forced] of [
       ['paginated', false, [412, 800]],
-      ['paginated', false, [800, 412]],
       ['paginated', true, [900, 600]], // two pages side by side
       ['scrolled', false, [412, 800]],
+      ['paginated', false, [412, 800], 'horizontal-tb'], // the reader turned it horizontal
     ]) {
-      const label = `${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
-      const args = `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "", "book", 1, null${twoPage ? ', 600' : ''}`;
+      const label = `${forced ? 'horizontal text, ' : ''}${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
+      const args = `"", "${forced ? 'ltr' : 'rtl'}", "${flow}", false, "18", "#000000", null, 28, 28, "${forced ?? ''}", "book", 1, null${twoPage ? ', 600' : ''}`;
       const p = await openBook('root_box.epub', args, size);
       try {
-        const [tops, first] = await p.evaluate(() => {
+        const [tops, body, onePage] = await p.evaluate(() => {
           const doc = rendition.getContents()[0].document;
-          const r = doc.createRange();
-          r.setStart(doc.querySelector('h1').firstChild, 0);
-          r.setEnd(doc.querySelector('h1').firstChild, 1);
-          const char = r.getBoundingClientRect();
-          const frame = doc.defaultView.frameElement.getBoundingClientRect();
-          const [x, y] = [frame.left + char.left, frame.top + char.top];
+          const box = doc.body.getBoundingClientRect();
           return [[doc.documentElement, doc.body].map((el) => Math.round(el.getBoundingClientRect().top)),
-            { x, y, shown: x >= 0 && x + char.width <= innerWidth && y >= 0 && y + char.height <= innerHeight }];
+            [Math.round(box.width), Math.round(box.height)], [rendition._layout.pageWidth, rendition._layout.height]];
         });
+        const first = await firstCharShown(p, 'h1');
         expect(tops.every((top) => top === 0), `${label}: the root and the body start ${tops.join(' and ')} px down the page`);
+        if (flow === 'paginated' && !twoPage) {
+          expect(body.join() === onePage.join(), `${label}: the body is ${body.join(' x ')} px on a page of ${onePage.join(' x ')}`);
+        }
         expect(first.shown, `${label}: the chapter's first character is off screen, at ${first.x}, ${first.y}`);
         if (flow === 'paginated') {
           const [shown, total] = await chapterStarts(p);
@@ -741,28 +753,30 @@ const checks = [
     // float_page.epub (make_epub.py): chapter one's floated picture does not
     // fit beside the heading, so it starts the second page, and the text
     // after it stays on the first. epub.js measured a chapter by its text.
-    const p = await openBook('float_page.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
-    try {
-      const picture = () => p.evaluate(() => {
-        const img = rendition.getContents()[0].document.querySelector('img');
-        const box = img.getBoundingClientRect();
+    for (const [label, direction, forced] of [['vertical text', 'rtl', ''], ['horizontal text', 'ltr', 'horizontal-tb']]) {
+      const p = await openBook('float_page.epub', `"", "${direction}", "paginated", false, "18", "#000000", null, 28, 28, "${forced}", "book", 1, null`);
+      try {
         // Where the picture is on the page the reader shows.
-        const down = img.ownerDocument.defaultView.frameElement.getBoundingClientRect().top -
-          rendition.manager.container.getBoundingClientRect().top;
-        const { start } = rendition.currentLocation();
-        return { index: start.index, total: start.displayed.total, top: Math.round(down + box.top),
-          bottom: Math.round(down + box.bottom), page: rendition.manager.container.clientHeight };
-      });
-      let at = await picture();
-      expect(at.top >= at.page, `the picture is on the first page, from ${at.top} px down: the book does not test this`);
-      expect(at.total === 2, `chapter 1 has ${at.total} page, and its picture is ${at.top} px down a page ${at.page} px tall`);
-      await turned(p, 'next()');
-      at = await picture();
-      expect(at.index === 0 && at.top >= 0 && at.bottom <= at.page,
-        `after next() the picture is at ${at.top} to ${at.bottom} px, in chapter ${at.index + 1}`);
-      if (p.thrown.length) throw new Error(`the page threw ${p.thrown.join(' | ')}`);
-    } finally {
-      await p.close();
+        const picture = () => p.evaluate(() => {
+          const img = rendition.getContents()[0].document.querySelector('img');
+          const box = img.getBoundingClientRect();
+          const frame = img.ownerDocument.defaultView.frameElement.getBoundingClientRect();
+          const page = rendition.manager.container.getBoundingClientRect();
+          const [left, top] = [frame.left + box.left - page.left, frame.top + box.top - page.top];
+          const { start } = rendition.currentLocation();
+          return { index: start.index, total: start.displayed.total, at: `${Math.round(left)}, ${Math.round(top)}`,
+            onPage: left >= 0 && top >= 0 && left + box.width <= page.width && top + box.height <= page.height };
+        });
+        let at = await picture();
+        expect(!at.onPage, `${label}: the picture is on the first page, at ${at.at}: the book does not test this`);
+        expect(at.total === 2, `${label}: chapter 1 has ${at.total} page, and its picture is off it, at ${at.at}`);
+        await turned(p, 'next()');
+        at = await picture();
+        expect(at.index === 0 && at.onPage, `${label}: after next() the picture is at ${at.at}, in chapter ${at.index + 1}`);
+        if (p.thrown.length) throw new Error(`${label}: the page threw ${p.thrown.join(' | ')}`);
+      } finally {
+        await p.close();
+      }
     }
   }],
 

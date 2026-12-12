@@ -210,10 +210,11 @@ ncx_subfolder_entries = entries[:2] + [
     ('OEBPS/xhtml/toc.ncx', ncx, zipfile.ZIP_DEFLATED),
 ] + subfolder_chapters
 
-# root_box.epub: book.epub with a box of its own on each chapter's root, as
-# the IDPF's Kusamakura sample has: lines of at most 28 characters, in the
-# middle of the page.
-ROOT_BOX = VERTICAL + '<style>html{margin:auto 1em;padding:1em 0;max-height:28em;font-size:14pt;}</style>'
+# root_box.epub: book.epub with margins and a height limit on each chapter's
+# root, as the IDPF's Kusamakura sample has, and a width limit, as that
+# sample's stylesheet for horizontal text has.
+ROOT_BOX = VERTICAL + ('<style>html{margin:auto 1em;padding:1em 0;max-height:28em;max-width:12em;'
+                       'font-size:14pt;}</style>')
 root_box_entries = entries[:2] + [
     ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-11'), zipfile.ZIP_DEFLATED),
     ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
@@ -222,15 +223,15 @@ root_box_entries = entries[:2] + [
 ]
 
 # float_page.epub: book.epub with chapter one a heading and then a floated
-# picture too wide for the rest of the page, with a line of text after it,
-# as the portrait on the cover of the IDPF's Kusamakura sample is. The page
-# break moves the picture to a page of its own while the text stays on the
-# first.
+# picture too large for the rest of the page, in vertical text and in
+# horizontal, with a line of text after it, as the portrait on the cover of
+# the IDPF's Kusamakura sample is. The page break moves the picture to a
+# page of its own while the text stays on the first.
 float_page_entries = entries[:2] + [
     ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-12'), zipfile.ZIP_DEFLATED),
     ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
     ('OEBPS/c1.xhtml', chapter('第一章', 0).replace(
-        '</h1>', '</h1><div><img style="float:left;width:300px;height:300px" src="i.png" alt=""/>'
+        '</h1>', '</h1><div><img style="float:left;width:300px;height:700px" src="i.png" alt=""/>'
         '<p>短い文。</p></div>'), zipfile.ZIP_DEFLATED),
     ('OEBPS/c2.xhtml', chapter('第二章', 2), zipfile.ZIP_DEFLATED),
     ('OEBPS/i.png', png, zipfile.ZIP_STORED),
