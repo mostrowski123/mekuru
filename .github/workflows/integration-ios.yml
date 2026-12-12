@@ -43,7 +43,7 @@ jobs:
     # minutes. Its first run then takes six to eight minutes, while the
     # simulator that has just booted keeps the runner busy, and each later
     # run one to three. Shards took 32 to 45 minutes (2026-12-11); a run that
-    # hangs adds 15 before the watchdog stops it. Four shards: macOS runners
+    # hangs adds up to 15 before the watchdog stops it. Four shards: macOS runners
     # are free for this public repo, but GitHub Free runs at most five macOS
     # jobs at once, and a PR also starts build-ios-pr.yml.
     strategy:

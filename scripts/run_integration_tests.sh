@@ -29,7 +29,10 @@
 # A watchdog stops a run that prints nothing for 15 minutes after its build: a
 # failing integration test can leave the run hanging forever instead of
 # exiting non-zero. A build that never finishes is left to
-# the CI job's own time limit.
+# the CI job's own time limit. On a simulator, a start that prints nothing is
+# stopped after 5 minutes, but the first file's after 15: the simulator has just
+# booted, and that start takes 4 to 8 minutes on a CI runner. A later one took
+# 126 seconds at most (208 starts, 2026-12-12).
 #
 # Each `flutter test` run also writes a JSON report to
 # build/integration_results/.
@@ -37,6 +40,8 @@ set -u
 device="$1"
 shift
 quiet_limit="${IT_TIMEOUT_SECONDS:-900}"
+# How long a start may print nothing; shorter on a simulator after the first run.
+start_limit="$quiet_limit"
 # IT_SHARD="2/3" runs every third file of each list starting with the
 # second, so CI can spread the lists over parallel jobs.
 shard="${IT_SHARD:-1/1}"
@@ -80,14 +85,20 @@ run() {
       if [ -z "$simulator" ]; then
         until grep -qE 'Xcode build done|Built build[/\\]' "$log"; do sleep 5; done
       fi
-      local last quiet=0 size
+      local last quiet=0 size limit="$start_limit"
       last=$(wc -c < "$log" | tr -d ' ')
-      while [ "$quiet" -lt "$quiet_limit" ]; do
+      while [ "$quiet" -lt "$limit" ]; do
         sleep 10
         size=$(wc -c < "$log" | tr -d ' ')
-        if [ "$size" -eq "$last" ]; then quiet=$((quiet + 10)); else quiet=0; last=$size; fi
+        if [ "$size" -eq "$last" ]; then
+          quiet=$((quiet + 10))
+        else
+          quiet=0
+          last=$size
+          limit="$quiet_limit"
+        fi
       done
-      echo "watchdog: $label printed nothing for ${quiet_limit}s, stopping it"
+      echo "watchdog: $label printed nothing for ${limit}s, stopping it"
       : > "$log.stopped"
       pkill -P "$pid"
       kill "$pid"
@@ -112,6 +123,7 @@ run() {
     grep -qE "Error waiting for a debug connection|No supported devices found with name or id" "$log" || break
     echo "retry: the app never started for $label"
   done
+  if [ -n "$simulator" ]; then start_limit=$((quiet_limit / 3)); fi
   echo "::endgroup::"
   if [ "$status" -eq 0 ]; then echo "PASS $label"; else echo "FAIL $label ($status)"; failed+=("$label"); fi
 }
