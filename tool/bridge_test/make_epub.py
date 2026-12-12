@@ -181,11 +181,52 @@ calibre_entries = [
     ('index_split_001.html', calibre_page(2), zipfile.ZIP_DEFLATED),
 ]
 
+# nav_subfolder.epub: book.epub with its nav and chapters in a folder below
+# the package file. The nav's links are relative to the nav, so they are not
+# what the manifest calls the chapters. ncx_subfolder.epub: the same with an
+# NCX in that folder and no nav, as an EPUB 2 has.
+subfolder_opf = opf.replace('bridge-test-1', 'bridge-test-9')
+for name in ['nav', 'c1', 'c2']:
+    subfolder_opf = subfolder_opf.replace(f'href="{name}.xhtml"', f'href="xhtml/{name}.xhtml"')
+subfolder_chapters = [
+    ('OEBPS/xhtml/c1.xhtml', chapter('第一章', 6), zipfile.ZIP_DEFLATED),
+    ('OEBPS/xhtml/c2.xhtml', chapter('第二章', 2), zipfile.ZIP_DEFLATED),
+]
+nav_subfolder_entries = entries[:2] + [
+    ('OEBPS/content.opf', subfolder_opf, zipfile.ZIP_DEFLATED),
+    ('OEBPS/xhtml/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+] + subfolder_chapters
+ncx = '''<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+<head><meta name="dtb:uid" content="bridge-test-10"/></head><docTitle><text>試験</text></docTitle><navMap>
+<navPoint id="n1" playOrder="1"><navLabel><text>第一章</text></navLabel><content src="c1.xhtml"/></navPoint>
+<navPoint id="n2" playOrder="2"><navLabel><text>第二章</text></navLabel><content src="c2.xhtml"/></navPoint>
+</navMap></ncx>'''
+ncx_subfolder_entries = entries[:2] + [
+    ('OEBPS/content.opf', subfolder_opf.replace('bridge-test-9', 'bridge-test-10').replace(
+        '<item id="nav" href="xhtml/nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+        '<item id="ncx" href="xhtml/toc.ncx" media-type="application/x-dtbncx+xml"/>').replace(
+        '<spine ', '<spine toc="ncx" '), zipfile.ZIP_DEFLATED),
+    ('OEBPS/xhtml/toc.ncx', ncx, zipfile.ZIP_DEFLATED),
+] + subfolder_chapters
+
+# root_box.epub: book.epub with a box of its own on each chapter's root, as
+# the IDPF's Kusamakura sample has: lines of at most 28 characters, in the
+# middle of the page.
+ROOT_BOX = VERTICAL + '<style>html{margin:auto 1em;padding:1em 0;max-height:28em;font-size:14pt;}</style>'
+root_box_entries = entries[:2] + [
+    ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-11'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ('OEBPS/c1.xhtml', chapter('第一章', 6, style=ROOT_BOX), zipfile.ZIP_DEFLATED),
+    ('OEBPS/c2.xhtml', chapter('第二章', 2, style=ROOT_BOX), zipfile.ZIP_DEFLATED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
                     ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
                     ('fixed_layout.epub', fixed_layout_entries),
-                    ('calibre_en.epub', calibre_entries)]:
+                    ('calibre_en.epub', calibre_entries), ('nav_subfolder.epub', nav_subfolder_entries),
+                    ('ncx_subfolder.epub', ncx_subfolder_entries), ('root_box.epub', root_box_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:

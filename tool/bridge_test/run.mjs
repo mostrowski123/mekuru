@@ -649,6 +649,89 @@ const checks = [
     }
   }],
 
+  ['a chapter that names its language as xml:lang alone is read in that language', async () => {
+    // book.epub's chapters say xml:lang="ja" and no lang. A chapter is shown
+    // as HTML, where only lang names a language: without one, kanji take the
+    // shapes of the device's language.
+    const p = await openBook('book.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
+    try {
+      const [japanese, chinese] = await p.evaluate(() => {
+        // A Chinese chapter, tagged and then read as HTML, as a section is.
+        const doc = new DOMParser().parseFromString(
+          '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh"><body><p>字</p></body></html>',
+          'application/xhtml+xml');
+        tagSectionLanguage(doc);
+        const shown = new DOMParser().parseFromString(new XMLSerializer().serializeToString(doc), 'text/html');
+        return [rendition.getContents()[0].document.body.matches(':lang(ja)'), shown.body.matches(':lang(zh)')];
+      });
+      expect(japanese, 'a chapter that says xml:lang="ja" is not Japanese on screen');
+      expect(chinese, 'a chapter that says xml:lang="zh" is not Chinese on screen');
+    } finally {
+      await p.close();
+    }
+  }],
+
+  ['the chapter list of a book whose nav is in a folder of its own opens its chapters', async () => {
+    // nav_subfolder.epub and ncx_subfolder.epub (make_epub.py): the nav, or
+    // the NCX, sits in xhtml/ beside the chapters and links them by file
+    // name, while the package file a folder above calls them xhtml/c1.xhtml.
+    for (const file of ['nav_subfolder.epub', 'ncx_subfolder.epub']) {
+      const p = await openBook(file, `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
+      try {
+        const chapters = argOf(await p.evaluate(() => window.__calls), 'chapters');
+        const lost = await p.evaluate((hrefs) => hrefs.filter((href) => !book.spine.get(href)), chapters.map((c) => c.href));
+        expect(chapters.length === 2 && lost.length === 0, `${file}: no chapter is named by ${lost.join(', ')}`);
+        await turned(p, `toCfi(${JSON.stringify(chapters[1].href)})`);
+        const index = await p.evaluate(() => rendition.currentLocation().start?.index);
+        expect(index === 1, `${file}: the second entry opened chapter ${index + 1}`);
+      } finally {
+        await p.close();
+      }
+    }
+  }],
+
+  ['a book that gives its root a box of its own is paged from the top of the page', async () => {
+    // root_box.epub (make_epub.py): html { margin: auto 1em; padding: 1em 0;
+    // max-height: 28em }, as the IDPF's Kusamakura sample has. epub.js sizes
+    // the body and pages the root's whole height, so such a root sat in the
+    // middle of its chapter's pages: pages came up blank and lines were cut
+    // between two.
+    for (const [flow, twoPage, size] of [
+      ['paginated', false, [412, 800]],
+      ['paginated', false, [800, 412]],
+      ['paginated', true, [900, 600]], // two pages side by side
+      ['scrolled', false, [412, 800]],
+    ]) {
+      const label = `${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
+      const args = `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "", "book", 1, null${twoPage ? ', 600' : ''}`;
+      const p = await openBook('root_box.epub', args, size);
+      try {
+        const [tops, first] = await p.evaluate(() => {
+          const doc = rendition.getContents()[0].document;
+          const r = doc.createRange();
+          r.setStart(doc.querySelector('h1').firstChild, 0);
+          r.setEnd(doc.querySelector('h1').firstChild, 1);
+          const char = r.getBoundingClientRect();
+          const frame = doc.defaultView.frameElement.getBoundingClientRect();
+          const [x, y] = [frame.left + char.left, frame.top + char.top];
+          return [[doc.documentElement, doc.body].map((el) => Math.round(el.getBoundingClientRect().top)),
+            { x, y, shown: x >= 0 && x + char.width <= innerWidth && y >= 0 && y + char.height <= innerHeight }];
+        });
+        expect(tops.every((top) => top === 0), `${label}: the root and the body start ${tops.join(' and ')} px down the page`);
+        expect(first.shown, `${label}: the chapter's first character is off screen, at ${first.x}, ${first.y}`);
+        if (flow === 'paginated') {
+          const [shown, total] = await chapterStarts(p);
+          const step = twoPage ? 2 : 1;
+          const all = Array.from({ length: Math.ceil(total / step) }, (_, i) => 1 + i * step).join();
+          expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
+        }
+        if (p.thrown.length) throw new Error(`${label}: the page threw ${p.thrown.join(' | ')}`);
+      } finally {
+        await p.close();
+      }
+    }
+  }],
+
   ['line and letter spacing reach the text and leave the furigana alone', async () => {
     // What buildReaderTheme sends for line spacing 1.8 and letter spacing
     // +10% (reader_display_settings_mapper.dart). book.epub's first
