@@ -180,14 +180,23 @@ void main() {
     expect(changes, contains('furigana_jlpt_level'));
   });
 
-  testWidgets('vertical text switch is disabled for non-CJK books', (
+  testWidgets('vertical text can be turned on for a book in any language', (
     tester,
   ) async {
-    await _pumpSheet(tester, bookLanguage: 'en');
-    final row = tester.widget<SettingsSwitchRow>(
-      find.byType(SettingsSwitchRow).first,
-    );
-    expect(row.onChanged, isNull);
+    // Calibre writes English on a book that names no language, a Japanese
+    // one included.
+    final container = await _pumpSheet(tester, bookLanguage: 'en');
+    container
+        .read(readerSettingsProvider.notifier)
+        .applyBookDefaults(bookId: 1, language: 'en', hasVerticalCss: false);
+    await tester.pumpAndSettle();
+    expect(container.read(readerSettingsProvider).verticalText, isFalse);
+
+    await tester.tap(find.widgetWithText(SettingsSwitchRow, 'Vertical Text'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(readerSettingsProvider).verticalText, isTrue);
+    expect(find.textContaining('Not available'), findsNothing);
   });
 
   // A book's own formatting, the reader's choice, and the line shown under
