@@ -16,6 +16,7 @@ import 'package:mekuru/features/settings/presentation/providers/app_settings_pro
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/own_messenger.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/mokuro_models.dart';
@@ -372,7 +373,9 @@ class _OcrActionSheetState extends ConsumerState<OcrActionSheet> {
           20,
           16,
           20,
-          20 + MediaQuery.viewInsetsOf(context).bottom,
+          20 +
+              MediaQuery.viewInsetsOf(context).bottom +
+              scrollEndInset(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
