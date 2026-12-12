@@ -32,7 +32,11 @@ const dartCalls = matches(
 
 // A phone's pixel ratio. Only the launch flag makes scroll offsets land on
 // device pixels, as Android's WebView does; deviceScaleFactor alone does not.
-const browser = await chromium.launch({ channel: 'chrome', args: ['--force-device-scale-factor=2.625'] });
+// CHROME_PATH names another Chromium build to run, where Chrome is not installed.
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+  args: ['--force-device-scale-factor=2.625'],
+});
 let page = await browser.newPage({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2.625 });
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
