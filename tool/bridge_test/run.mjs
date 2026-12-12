@@ -583,17 +583,27 @@ const checks = [
     // vertical text on, Dart sends 'vertical-rl' for such a book: its root
     // and body take it before epub.js measures a chapter, so the chapter is
     // paged as vertical text, a page (or, two pages wide, a pair) a turn.
-    for (const [flow, twoPage, size] of [
+    // calibre_en.epub is such a book as Calibre makes one: English as its
+    // language, though the text is Japanese, and no direction on its spine.
+    // Dart sends 'rtl' with vertical text whichever way a book is read: laid
+    // out 'ltr', Scroll View shows no page of vertical text.
+    const layouts = [
       ['paginated', false, [412, 800]],
       ['paginated', true, [900, 600]], // two pages side by side
       ['scrolled', false, [412, 800]],
+    ];
+    for (const [file, flow, twoPage, size] of [
+      ...layouts.map((layout) => ['horizontal_rtl.epub', ...layout]),
+      ['calibre_en.epub', ...layouts[0]],
+      ['calibre_en.epub', ...layouts[2]],
     ]) {
-      const label = `${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
+      const label = `${file}, ${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
       const args = `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null${twoPage ? ', 600' : ''}`;
-      const p = await openBook('horizontal_rtl.epub', args, size);
+      const p = await openBook(file, args, size);
       try {
-        // Each character below the one before it, in the same column.
-        const [modes, down, across] = await p.evaluate(() => {
+        // Each character below the one before it, in the same column, and
+        // the chapter's first character on screen.
+        const [modes, down, across, first] = await p.evaluate(() => {
           const doc = rendition.getContents()[0].document;
           const text = doc.querySelector('p').firstChild;
           const box = (i) => {
@@ -603,11 +613,15 @@ const checks = [
             return r.getBoundingClientRect();
           };
           const style = (el) => getComputedStyle(el).writingMode;
+          const frame = doc.defaultView.frameElement.getBoundingClientRect();
+          const [x, y] = [frame.left + box(0).left, frame.top + box(0).top];
           return [[style(doc.documentElement), style(doc.body)], box(1).top - box(0).top,
-            Math.abs(box(1).left - box(0).left)];
+            Math.abs(box(1).left - box(0).left),
+            { x, y, shown: x >= 0 && x + box(0).width <= innerWidth && y >= 0 && y + box(0).height <= innerHeight }];
         });
         expect(modes.every((m) => m === 'vertical-rl'), `${label}: html and body are ${modes.join(', ')}`);
         expect(down > 0 && across < 1, `${label}: the text does not run down (steps ${down} down, ${across} across)`);
+        expect(first.shown, `${label}: the chapter's first character is off screen, at ${first.x}, ${first.y}`);
         if (flow === 'paginated') {
           // Every page is shown, or every pair's first.
           const [shown, total] = await chapterStarts(p);

@@ -139,10 +139,53 @@ fixed_layout_entries = entries[:2] + [
     ('OEBPS/c2.xhtml', chapter('第二章', 1, style=viewport), zipfile.ZIP_DEFLATED),
 ]
 
+# calibre_en.epub: a Japanese book as Calibre converts one that names no
+# language. EPUB 2, the package file at the zip's root, an NCX and no nav,
+# English as its language, no language on its pages and no direction on its
+# spine. Nothing styles it vertical.
+calibre_opf = '''<?xml version='1.0' encoding='utf-8'?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uuid_id">
+<metadata xmlns:opf="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:title>試験</dc:title><dc:language>en</dc:language>
+<dc:identifier id="uuid_id" opf:scheme="uuid">bridge-test-8</dc:identifier></metadata>
+<manifest><item id="html" href="index.html" media-type="application/xhtml+xml"/>
+<item id="html1" href="index_split_001.html" media-type="application/xhtml+xml"/>
+<item id="css" href="stylesheet.css" media-type="text/css"/>
+<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest>
+<spine toc="ncx"><itemref idref="html"/><itemref idref="html1"/></spine></package>'''
+calibre_ncx = '''<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="en">
+<head><meta name="dtb:uid" content="bridge-test-8"/></head><docTitle><text>試験</text></docTitle>
+<navMap><navPoint id="n1" playOrder="1"><navLabel><text>Start</text></navLabel>
+<content src="index.html"/></navPoint></navMap></ncx>'''
+calibre_css = '''.calibre { display: block; font-size: 1em; padding-left: 0; padding-right: 0; margin: 0 5pt; }
+.calibre1 { display: block; margin: 1em 0; }
+'''
+
+
+def calibre_page(n):
+    body = ''.join(f'<p class="calibre1">{para}</p>' for _ in range(n))
+    return f'''<?xml version='1.0' encoding='utf-8'?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>試験</title>
+<link rel="stylesheet" type="text/css" href="stylesheet.css"/></head>
+<body class="calibre">{body}</body></html>'''
+
+
+calibre_entries = [
+    entries[0],
+    ('META-INF/container.xml', container.replace('OEBPS/content.opf', 'content.opf'), zipfile.ZIP_DEFLATED),
+    ('content.opf', calibre_opf, zipfile.ZIP_DEFLATED),
+    ('toc.ncx', calibre_ncx, zipfile.ZIP_DEFLATED),
+    ('stylesheet.css', calibre_css, zipfile.ZIP_DEFLATED),
+    ('index.html', calibre_page(6), zipfile.ZIP_DEFLATED),
+    ('index_split_001.html', calibre_page(2), zipfile.ZIP_DEFLATED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
                     ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
-                    ('fixed_layout.epub', fixed_layout_entries)]:
+                    ('fixed_layout.epub', fixed_layout_entries),
+                    ('calibre_en.epub', calibre_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:

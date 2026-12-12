@@ -533,14 +533,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             initialCfi: _initialCfi,
                             // The layout is the session's, so the session
                             // knows what the page shows.
-                            // Which way epub.js runs the pages. The axis comes
-                            // from writingModeOverride; with horizontal text the
-                            // pages always run left to right, and the reading
-                            // direction only sets Dart's tap zones and swipes.
-                            direction:
-                                viewer.layout.verticalText &&
-                                    viewer.layout.readingDirection ==
-                                        ReaderDirection.rtl
+                            // Which way epub.js lays the pages out: right to
+                            // left for vertical text, whose lines run that way
+                            // (laid out left to right, Scroll View shows none),
+                            // and left to right for horizontal text. The
+                            // reading direction only sets Dart's tap zones and
+                            // swipes.
+                            direction: viewer.layout.verticalText
                                 ? 'rtl'
                                 : 'ltr',
                             fontSize: settings.fontSize.round(),
