@@ -13,6 +13,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Copy that names Android things gets an `…Ios` key | partly: `test/architecture/raw_api_test.dart` fails on a raw platform check that picks such a key; nothing checks that the key exists |
 | Every `app_en.arb` key is in every `app_*.arb` | `scripts/check_release_ready.py` in `build-release.yml`, `release-ios.yml`, `build-pr.yml` |
 | Reader JavaScript works in WKWebView and Chromium | partly: reader tests in `integration-android.yml` and `integration-ios.yml` |
+| A scroll view that sets a padding adds `scrollEndInset` to its bottom | partly: `test/architecture/raw_api_test.dart` (a const padding only), `test/features/backup/backup_settings_screen_test.dart` (the Backup screen) |
 | A new plugin supports iOS 26 | partly: `build-ios-pr.yml` |
 | A new plugin's `Info.plist` string and required-reason APIs | nothing |
 | iOS builds after `ios/`, plugin or native asset changes | `build-ios-pr.yml`, `integration-ios.yml` |

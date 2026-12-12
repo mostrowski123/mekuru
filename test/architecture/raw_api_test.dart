@@ -370,6 +370,25 @@ final _rows = [
           (1, 'MlKitHandwriting, the one wrapper'),
     },
   ),
+  _Row(
+    'A vertical scroll view with a const padding of its own, which drops the '
+        "system bar's inset, so a pushed screen ends under Android's "
+        'navigation bar',
+    _constScrollPadding,
+    'a padding whose bottom adds scrollEndInset(context) '
+        '(lib/shared/widgets/scroll_end_inset.dart). A scroll view with no '
+        'padding adds the inset itself',
+    allowed: {
+      'lib/features/ankidroid/presentation/screens/anki_card_creation_screen.dart':
+          (1, 'ends above the Add to Anki button, which is in a SafeArea'),
+      'lib/features/reader/presentation/widgets/lookup_sheet.dart': (
+        1,
+        'the lookup sheet opens over a reader, which hides the system bars',
+      ),
+      'lib/features/reader/presentation/widgets/sentence_translation_view.dart':
+          (1, 'shown inside the lookup sheet, as above'),
+    },
+  ),
 ];
 
 /// The messages whose placeholder is named details or error but only ever
@@ -442,6 +461,43 @@ List<int> _refAfterAwait(String source) {
     }
   }
   return found.toList()..sort();
+}
+
+final _scrollView = RegExp(
+  r'\b(ListView|GridView|ReorderableListView)(\.\w+)?\(|'
+  r'\bSingleChildScrollView\(',
+);
+final _constPadding = RegExp(r'\bpadding:\s*const\b');
+final _horizontalScroll = RegExp(r'\bscrollDirection:\s*Axis\.horizontal\b');
+final _centredOrSafe = RegExp(r'\b(Center|SafeArea)\(\s*child:\s*$');
+
+/// Lines where a ListView, GridView, ReorderableListView or
+/// SingleChildScrollView that scrolls vertically is given a `const` padding:
+/// one that cannot hold the system bar's inset. Skipped: a scroll view that is
+/// the child of a SafeArea, and one that is the child of a Center (a short
+/// message in the middle of the screen). Not seen: a padding that is not
+/// const, a sliver list's last sliver, a control pinned under a scroll view.
+// shortcut: brackets inside strings are counted too.
+List<int> _constScrollPadding(String source) {
+  final found = <int>[];
+  for (final m in _scrollView.allMatches(source)) {
+    final before = source.substring(m.start < 80 ? 0 : m.start - 80, m.start);
+    if (_centredOrSafe.hasMatch(before)) continue;
+    // The call's own arguments are the text at bracket depth 1.
+    int? padding;
+    var horizontal = false;
+    var depth = 1;
+    for (var i = m.end; i < source.length && depth > 0; i++) {
+      final c = source[i];
+      if ('([{'.contains(c)) depth++;
+      if (')]}'.contains(c)) depth--;
+      if (depth != 1) continue;
+      if (_constPadding.matchAsPrefix(source, i) != null) padding = i;
+      if (_horizontalScroll.matchAsPrefix(source, i) != null) horizontal = true;
+    }
+    if (padding != null && !horizontal) found.add(_lineOf(source, padding));
+  }
+  return found;
 }
 
 int _lineOf(String source, int offset) {
