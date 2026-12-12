@@ -13,7 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, errors } from 'playwright-core';
+import { errors } from 'playwright-core';
+import { launch, readerPage } from './harness.mjs';
 
 const started = Date.now();
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -30,21 +31,9 @@ const dartCalls = matches(
   /'([a-z]\w*)\(|append: '(\w+)'/g,
 );
 
-// A phone's pixel ratio. Only the launch flag makes scroll offsets land on
-// device pixels, as Android's WebView does; deviceScaleFactor alone does not.
-// CHROME_PATH names another Chromium build to run, where Chrome is not installed.
-const browser = await chromium.launch({
-  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-  args: ['--force-device-scale-factor=2.625'],
-});
-let page = await browser.newPage({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2.625 });
-const pageErrors = [];
-page.on('pageerror', (e) => pageErrors.push(e.message));
-await page.route('http://viewer.localhost/**', (route) => {
-  const file = path.join(viewer, new URL(route.request().url()).pathname);
-  return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
-});
-await page.addInitScript({ path: path.join(here, 'stub.js') });
+const browser = await launch();
+let page = await readerPage(browser, viewer, [412, 800]);
+const pageErrors = page.thrown;
 
 // Before the first page load there is no stub yet, and so no calls.
 const mark = () => page.evaluate(() => window.__calls?.length ?? 0);
@@ -93,15 +82,8 @@ function expectLocation(loc, label) {
 // A page of its own with `file` from this folder opened by loadBook(args),
 // after running `before` there. Resolves once it has shown a page; p.thrown
 // collects its script errors.
-async function openBook(file, args, [width, height] = [412, 800], before = null) {
-  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2.625 });
-  p.thrown = [];
-  p.on('pageerror', (e) => p.thrown.push(e.message));
-  await p.route('http://viewer.localhost/**', (route) => {
-    const file = path.join(viewer, new URL(route.request().url()).pathname);
-    return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
-  });
-  await p.addInitScript({ path: path.join(here, 'stub.js') });
+async function openBook(file, args, size = [412, 800], before = null) {
+  const p = await readerPage(browser, viewer, size);
   await p.goto('http://viewer.localhost/reader.html');
   await p.waitForFunction(`window.__calls.some((c) => c.name === 'readyToLoad')`);
   const bytes = fs.readFileSync(path.join(here, file));
@@ -169,6 +151,22 @@ async function chapterStarts(p) {
     [index, page] = await where();
   }
   return [shown, total];
+}
+
+// The layouts a book is opened in: flow, two pages side by side, page size.
+const layouts = [
+  ['paginated', false, [412, 800]],
+  ['paginated', true, [900, 600]],
+  ['scrolled', false, [412, 800]],
+];
+
+// Expects next() to have shown every page of chapter 1 on page p, or the
+// first of every pair when two pages are side by side.
+async function expectEveryPageShown(p, twoPage, label) {
+  const [shown, total] = await chapterStarts(p);
+  const step = twoPage ? 2 : 1;
+  const all = Array.from({ length: Math.ceil(total / step) }, (_, i) => 1 + i * step).join();
+  expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
 }
 
 let firstPage; // the relocation the book opened on
@@ -603,15 +601,10 @@ const checks = [
     // language, though the text is Japanese, and no direction on its spine.
     // Dart sends 'rtl' with vertical text whichever way a book is read: laid
     // out 'ltr', Scroll View shows no page of vertical text.
-    const layouts = [
-      ['paginated', false, [412, 800]],
-      ['paginated', true, [900, 600]], // two pages side by side
-      ['scrolled', false, [412, 800]],
-    ];
     for (const [file, flow, twoPage, size] of [
       ...layouts.map((layout) => ['horizontal_rtl.epub', ...layout]),
-      ['calibre_en.epub', ...layouts[0]],
-      ['calibre_en.epub', ...layouts[2]],
+      ['calibre_en.epub', 'paginated', false, [412, 800]],
+      ['calibre_en.epub', 'scrolled', false, [412, 800]],
     ]) {
       const label = `${file}, ${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
       const args = `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null${twoPage ? ', 600' : ''}`;
@@ -636,13 +629,7 @@ const checks = [
         expect(modes.every((m) => m === 'vertical-rl'), `${label}: html and body are ${modes.join(', ')}`);
         expect(down > 0 && across < 1, `${label}: the text does not run down (steps ${down} down, ${across} across)`);
         expect(first.shown, `${label}: the chapter's first character is off screen, at ${first.x}, ${first.y}`);
-        if (flow === 'paginated') {
-          // Every page is shown, or every pair's first.
-          const [shown, total] = await chapterStarts(p);
-          const step = twoPage ? 2 : 1;
-          const all = Array.from({ length: Math.ceil(total / step) }, (_, i) => 1 + i * step).join();
-          expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
-        }
+        if (flow === 'paginated') await expectEveryPageShown(p, twoPage, label);
         if (p.thrown.length) throw new Error(`${label}: the page threw ${p.thrown.join(' | ')}`);
       } finally {
         await p.close();
@@ -715,9 +702,7 @@ const checks = [
     // takes. The width limit shows in horizontal text, where it made columns
     // narrower than the page and so cut the text at the page's edges.
     for (const [flow, twoPage, size, forced] of [
-      ['paginated', false, [412, 800]],
-      ['paginated', true, [900, 600]], // two pages side by side
-      ['scrolled', false, [412, 800]],
+      ...layouts,
       ['paginated', false, [412, 800], 'horizontal-tb'], // the reader turned it horizontal
     ]) {
       const label = `${forced ? 'horizontal text, ' : ''}${flow}${twoPage ? ', two pages' : ''} at ${size.join(' x ')}`;
@@ -736,12 +721,7 @@ const checks = [
           expect(body.join() === onePage.join(), `${label}: the body is ${body.join(' x ')} px on a page of ${onePage.join(' x ')}`);
         }
         expect(first.shown, `${label}: the chapter's first character is off screen, at ${first.x}, ${first.y}`);
-        if (flow === 'paginated') {
-          const [shown, total] = await chapterStarts(p);
-          const step = twoPage ? 2 : 1;
-          const all = Array.from({ length: Math.ceil(total / step) }, (_, i) => 1 + i * step).join();
-          expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
-        }
+        if (flow === 'paginated') await expectEveryPageShown(p, twoPage, label);
         if (p.thrown.length) throw new Error(`${label}: the page threw ${p.thrown.join(' | ')}`);
       } finally {
         await p.close();

@@ -1,15 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Sizes the test's view and draws it under a navigation bar [navigationBar]
-/// logical pixels tall. The app draws edge to edge, so a pushed screen reaches
-/// under Android's 3-button bar, whose height arrives as bottom padding.
+/// Sizes the test's view and draws it under a navigation bar 48 logical pixels
+/// tall. The app draws edge to edge, so a pushed screen reaches under
+/// Android's 3-button bar, whose height arrives as bottom padding.
 void drawUnderNavigationBar(
   WidgetTester tester, {
   Size size = const Size(1280, 800),
-  double navigationBar = 48,
 }) {
-  final insets = FakeViewPadding(bottom: navigationBar);
+  const insets = FakeViewPadding(bottom: 48);
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1.0

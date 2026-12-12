@@ -505,9 +505,7 @@ List<int> _scrollPaddingWithoutInset(String source) {
     final before = source.substring(m.start < 80 ? 0 : m.start - 80, m.start);
     if (_centredOrSafe.hasMatch(before)) continue;
     final arguments = _arguments(source, m.end);
-    if (arguments.any((a) => _horizontalScroll.matchAsPrefix(a.$2) != null)) {
-      continue;
-    }
+    if (arguments.any((a) => a.$2.startsWith(_horizontalScroll))) continue;
     final padding = arguments
         .where((a) => a.$2.startsWith('padding:'))
         .firstOrNull;

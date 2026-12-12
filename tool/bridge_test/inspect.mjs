@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { launch, readerPage } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const viewer = path.resolve(here, '../../assets/epub_viewer');
@@ -43,21 +43,10 @@ const args = [
   ...(opt['two-up'] ? [opt['two-up']] : []),
 ].join(', ');
 
-// The same browser, routes and stub as run.mjs: change both.
-const browser = await chromium.launch({
-  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-  args: ['--force-device-scale-factor=2.625'],
-});
-const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2.625 });
-const thrown = [];
+const browser = await launch();
+const page = await readerPage(browser, viewer, [width, height]);
 const lines = [];
-page.on('pageerror', (e) => thrown.push(e.message));
 page.on('console', (m) => lines.push(`${m.type()}: ${m.text()}`.slice(0, 300)));
-await page.route('http://viewer.localhost/**', (route) => {
-  const asset = path.join(viewer, new URL(route.request().url()).pathname);
-  return fs.existsSync(asset) ? route.fulfill({ path: asset }) : route.fulfill({ status: 404 });
-});
-await page.addInitScript({ path: path.join(here, 'stub.js') });
 
 const names = (from = 0) => page.evaluate((f) => window.__calls.slice(f).map((c) => c.name), from);
 // Waits for a pageChars call past index `from`; false when none comes.
@@ -169,7 +158,7 @@ try {
 } catch (e) {
   report.failed = e.message.split('\n')[0];
 } finally {
-  report.thrown = thrown;
+  report.thrown = page.thrown;
   report.consoleErrors = lines.filter((l) => l.startsWith('error')).slice(-20);
   if (opt.logs) report.logs = lines.slice(-60);
   await browser.close();

@@ -238,16 +238,14 @@ void main() {
       );
     },
   );
+
   testWidgets('its last button stays above a 3-button navigation bar', (
     tester,
   ) async {
     drawUnderNavigationBar(tester);
     await open(tester);
 
-    expectAboveNavigationBar(
-      tester,
-      find.byWidgetPredicate((w) => w is ButtonStyleButton).last,
-    );
+    expectAboveNavigationBar(tester, find.bySubtype<ButtonStyleButton>().last);
   });
 
   testWidgets('a running page-loop scan is headed by the backend running it', (
