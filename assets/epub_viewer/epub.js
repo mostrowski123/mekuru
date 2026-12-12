@@ -5697,6 +5697,14 @@ class Contents {
     range.selectNodeContents(content);
     rect = range.getBoundingClientRect();
     height = rect.bottom;
+    // [MEKURU PATCH] The range's box holds the text and the boxes of the
+    // body's children. A float that a page break moved to the next page is
+    // outside both, so a picture floated at the end of a chapter sat on a
+    // page that was never counted, and the reader never showed it. Pictures
+    // count as well.
+    this.document.querySelectorAll("img, svg").forEach(picture => {
+      height = Math.max(height, picture.getBoundingClientRect().bottom);
+    });
     return Math.round(height);
   }
 
