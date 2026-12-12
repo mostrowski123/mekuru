@@ -371,13 +371,12 @@ final _rows = [
     },
   ),
   _Row(
-    'A vertical scroll view with a const padding of its own, which drops the '
-        "system bar's inset, so a pushed screen ends under Android's "
-        'navigation bar',
-    _constScrollPadding,
+    "A vertical scroll view whose padding leaves out the system bar's inset, "
+        "so a pushed screen ends under Android's navigation bar",
+    _scrollPaddingWithoutInset,
     'a padding whose bottom adds scrollEndInset(context) '
-        '(lib/shared/widgets/scroll_end_inset.dart). A scroll view with no '
-        'padding adds the inset itself',
+        '(lib/shared/widgets/scroll_end_inset.dart). A ListView or GridView '
+        'with no padding adds the inset itself',
     allowed: {
       'lib/features/ankidroid/presentation/screens/anki_card_creation_screen.dart':
           (1, 'ends above the Add to Anki button, which is in a SafeArea'),
@@ -467,35 +466,56 @@ final _scrollView = RegExp(
   r'\b(ListView|GridView|ReorderableListView)(\.\w+)?\(|'
   r'\bSingleChildScrollView\(',
 );
-final _constPadding = RegExp(r'\bpadding:\s*const\b');
-final _horizontalScroll = RegExp(r'\bscrollDirection:\s*Axis\.horizontal\b');
+final _horizontalScroll = RegExp(r'scrollDirection:\s*Axis\.horizontal\b');
 final _centredOrSafe = RegExp(r'\b(Center|SafeArea)\(\s*child:\s*$');
 
-/// Lines where a ListView, GridView, ReorderableListView or
-/// SingleChildScrollView that scrolls vertically is given a `const` padding:
-/// one that cannot hold the system bar's inset. Skipped: a scroll view that is
-/// the child of a SafeArea, and one that is the child of a Center (a short
-/// message in the middle of the screen). Not seen: a padding that is not
-/// const, a sliver list's last sliver, a control pinned under a scroll view.
+/// The arguments of the call whose opening bracket is just before [start],
+/// each with the offset it starts at.
 // shortcut: brackets inside strings are counted too.
-List<int> _constScrollPadding(String source) {
+List<(int, String)> _arguments(String source, int start) {
+  final arguments = <(int, String)>[];
+  var from = start;
+  var depth = 1;
+  for (var i = start; i < source.length && depth > 0; i++) {
+    final c = source[i];
+    if ('([{'.contains(c)) depth++;
+    if (')]}'.contains(c)) depth--;
+    if (depth == 0 || depth == 1 && c == ',') {
+      final text = source.substring(from, i);
+      final indent = text.length - text.trimLeft().length;
+      arguments.add((from + indent, text.trim()));
+      from = i + 1;
+    }
+  }
+  return arguments;
+}
+
+/// Lines where a ListView, GridView, ReorderableListView or
+/// SingleChildScrollView that scrolls vertically is given a padding without
+/// scrollEndInset: its last items end under the system bar. A
+/// ReorderableListView with no padding is found too, since it never adds the
+/// inset itself. Skipped: a scroll view that is the child of a SafeArea, and
+/// one that is the child of a Center (a short message in the middle of the
+/// screen). Not seen: a SingleChildScrollView with no padding (nearly all are
+/// a dialog's content), a sliver list's last sliver, a control pinned under a
+/// scroll view.
+List<int> _scrollPaddingWithoutInset(String source) {
   final found = <int>[];
   for (final m in _scrollView.allMatches(source)) {
     final before = source.substring(m.start < 80 ? 0 : m.start - 80, m.start);
     if (_centredOrSafe.hasMatch(before)) continue;
-    // The call's own arguments are the text at bracket depth 1.
-    int? padding;
-    var horizontal = false;
-    var depth = 1;
-    for (var i = m.end; i < source.length && depth > 0; i++) {
-      final c = source[i];
-      if ('([{'.contains(c)) depth++;
-      if (')]}'.contains(c)) depth--;
-      if (depth != 1) continue;
-      if (_constPadding.matchAsPrefix(source, i) != null) padding = i;
-      if (_horizontalScroll.matchAsPrefix(source, i) != null) horizontal = true;
+    final arguments = _arguments(source, m.end);
+    if (arguments.any((a) => _horizontalScroll.matchAsPrefix(a.$2) != null)) {
+      continue;
     }
-    if (padding != null && !horizontal) found.add(_lineOf(source, padding));
+    final padding = arguments
+        .where((a) => a.$2.startsWith('padding:'))
+        .firstOrNull;
+    if (padding == null) {
+      if (m[1] == 'ReorderableListView') found.add(_lineOf(source, m.start));
+    } else if (!padding.$2.contains('scrollEndInset(')) {
+      found.add(_lineOf(source, padding.$1));
+    }
   }
   return found;
 }
