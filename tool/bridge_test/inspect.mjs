@@ -11,6 +11,7 @@
 //   --two-up N          twoPageMinWidth: two pages side by side from N px wide
 //   --goto HREF         show this place before measuring
 //   --turns N           next() this many times, a line of the report each (6)
+//   --eval JS           also report what this expression gives in the page
 //   --out DIR           save a screenshot of the first page and of each turn
 //   --logs              include the page's last 60 console lines
 //
@@ -109,8 +110,8 @@ function probe() {
     body: { ...style(doc.body), box: box(doc.body) },
     iframe: box(doc.defaultView.frameElement),
     isJapanese: doc.body.matches(':lang(ja)'),
-    images: doc.images.length,
-    brokenImages: [...doc.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.getAttribute('src')),
+    // Each picture's box in the page, and its own size: 0 x 0 did not load.
+    images: [...doc.images].map((i) => ({ src: i.getAttribute('src'), box: box(i), natural: [i.naturalWidth, i.naturalHeight] })),
   };
   out.layout = { name: layout.name, width: layout.width, height: layout.height, pageWidth: layout.pageWidth,
     delta: layout.delta, divisor: layout.divisor, axis: rendition.manager.settings.axis,
@@ -151,6 +152,7 @@ try {
   if (report.opened) {
     Object.assign(report, await page.evaluate(probe));
     report.place = await page.evaluate(place);
+    if (opt.eval) report.eval = await page.evaluate(opt.eval).catch((e) => `threw ${e.message.split('\n')[0]}`);
     await shot('page-0');
     report.turns = [];
     for (let i = 1; i <= turns; i++) {
