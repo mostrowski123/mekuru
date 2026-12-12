@@ -737,6 +737,35 @@ const checks = [
     }
   }],
 
+  ['a picture that a page break moves to a page of its own gets that page', async () => {
+    // float_page.epub (make_epub.py): chapter one's floated picture does not
+    // fit beside the heading, so it starts the second page, and the text
+    // after it stays on the first. epub.js measured a chapter by its text.
+    const p = await openBook('float_page.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
+    try {
+      const picture = () => p.evaluate(() => {
+        const img = rendition.getContents()[0].document.querySelector('img');
+        const box = img.getBoundingClientRect();
+        // Where the picture is on the page the reader shows.
+        const down = img.ownerDocument.defaultView.frameElement.getBoundingClientRect().top -
+          rendition.manager.container.getBoundingClientRect().top;
+        const { start } = rendition.currentLocation();
+        return { index: start.index, total: start.displayed.total, top: Math.round(down + box.top),
+          bottom: Math.round(down + box.bottom), page: rendition.manager.container.clientHeight };
+      });
+      let at = await picture();
+      expect(at.top >= at.page, `the picture is on the first page, from ${at.top} px down: the book does not test this`);
+      expect(at.total === 2, `chapter 1 has ${at.total} page, and its picture is ${at.top} px down a page ${at.page} px tall`);
+      await turned(p, 'next()');
+      at = await picture();
+      expect(at.index === 0 && at.top >= 0 && at.bottom <= at.page,
+        `after next() the picture is at ${at.top} to ${at.bottom} px, in chapter ${at.index + 1}`);
+      if (p.thrown.length) throw new Error(`the page threw ${p.thrown.join(' | ')}`);
+    } finally {
+      await p.close();
+    }
+  }],
+
   ['line and letter spacing reach the text and leave the furigana alone', async () => {
     // What buildReaderTheme sends for line spacing 1.8 and letter spacing
     // +10% (reader_display_settings_mapper.dart). book.epub's first

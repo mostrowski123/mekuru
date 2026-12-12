@@ -221,12 +221,28 @@ root_box_entries = entries[:2] + [
     ('OEBPS/c2.xhtml', chapter('第二章', 2, style=ROOT_BOX), zipfile.ZIP_DEFLATED),
 ]
 
+# float_page.epub: book.epub with chapter one a heading and then a floated
+# picture too wide for the rest of the page, with a line of text after it,
+# as the portrait on the cover of the IDPF's Kusamakura sample is. The page
+# break moves the picture to a page of its own while the text stays on the
+# first.
+float_page_entries = entries[:2] + [
+    ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-12'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ('OEBPS/c1.xhtml', chapter('第一章', 0).replace(
+        '</h1>', '</h1><div><img style="float:left;width:300px;height:300px" src="i.png" alt=""/>'
+        '<p>短い文。</p></div>'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/c2.xhtml', chapter('第二章', 2), zipfile.ZIP_DEFLATED),
+    ('OEBPS/i.png', png, zipfile.ZIP_STORED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
                     ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
                     ('fixed_layout.epub', fixed_layout_entries),
                     ('calibre_en.epub', calibre_entries), ('nav_subfolder.epub', nav_subfolder_entries),
-                    ('ncx_subfolder.epub', ncx_subfolder_entries), ('root_box.epub', root_box_entries)]:
+                    ('ncx_subfolder.epub', ncx_subfolder_entries), ('root_box.epub', root_box_entries),
+                    ('float_page.epub', float_page_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:
