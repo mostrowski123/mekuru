@@ -5,7 +5,7 @@ import 'package:mekuru/features/library/presentation/providers/library_providers
 import 'package:mekuru/features/library/presentation/widgets/book_cover_image.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
-import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// The Recent tab: every book the user has opened, most recent first,
 /// across folders and collections.
@@ -27,10 +27,7 @@ class RecentlyReadScreen extends ConsumerWidget {
           ),
         ),
         _ => ListView.builder(
-          padding: EdgeInsets.only(
-            top: 8,
-            bottom: 8 + glassTabBarInset(context),
-          ),
+          padding: EdgeInsets.only(top: 8, bottom: 8 + scrollEndInset(context)),
           itemCount: books.length,
           itemBuilder: (context, i) => _RecentBookTile(book: books[i]),
         ),

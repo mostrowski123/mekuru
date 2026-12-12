@@ -53,6 +53,7 @@ import 'package:mekuru/shared/theme/app_theme.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 import 'package:mekuru/shared/utils/pending_drag_order.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
@@ -278,7 +279,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       floatingActionButton: _isSelectionMode
           ? null
           : Padding(
-              padding: EdgeInsets.only(bottom: glassTabBarInset(context)),
+              // Above the floating glass tab bar on iOS. On Android the
+              // Scaffold already lifts the button above the navigation bar.
+              padding: EdgeInsets.only(
+                bottom: usesGlassTabBar
+                    ? MediaQuery.paddingOf(context).bottom
+                    : 0,
+              ),
               child: FloatingActionButton(
                 onPressed: importState.isImporting
                     ? null
@@ -436,7 +443,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + glassTabBarInset(context)),
+      padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + scrollEndInset(context)),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -583,7 +590,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             16,
             16,
             16,
-            16 + glassTabBarInset(context),
+            16 + scrollEndInset(context),
           ),
           sliver: SliverGrid(
             gridDelegate: _libraryGridDelegate(context, ref),
@@ -2484,7 +2491,12 @@ class _CollectionFolderScreenState
               childBuilder: (itemBuilder) => GridView.builder(
                 key: _gridKey,
                 controller: _scrollController,
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + scrollEndInset(context),
+                ),
                 gridDelegate: _libraryGridDelegate(context, ref),
                 itemCount: members.length,
                 itemBuilder: (context, index) =>

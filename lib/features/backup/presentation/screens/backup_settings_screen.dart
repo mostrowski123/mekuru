@@ -17,6 +17,7 @@ import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/format_bytes.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:path/path.dart' as p;
 
@@ -98,7 +99,7 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     required AsyncValue<List<BackupFileInfo>> backupHistory,
   }) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + scrollEndInset(context)),
       children: [
         if (isWorking) const LinearProgressIndicator(),
         _KindCard(

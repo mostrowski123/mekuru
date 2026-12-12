@@ -6,6 +6,7 @@ import 'package:mekuru/features/settings/presentation/widgets/home_tab_ui.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Settings > Navigation bar: which tabs the bottom bar shows, in what
 /// order. Changes apply at once.
@@ -32,7 +33,7 @@ class NavigationBarSettingsScreen extends ConsumerWidget {
             ),
           ),
         ),
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.only(bottom: 8 + scrollEndInset(context)),
         itemCount: layout.order.length,
         onReorderItem: (oldIndex, newIndex) {
           final order = List.of(layout.order);

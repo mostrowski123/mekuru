@@ -30,6 +30,7 @@ import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/utils/pending_drag_order.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Screen for managing imported Yomitan dictionaries.
@@ -140,7 +141,10 @@ class _DictionaryManagerScreenState
                 );
                 final displayList = _localOrder ?? dictionaries;
                 return ReorderableListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.only(
+                    top: 8,
+                    bottom: 8 + scrollEndInset(context),
+                  ),
                   itemCount: displayList.length,
                   onReorderItem: (oldIndex, newIndex) {
                     final reordered = List.of(displayList);

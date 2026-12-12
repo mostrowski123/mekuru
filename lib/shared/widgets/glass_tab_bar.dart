@@ -6,11 +6,6 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 /// screens scroll under; Android keeps the Material NavigationBar.
 bool get usesGlassTabBar => defaultTargetPlatform == TargetPlatform.iOS;
 
-/// Space a tab screen's scroll view leaves after its last item, so the
-/// content can scroll clear of the floating glass tab bar. Zero on Android.
-double glassTabBarInset(BuildContext context) =>
-    usesGlassTabBar ? MediaQuery.paddingOf(context).bottom : 0;
-
 /// Keeps a screen out of the strip iPhone Duo reserves along one side for the
 /// status bar and the tab bar. The strip keeps the colour of a page, so it
 /// never shows as a black bar. Other devices have no strip and nothing changes.

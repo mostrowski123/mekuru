@@ -19,8 +19,8 @@ import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/utils/text_insert.dart';
-import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Dictionary search screen with live fuzzy search.
 ///
@@ -708,9 +708,7 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
           child: Center(child: addDefinition),
         ),
       ),
-      SliverToBoxAdapter(
-        child: SizedBox(height: 16 + glassTabBarInset(context)),
-      ),
+      SliverToBoxAdapter(child: SizedBox(height: 16 + scrollEndInset(context))),
     ];
 
     return CustomScrollView(key: ValueKey(_resultsQuery), slivers: slivers);

@@ -4,6 +4,7 @@ import 'package:mekuru/features/settings/presentation/screens/attributions_scree
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -30,7 +31,12 @@ class AboutScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(l10n.settingsAboutMekuruTitle)),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + scrollEndInset(context),
+            ),
             children: [
               const SizedBox(height: 24),
               Center(

@@ -54,111 +54,114 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.feedbackTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.feedbackNameLabel,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(),
-                          hintText: l10n.feedbackNameHint,
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.feedbackNameLabel,
+                          style: theme.textTheme.labelMedium,
                         ),
-                        keyboardType: TextInputType.text,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.feedbackEmailLabel,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: _emailController,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(),
-                          hintText: l10n.feedbackEmailHint,
-                        ),
-                        keyboardType: TextInputType.emailAddress,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Text(
-                            l10n.feedbackMessageLabel,
-                            style: theme.textTheme.labelMedium,
+                        const SizedBox(height: 4),
+                        TextFormField(
+                          controller: _nameController,
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            hintText: l10n.feedbackNameHint,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.feedbackRequired,
-                            style: theme.textTheme.labelMedium,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: _messageController,
-                        minLines: 5,
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(),
-                          hintText: l10n.feedbackMessageHint,
+                          keyboardType: TextInputType.text,
                         ),
-                        keyboardType: TextInputType.multiline,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return l10n.feedbackMessageRequiredError;
-                          }
-                          return null;
-                        },
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
-                        inputFormatters: [
-                          LengthLimitingTextInputFormatter(4096),
-                        ],
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.feedbackEmailLabel,
+                          style: theme.textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        TextFormField(
+                          controller: _emailController,
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            hintText: l10n.feedbackEmailHint,
+                          ),
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Text(
+                              l10n.feedbackMessageLabel,
+                              style: theme.textTheme.labelMedium,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.feedbackRequired,
+                              style: theme.textTheme.labelMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        TextFormField(
+                          controller: _messageController,
+                          minLines: 5,
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            hintText: l10n.feedbackMessageHint,
+                          ),
+                          keyboardType: TextInputType.multiline,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return l10n.feedbackMessageRequiredError;
+                            }
+                            return null;
+                          },
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(4096),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(l10n.commonSubmit),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(l10n.commonSubmit),
+                ),
               ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => Navigator.pop(context, null),
-                child: Text(l10n.commonCancel),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.pop(context, null),
+                  child: Text(l10n.commonCancel),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

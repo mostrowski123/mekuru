@@ -8,6 +8,7 @@ import 'package:mekuru/features/wanikani/presentation/providers/wanikani_provide
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// User-facing text for a failed link or sync. Only the token rejection and
@@ -129,7 +130,7 @@ class _WanikaniSettingsScreenState
     return Scaffold(
       appBar: AppBar(title: Text(l10n.readerFuriganaWanikani)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + scrollEndInset(context)),
         children: [
           Text(l10n.wanikaniSettingsIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),

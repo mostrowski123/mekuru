@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -24,7 +25,7 @@ class AttributionsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.attributionsTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + scrollEndInset(context)),
         children: [
           const OcrAttributions(),
           const _WordAudioAttribution(),

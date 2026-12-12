@@ -15,6 +15,7 @@ import 'package:mekuru/features/settings/presentation/widgets/ocr_attributions.d
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -446,7 +447,12 @@ class _ProUpgradeScreenState extends ConsumerState<ProUpgradeScreen> {
           _isLoading
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + scrollEndInset(context),
+                  ),
                   children: [
                     if (_snapshot.isUnlocked) ...[
                       Card(

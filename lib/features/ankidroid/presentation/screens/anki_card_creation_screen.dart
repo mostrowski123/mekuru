@@ -541,21 +541,24 @@ class _AnkiCardCreationScreenState
             ),
           ),
         // Send button
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _isSending || _selectedDeckId == null
-                  ? null
-                  : _sendNote,
-              child: _isSending
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.ankidroidCardAddToAnki),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _isSending || _selectedDeckId == null
+                    ? null
+                    : _sendNote,
+                child: _isSending
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n.ankidroidCardAddToAnki),
+              ),
             ),
           ),
         ),

@@ -10,7 +10,7 @@ import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
-import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
+import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Graded readers by NPO Tadoku Supporters: level chips, search and a grid
 /// of covers.
@@ -40,7 +40,7 @@ class TadokuTab extends ConsumerWidget {
                       16,
                       4,
                       16,
-                      16 + glassTabBarInset(context),
+                      16 + scrollEndInset(context),
                     ),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
