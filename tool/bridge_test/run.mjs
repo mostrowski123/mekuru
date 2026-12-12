@@ -638,11 +638,16 @@ const checks = [
 
   ['a fixed-layout book keeps its own writing mode when the reader would turn it vertical', async () => {
     // fixed_layout.epub (make_epub.py): horizontal_rtl.epub as
-    // pre-paginated pages, drawn for their size.
+    // pre-paginated pages, drawn for their size. Its root keeps its own box
+    // too, which the reader takes from a book it pages itself.
     const p = await openBook('fixed_layout.epub', `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "vertical-rl", "book", 1, null`);
     try {
-      const mode = await p.evaluate(() => getComputedStyle(rendition.getContents()[0].document.documentElement).writingMode);
+      const [mode, margin] = await p.evaluate(() => {
+        const root = rendition.getContents()[0].document.documentElement;
+        return [getComputedStyle(root).writingMode, root.style.getPropertyValue('margin')];
+      });
       expect(mode === 'horizontal-tb', `the page's writing mode is ${mode}`);
+      expect(margin === '', `the reader set the root's margin to ${margin}`);
       if (p.thrown.length) throw new Error(`the page threw ${p.thrown.join(' | ')}`);
     } finally {
       await p.close();

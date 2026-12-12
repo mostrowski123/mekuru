@@ -86,6 +86,26 @@ function forceSectionWritingMode(doc) {
 
 book.spine.hooks.content.register(forceSectionWritingMode);
 
+// A book can give its root a box of its own: the IDPF's Kusamakura sample
+// has html { margin: auto 1em; padding: 1em 0; max-height: 28em }, lines of
+// 28 characters in the middle of the page. epub.js sizes the body and pages
+// the root's whole height, so such a root sat in the middle of its chapter's
+// pages: pages came up blank and lines were cut between two. The page's
+// margins are the reader's, so the root's own box goes, as important inline
+// style, before epub.js lays the section out. A fixed-layout book keeps it:
+// its pages are drawn for their size. Attributes only, as above.
+function resetSectionRootBox(doc) {
+  if (rendition && rendition.settings.layout === 'pre-paginated') return;
+  var style = doc.documentElement.style;
+  if (!style) return;
+  style.setProperty('margin', '0', 'important');
+  style.setProperty('padding', '0', 'important');
+  style.setProperty('max-width', 'none', 'important');
+  style.setProperty('max-height', 'none', 'important');
+}
+
+book.spine.hooks.content.register(resetSectionRootBox);
+
 function callDart(name) {
   var args = Array.prototype.slice.call(arguments, 1);
   try {
