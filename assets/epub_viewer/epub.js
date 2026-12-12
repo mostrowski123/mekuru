@@ -5674,10 +5674,8 @@ class Contents {
     // text.
     let left = rect.left;
     let right = rect.right;
-    content.querySelectorAll("img, svg").forEach(picture => {
-      let box = picture.getBoundingClientRect();
-      let beside = box.width && (box.left >= rect.right || box.right <= rect.left);
-      if (!beside || this.placedOnPage(picture)) return;
+    let beside = box => box.width && (box.left >= rect.right || box.right <= rect.left);
+    this.movedPictures(content, beside).forEach(box => {
       left = Math.min(left, box.left);
       right = Math.max(right, box.right);
     });
@@ -5716,22 +5714,28 @@ class Contents {
     // chapter sat on a page that was never counted. A picture that lies
     // wholly below the text counts too. One that only reaches past it does
     // not: its page is already counted.
-    content.querySelectorAll("img, svg").forEach(picture => {
-      let box = picture.getBoundingClientRect();
-      let below = box.height && box.top >= rect.bottom;
-      if (below && !this.placedOnPage(picture)) height = Math.max(height, box.bottom);
+    let below = box => box.height && box.top >= rect.bottom;
+    this.movedPictures(content, below).forEach(box => {
+      height = Math.max(height, box.bottom);
     });
     return Math.round(height);
   }
 
-  // [MEKURU PATCH] Whether a picture was taken out of the text's flow and
-  // placed on the page, as reader_bridge.js fitImagePage() places the picture
-  // of an image page. Such a picture is where it was put, not where a page
-  // break moved it: counted as beside the text, it widened its section with
-  // every measurement.
-  placedOnPage(picture) {
-    let position = this.window.getComputedStyle(picture).position;
-    return position === "absolute" || position === "fixed";
+  // [MEKURU PATCH] The boxes of the pictures in `content` that `outside`
+  // finds beyond the text, where a page break moved them. A picture taken
+  // out of the text's flow and placed on the page, as reader_bridge.js
+  // fitImagePage() places the picture of an image page, is left out. It is
+  // where it was put: counted as beside the text, it widened its section
+  // with every measurement.
+  movedPictures(content, outside) {
+    let boxes = [];
+    content.querySelectorAll("img, svg").forEach(picture => {
+      let box = picture.getBoundingClientRect();
+      if (!outside(box)) return;
+      let position = this.window.getComputedStyle(picture).position;
+      if (position !== "absolute" && position !== "fixed") boxes.push(box);
+    });
+    return boxes;
   }
 
   /**
