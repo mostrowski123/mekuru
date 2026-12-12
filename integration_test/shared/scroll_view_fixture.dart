@@ -549,12 +549,39 @@ Future<void> waitForGeneratedRuby(
   throw TestFailure('No generated furigana appeared.');
 }
 
+/// The distance from the line of the character at a CFI to the line before
+/// it (the line after it for a paragraph's first line), measured from the
+/// glyphs. `charBox().line` is 1.5 times the font size when the book sets no
+/// line height, and a font's own line can be taller: with Hiragino on iOS the
+/// first line on screen then measured 1.02 "lines" from the edge.
+const _linePitchJs =
+    'function _linePitch(contents, cfi, vertical) {'
+    '  var range = contents.range(cfi), node = range && range.startContainer;'
+    '  if (!node || node.nodeType !== Node.TEXT_NODE) return null;'
+    '  var probe = contents.document.createRange();'
+    '  var at = function (i) {'
+    '    probe.setStart(node, i); probe.setEnd(node, i + 1);'
+    '    var r = probe.getBoundingClientRect();'
+    '    return vertical ? r.top : -r.right;'
+    '  };'
+    '  var start = Math.min(range.startOffset, node.length - 1);'
+    '  var here = at(start), text = node.textContent;'
+    '  for (var i = start - 1; i >= 0; i--) {'
+    '    if (!/\\s/.test(text[i]) && here - at(i) > 0.5) return here - at(i);'
+    '  }'
+    '  for (var j = start + 1; j < text.length; j++) {'
+    '    if (!/\\s/.test(text[j]) && at(j) - here > 0.5) return at(j) - here;'
+    '  }'
+    '  return null;'
+    '}';
+
 /// The reader's scroll-view state. `pos` is the distance scrolled from the
 /// start of the strip and `screen` one screen's length, both along its axis.
 Future<Map<String, dynamic>> _scrollState(CustomEpubController controller) =>
     evalJson(
       controller,
       '(function () {'
+      '$_linePitchJs'
       '  var m = rendition.manager, c = m.container;'
       '  var vertical = m.settings.axis === "vertical";'
       '  var e = scrollEdges();'
@@ -563,9 +590,10 @@ Future<Map<String, dynamic>> _scrollState(CustomEpubController controller) =>
       '  var box = v.contents.charBox(loc.start.cfi);'
       '  var frame = v.iframe.getBoundingClientRect();'
       '  var edge = c.getBoundingClientRect();'
+      '  var pitch = box && _linePitch(v.contents, loc.start.cfi, vertical);'
       '  var firstLine = box && (vertical'
-      '    ? (frame.top + box.rect.top - edge.top) / box.line'
-      '    : (edge.right - frame.left - box.rect.right) / box.line);'
+      '    ? (frame.top + box.rect.top - edge.top) / pitch'
+      '    : (edge.right - frame.left - box.rect.right) / pitch);'
       '  var text = v.contents.document.createRange();'
       '  text.selectNodeContents(v.contents.document.body);'
       '  var textEnd = frame.left + text.getBoundingClientRect().left;'
@@ -574,6 +602,8 @@ Future<Map<String, dynamic>> _scrollState(CustomEpubController controller) =>
       '  return JSON.stringify({'
       '    sideMargin: edge.left,'
       '    firstLine: firstLine,'
+      '    line: box && box.line,'
+      '    pitch: pitch,'
       '    endGap: endGap,'
       '    length: vertical ? c.scrollHeight : c.scrollWidth,'
       '    flow: rendition.settings.flow,'
