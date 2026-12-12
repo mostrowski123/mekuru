@@ -18,7 +18,6 @@ import '../../../../test_app.dart';
 
 Future<ProviderContainer> _pumpSheet(
   WidgetTester tester, {
-  String? bookLanguage = 'ja',
   void Function(String, Object)? onSettingChanged,
   FakeWanikaniStorage? wanikaniStorage,
 }) async {
@@ -38,7 +37,6 @@ Future<ProviderContainer> _pumpSheet(
       child: buildLocalizedTestApp(
         home: Scaffold(
           body: EpubReaderSettingsSheet(
-            bookLanguage: bookLanguage,
             onSettingChanged: onSettingChanged ?? (_, _) {},
           ),
         ),
@@ -185,7 +183,7 @@ void main() {
   ) async {
     // Calibre writes English on a book that names no language, a Japanese
     // one included.
-    final container = await _pumpSheet(tester, bookLanguage: 'en');
+    final container = await _pumpSheet(tester);
     container
         .read(readerSettingsProvider.notifier)
         .applyBookDefaults(bookId: 1, language: 'en', hasVerticalCss: false);

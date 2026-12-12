@@ -1,11 +1,11 @@
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 
-/// Whether a book supports vertical text display.
-///
-/// Only CJK languages (Japanese, Chinese, Korean) support vertical text.
-/// English and other LTR-language books should never be displayed vertically.
+/// Whether a book's language is one written vertically: Japanese, Chinese or
+/// Korean. Decides only how a book first opens. The reader can turn any book
+/// vertical, since the language a book names is often wrong: Calibre writes
+/// English on a Japanese book that names none.
 /// Returns `true` for `null` language (legacy books assumed Japanese).
-bool bookSupportsVerticalText(String? language) {
+bool bookLanguageIsCjk(String? language) {
   if (language == null) return true;
   final lang = language.toLowerCase();
   return lang == 'ja' || lang == 'zh' || lang == 'ko';
@@ -53,7 +53,7 @@ bool bookStyledVertical({
   String? primaryWritingMode,
   bool? hasVerticalCss,
 }) {
-  if (!bookSupportsVerticalText(language)) return false;
+  if (!bookLanguageIsCjk(language)) return false;
   if (primaryWritingMode != null) {
     return primaryWritingMode.contains('vertical');
   }
@@ -80,7 +80,7 @@ bool defaultVerticalText({
       primaryWritingMode: primaryWritingMode,
       hasVerticalCss: hasVerticalCss,
     ) ||
-    (bookSupportsVerticalText(language) &&
+    (bookLanguageIsCjk(language) &&
         primaryWritingMode == null &&
         pageProgressionDirection == 'rtl');
 

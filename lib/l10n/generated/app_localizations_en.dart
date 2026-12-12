@@ -1658,10 +1658,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerThisBook => 'This book';
 
   @override
-  String get readerVerticalTextUnavailable =>
-      'Not available for this book\'s language';
-
-  @override
   String get readerReadingDirectionTitle => 'Reading Direction';
 
   @override

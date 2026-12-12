@@ -2844,12 +2844,6 @@ abstract class AppLocalizations {
   /// **'This book'**
   String get readerThisBook;
 
-  /// Subtitle shown when vertical text is unavailable for the current book.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available for this book\'s language'**
-  String get readerVerticalTextUnavailable;
-
   /// Title for the per-book reading direction setting.
   ///
   /// In en, this message translates to:

@@ -1586,9 +1586,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerThisBook => '本书';
 
   @override
-  String get readerVerticalTextUnavailable => '本书的语言暂不支持竖排显示';
-
-  @override
   String get readerReadingDirectionTitle => '阅读方向';
 
   @override
@@ -6223,9 +6220,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get readerThisBook => '本书';
-
-  @override
-  String get readerVerticalTextUnavailable => '本书的语言暂不支持竖排显示';
 
   @override
   String get readerReadingDirectionTitle => '阅读方向';

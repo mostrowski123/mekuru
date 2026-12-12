@@ -25,7 +25,7 @@ When you open a book for the first time, **Vertical Text** and **Reading Directi
 
 ### This book
 
-- **Vertical Text** shows the book in tategaki (vertical writing: top to bottom, lines from right to left), also a book made in horizontal text. Only Japanese, Chinese and Korean books can use it. For other books the switch is grayed out and says "Not available for this book's language". Turning it on leaves a fixed-layout book (pages drawn at a set size) as it was made.
+- **Vertical Text** shows the book in tategaki (vertical writing: top to bottom, lines from right to left), also a book made in horizontal text. It works for a book in any language, so a Japanese book whose file names another language can use it too. Turning it on leaves a fixed-layout book (pages drawn at a set size) as it was made.
 - **Reading Direction** is **Right to Left** or **Left to Right**. It sets which way pages turn, which screen edge goes forward, and which way the seek bar runs.
 - **Furigana** sets which kanji get small kana readings: **Off**, **Book**, **All kanji**, **JLPT** or **WaniKani**. See [Furigana](furigana.md).
 
@@ -93,7 +93,6 @@ See [Reading Manga](../manga/cbz-reading.md) and [Custom OCR Server](../manga/cu
 
 ## If something goes wrong
 
-- **Vertical Text is grayed out.** The book's language is not Japanese, Chinese or Korean.
 - **Split Vertical Text is grayed out.** Turn off **Scroll View**. In Quick Settings, also turn on **Vertical Text**.
 - **"This book was not originally formatted for vertical text. Some display issues may occur."** Turn **Vertical Text** off again if the pages look wrong. The opposite note appears when you turn a vertical book horizontal.
 - **"Couldn't load this font; showing the book's own font."** The font you chose is damaged, or its file is no longer in Mekuru (for example after restoring a reading data backup on another phone). Add the font again or pick another one.

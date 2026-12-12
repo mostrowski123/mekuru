@@ -213,9 +213,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   // From a long press or double tap until the zoom viewer closes.
   bool _openingImage = false;
 
-  // Book language (from DB or re-parsed for legacy books).
-  String? _bookLanguage;
-
   /// The pending touch-down (normalized), for swipe vs. tap detection.
   /// [ScrollEdges] is where the scroll-view strip stood then; the bridge only
   /// sends it in scroll view, so non-null also means "a drag scrolls
@@ -258,7 +255,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
       // Apply book-specific defaults (or per-book overrides if the user
       // previously changed the display settings for this book).
-      _bookLanguage = widget.book.language;
       ref
           .read(readerSettingsProvider.notifier)
           .applyBookDefaults(
@@ -838,7 +834,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             epubPath,
           );
           if (!mounted) return;
-          _bookLanguage = metadata.language;
           // Backfill the database so subsequent opens skip re-parsing.
           unawaited(
             ref
@@ -2051,7 +2046,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     showReaderSettingsSheet(
       context: context,
       builder: (sheetContext) => EpubReaderSettingsSheet(
-        bookLanguage: _bookLanguage,
         onSettingChanged: _recordSettingChanged,
         onOpenAllSettings: () {
           AppHaptics.light();

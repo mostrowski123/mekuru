@@ -3,43 +3,43 @@ import 'package:mekuru/features/reader/data/models/book_reading_config.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 
 void main() {
-  group('bookSupportsVerticalText', () {
+  group('bookLanguageIsCjk', () {
     test('returns true for Japanese', () {
-      expect(bookSupportsVerticalText('ja'), isTrue);
+      expect(bookLanguageIsCjk('ja'), isTrue);
     });
 
     test('returns true for Chinese', () {
-      expect(bookSupportsVerticalText('zh'), isTrue);
+      expect(bookLanguageIsCjk('zh'), isTrue);
     });
 
     test('returns true for Korean', () {
-      expect(bookSupportsVerticalText('ko'), isTrue);
+      expect(bookLanguageIsCjk('ko'), isTrue);
     });
 
     test('returns true for null (legacy books)', () {
-      expect(bookSupportsVerticalText(null), isTrue);
+      expect(bookLanguageIsCjk(null), isTrue);
     });
 
     test('returns false for English', () {
-      expect(bookSupportsVerticalText('en'), isFalse);
+      expect(bookLanguageIsCjk('en'), isFalse);
     });
 
     test('returns false for French', () {
-      expect(bookSupportsVerticalText('fr'), isFalse);
+      expect(bookLanguageIsCjk('fr'), isFalse);
     });
 
     test('returns false for German', () {
-      expect(bookSupportsVerticalText('de'), isFalse);
+      expect(bookLanguageIsCjk('de'), isFalse);
     });
 
     test('returns false for Spanish', () {
-      expect(bookSupportsVerticalText('es'), isFalse);
+      expect(bookLanguageIsCjk('es'), isFalse);
     });
 
     test('is case-insensitive', () {
-      expect(bookSupportsVerticalText('JA'), isTrue);
-      expect(bookSupportsVerticalText('Zh'), isTrue);
-      expect(bookSupportsVerticalText('EN'), isFalse);
+      expect(bookLanguageIsCjk('JA'), isTrue);
+      expect(bookLanguageIsCjk('Zh'), isTrue);
+      expect(bookLanguageIsCjk('EN'), isFalse);
     });
   });
 

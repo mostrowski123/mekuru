@@ -455,7 +455,6 @@
   "readerScrollViewTitle": "スクロール表示",
   "readerScrollViewSubtitle": "ページをめくらず、章をスクロールして読む",
   "readerThisBook": "この本",
-  "readerVerticalTextUnavailable": "この本の言語では使用できません",
   "readerReadingDirectionTitle": "読む方向",
   "readerReadingDirectionRtl": "右から左",
   "readerReadingDirectionLtr": "左から右",

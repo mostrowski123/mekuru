@@ -1746,10 +1746,6 @@
   "@readerThisBook": {
     "description": "Label indicating a reader setting applies to the current book."
   },
-  "readerVerticalTextUnavailable": "本书的语言暂不支持竖排显示",
-  "@readerVerticalTextUnavailable": {
-    "description": "Subtitle shown when vertical text is unavailable for the current book."
-  },
   "readerReadingDirectionTitle": "阅读方向",
   "@readerReadingDirectionTitle": {
     "description": "Title for the per-book reading direction setting."

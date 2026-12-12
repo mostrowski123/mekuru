@@ -2114,10 +2114,6 @@
   "@readerThisBook": {
     "description": "Label indicating a reader setting applies to the current book."
   },
-  "readerVerticalTextUnavailable": "Not available for this book's language",
-  "@readerVerticalTextUnavailable": {
-    "description": "Subtitle shown when vertical text is unavailable for the current book."
-  },
   "readerReadingDirectionTitle": "Reading Direction",
   "@readerReadingDirectionTitle": {
     "description": "Title for the per-book reading direction setting."

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mekuru/features/reader/data/models/book_reading_config.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
@@ -18,13 +17,9 @@ import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 class EpubReaderSettingsSheet extends ConsumerWidget {
   const EpubReaderSettingsSheet({
     super.key,
-    required this.bookLanguage,
     required this.onSettingChanged,
     this.onOpenAllSettings,
   });
-
-  /// The current book's language, used to gate vertical-text support.
-  final String? bookLanguage;
 
   /// Telemetry callback fired once per completed setting change.
   final void Function(String setting, Object value) onSettingChanged;
@@ -53,7 +48,6 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final settings = ref.watch(readerSettingsProvider);
     final notifier = ref.read(readerSettingsProvider.notifier);
-    final supportsVerticalText = bookSupportsVerticalText(bookLanguage);
 
     return ReaderSettingsSheetScaffold(
       title: l10n.readerQuickSettings,
@@ -65,16 +59,11 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
         SettingsSwitchRow(
           icon: Icons.text_rotation_angledown,
           title: l10n.readerVerticalTextTitle,
-          subtitle: supportsVerticalText
-              ? null
-              : l10n.readerVerticalTextUnavailable,
           value: settings.verticalText,
-          onChanged: supportsVerticalText
-              ? (value) {
-                  notifier.setVerticalText(value);
-                  onSettingChanged('vertical_text', value);
-                }
-              : null,
+          onChanged: (value) {
+            notifier.setVerticalText(value);
+            onSettingChanged('vertical_text', value);
+          },
         ),
         if (_isNonNativeDisplayMode(
           settings,

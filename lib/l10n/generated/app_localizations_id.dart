@@ -1666,10 +1666,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get readerThisBook => 'Buku ini';
 
   @override
-  String get readerVerticalTextUnavailable =>
-      'Tidak tersedia untuk bahasa buku ini';
-
-  @override
   String get readerReadingDirectionTitle => 'Arah Membaca';
 
   @override

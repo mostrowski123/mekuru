@@ -1611,9 +1611,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerThisBook => 'この本';
 
   @override
-  String get readerVerticalTextUnavailable => 'この本の言語では使用できません';
-
-  @override
   String get readerReadingDirectionTitle => '読む方向';
 
   @override
