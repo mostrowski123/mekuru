@@ -54,9 +54,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> pumpScreen(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 3200);
-    tester.view.devicePixelRatio = 1.0;
+  /// [bottomInset] is the height of a system bar the screen is drawn under.
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Size size = const Size(1080, 3200),
+    double bottomInset = 0,
+  }) async {
+    final insets = FakeViewPadding(bottom: bottomInset);
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1.0
+      ..padding = insets
+      ..viewPadding = insets;
     addTearDown(tester.view.reset);
     container = ProviderContainer(
       overrides: [
@@ -111,6 +120,21 @@ void main() {
     expect(find.text(l10n.backupFullRestoreTitle), findsOneWidget);
     expect(find.text(l10n.backupFullReplacesChip), findsOneWidget);
     expect(find.text(l10n.backupScopeNoteTitle), findsOneWidget);
+  });
+
+  testWidgets('the last tile scrolls clear of a 3-button navigation bar', (
+    tester,
+  ) async {
+    // The app draws edge to edge, so a pushed screen reaches under the
+    // navigation bar, whose height arrives as bottom padding.
+    await pumpScreen(tester, size: const Size(1280, 800), bottomInset: 48);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -5000));
+    await tester.pumpAndSettle();
+
+    final restore = find.widgetWithText(ListTile, l10n.backupFullRestoreTitle);
+    expect(tester.getRect(restore).bottom, lessThanOrEqualTo(800 - 48));
+    await settleJob(tester);
   });
 
   testWidgets('the full backup names the downloads it leaves out', (
