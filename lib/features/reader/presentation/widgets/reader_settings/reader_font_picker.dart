@@ -11,6 +11,7 @@ import 'package:mekuru/features/reader/presentation/widgets/reader_settings/read
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 
 /// What shows as chosen: an added font only while its file is there, else
 /// the book's own fonts (which is what the reader then shows).
@@ -46,7 +47,7 @@ Future<void> showReaderFontPicker(
   BuildContext context, {
   void Function(String setting, Object value)? onSettingChanged,
 }) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     isScrollControlled: true,
     builder: (_) => _ReaderFontPickerSheet(onSettingChanged: onSettingChanged),
@@ -83,55 +84,53 @@ class _ReaderFontPickerSheet extends ConsumerWidget {
       Navigator.of(context).pop();
     }
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l10n.settingsFontFamilyTitle,
-              style: theme.textTheme.titleMedium,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            l10n.settingsFontFamilyTitle,
+            style: theme.textTheme.titleMedium,
           ),
-          const Divider(height: 1),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final family in builtInReaderFontFamilies)
-                  ListTile(
-                    title: Text(readerFontFamilyLabel(l10n, family)),
-                    trailing: selected.family == family ? check : null,
-                    onTap: () => choose(() => notifier.setFontFamily(family)),
-                  ),
-                for (final font in fonts)
-                  ListTile(
-                    title: Text(font.displayName),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (selected.font == font) check,
-                        IconButton(
-                          tooltip: l10n.settingsFontRemoveTooltip,
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _remove(context, font),
-                        ),
-                      ],
-                    ),
-                    onTap: () =>
-                        choose(() => notifier.setCustomFont(font.fileName)),
-                  ),
+        ),
+        const Divider(height: 1),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final family in builtInReaderFontFamilies)
                 ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(l10n.settingsFontAdd),
-                  onTap: () => _add(context),
+                  title: Text(readerFontFamilyLabel(l10n, family)),
+                  trailing: selected.family == family ? check : null,
+                  onTap: () => choose(() => notifier.setFontFamily(family)),
                 ),
-              ],
-            ),
+              for (final font in fonts)
+                ListTile(
+                  title: Text(font.displayName),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (selected.font == font) check,
+                      IconButton(
+                        tooltip: l10n.settingsFontRemoveTooltip,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _remove(context, font),
+                      ),
+                    ],
+                  ),
+                  onTap: () =>
+                      choose(() => notifier.setCustomFont(font.fileName)),
+                ),
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: Text(l10n.settingsFontAdd),
+                onTap: () => _add(context),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

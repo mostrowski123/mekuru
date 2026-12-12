@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 
 /// Opens a reader quick-settings bottom sheet with the sizing and scroll
 /// behavior shared by the EPUB and manga readers. Always scroll-controlled so
@@ -7,7 +8,7 @@ Future<void> showReaderSettingsSheet({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: builder,

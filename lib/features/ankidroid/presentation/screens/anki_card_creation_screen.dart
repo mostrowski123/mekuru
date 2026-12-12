@@ -15,6 +15,7 @@ import 'package:mekuru/features/word_audio/presentation/providers/word_audio_pro
 import 'package:mekuru/features/word_audio/presentation/widgets/word_audio_button.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/pitch_accent_diagram.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -567,43 +568,41 @@ class _AnkiCardCreationScreenState
   }
 
   void _showDeckPicker() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                sheetContext.l10n.ankidroidSettingsSelectDeck,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              sheetContext.l10n.ankidroidSettingsSelectDeck,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: _decks.entries.map((entry) {
-                  return ListTile(
-                    title: Text(entry.value),
-                    trailing: _selectedDeckId == entry.key
-                        ? Icon(
-                            Icons.check,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () {
-                      setState(() => _selectedDeckId = entry.key);
-                      unawaited(_checkDuplicateInDeck());
-                      Navigator.pop(sheetContext);
-                    },
-                  );
-                }).toList(),
-              ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: _decks.entries.map((entry) {
+                return ListTile(
+                  title: Text(entry.value),
+                  trailing: _selectedDeckId == entry.key
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () {
+                    setState(() => _selectedDeckId = entry.key);
+                    unawaited(_checkDuplicateInDeck());
+                    Navigator.pop(sheetContext);
+                  },
+                );
+              }).toList(),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

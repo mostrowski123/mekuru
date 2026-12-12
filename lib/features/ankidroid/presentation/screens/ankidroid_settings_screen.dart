@@ -12,6 +12,7 @@ import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_provi
 import 'package:mekuru/features/word_audio/presentation/providers/word_audio_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
 /// Settings screen for configuring AnkiDroid integration.
@@ -527,102 +528,98 @@ class _AnkidroidSettingsScreenState
   }
 
   void _showModelPicker(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                sheetContext.l10n.ankidroidSettingsSelectNoteType,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              sheetContext.l10n.ankidroidSettingsSelectNoteType,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: _models.entries.map((entry) {
-                  final isSelected =
-                      ref.read(ankidroidConfigProvider).modelId == entry.key;
-                  return ListTile(
-                    title: Text(entry.value),
-                    trailing: isSelected
-                        ? Icon(
-                            Icons.check,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () async {
-                      AppHaptics.medium();
-                      Navigator.pop(sheetContext);
-                      final fields = await ref
-                          .read(ankidroidServiceProvider)
-                          .getFieldList(entry.key);
-                      // Failed query: keep the previous selection rather
-                      // than resetting the mapping to nothing.
-                      if (fields == null) return;
-                      ref
-                          .read(ankidroidConfigProvider.notifier)
-                          .setModel(entry.key, entry.value, fields);
-                      if (mounted) {
-                        setState(() => _currentModelFields = fields);
-                      }
-                    },
-                  );
-                }).toList(),
-              ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: _models.entries.map((entry) {
+                final isSelected =
+                    ref.read(ankidroidConfigProvider).modelId == entry.key;
+                return ListTile(
+                  title: Text(entry.value),
+                  trailing: isSelected
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () async {
+                    AppHaptics.medium();
+                    Navigator.pop(sheetContext);
+                    final fields = await ref
+                        .read(ankidroidServiceProvider)
+                        .getFieldList(entry.key);
+                    // Failed query: keep the previous selection rather
+                    // than resetting the mapping to nothing.
+                    if (fields == null) return;
+                    ref
+                        .read(ankidroidConfigProvider.notifier)
+                        .setModel(entry.key, entry.value, fields);
+                    if (mounted) {
+                      setState(() => _currentModelFields = fields);
+                    }
+                  },
+                );
+              }).toList(),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   void _showDeckPicker(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                sheetContext.l10n.ankidroidSettingsSelectDeck,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              sheetContext.l10n.ankidroidSettingsSelectDeck,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: _decks.entries.map((entry) {
-                  final isSelected =
-                      ref.read(ankidroidConfigProvider).deckId == entry.key;
-                  return ListTile(
-                    title: Text(entry.value),
-                    trailing: isSelected
-                        ? Icon(
-                            Icons.check,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () {
-                      AppHaptics.medium();
-                      ref
-                          .read(ankidroidConfigProvider.notifier)
-                          .setDeck(entry.key, entry.value);
-                      Navigator.pop(sheetContext);
-                    },
-                  );
-                }).toList(),
-              ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: _decks.entries.map((entry) {
+                final isSelected =
+                    ref.read(ankidroidConfigProvider).deckId == entry.key;
+                return ListTile(
+                  title: Text(entry.value),
+                  trailing: isSelected
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () {
+                    AppHaptics.medium();
+                    ref
+                        .read(ankidroidConfigProvider.notifier)
+                        .setDeck(entry.key, entry.value);
+                    Navigator.pop(sheetContext);
+                  },
+                );
+              }).toList(),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

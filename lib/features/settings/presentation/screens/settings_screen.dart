@@ -36,6 +36,7 @@ import 'package:mekuru/shared/widgets/download_status.dart'
     show highQualityDownloadText;
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// General app settings screen.
@@ -674,7 +675,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _showColorThemePicker(AppColorTheme currentTheme) {
     final l10n = context.l10n;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => DraggableScrollableSheet(
@@ -682,45 +683,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         minChildSize: 0.4,
         maxChildSize: 0.8,
         expand: false,
-        builder: (_, scrollController) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  l10n.settingsColorThemeTitle,
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
-                ),
+        builder: (_, scrollController) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                l10n.settingsColorThemeTitle,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
               ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  children: [
-                    for (final option in AppColorTheme.values)
-                      ListTile(
-                        leading: Icon(Icons.circle, color: option.seedColor),
-                        title: Text(_colorThemeLabel(l10n, option)),
-                        trailing: currentTheme == option
-                            ? Icon(
-                                Icons.check,
-                                color: Theme.of(context).colorScheme.primary,
-                              )
-                            : null,
-                        onTap: () {
-                          AppHaptics.medium();
-                          ref
-                              .read(appColorThemeProvider.notifier)
-                              .setColorTheme(option);
-                          Navigator.of(sheetContext).pop();
-                        },
-                      ),
-                  ],
-                ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                children: [
+                  for (final option in AppColorTheme.values)
+                    ListTile(
+                      leading: Icon(Icons.circle, color: option.seedColor),
+                      title: Text(_colorThemeLabel(l10n, option)),
+                      trailing: currentTheme == option
+                          ? Icon(
+                              Icons.check,
+                              color: Theme.of(context).colorScheme.primary,
+                            )
+                          : null,
+                      onTap: () {
+                        AppHaptics.medium();
+                        ref
+                            .read(appColorThemeProvider.notifier)
+                            .setColorTheme(option);
+                        Navigator.of(sheetContext).pop();
+                      },
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

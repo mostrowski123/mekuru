@@ -4,11 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/dictionary/data/services/handwriting/handwriting_recognizer.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/handwriting_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_pad.dart';
-import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/fake_download_notifiers.dart' show mockWifiConnected;
-import '../../shared/navigation_bar_view.dart';
 import '../../test_app.dart';
 
 /// Answers with the stroke count's kanji (一, 二, 三), and how many strokes
@@ -75,20 +73,6 @@ Future<void> _stroke(WidgetTester tester, Offset from, Offset to) async {
 }
 
 void main() {
-  testWidgets('the pad scrolls clear of a 3-button navigation bar', (
-    tester,
-  ) async {
-    // Too short for the pad to fit, as a phone on its side is.
-    drawUnderNavigationBar(tester, size: const Size(800, 400));
-    await _pump(tester, _FakeHandwriting(), (_) {});
-
-    // The pad itself takes every touch for drawing.
-    await tester.drag(find.byType(KanjiInputHeader), const Offset(0, -1000));
-    await tester.pumpAndSettle();
-
-    expectAboveNavigationBar(tester, find.byKey(HandwritingPad.drawingAreaKey));
-  });
-
   testWidgets('each stroke is read again, and a tapped kanji is handed over '
       'and clears the pad', (tester) async {
     final fake = _FakeHandwriting();

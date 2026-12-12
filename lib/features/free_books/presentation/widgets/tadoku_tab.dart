@@ -9,6 +9,7 @@ import 'package:mekuru/features/free_books/presentation/widgets/free_books_searc
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
@@ -122,7 +123,7 @@ class _ReaderTile extends ConsumerWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: () {
         AppHaptics.light();
-        showModalBottomSheet<void>(
+        showAppSheet<void>(
           context: context,
           showDragHandle: true,
           isScrollControlled: true,
@@ -261,84 +262,79 @@ class _ReaderSheet extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 96,
-                  child: AspectRatio(
-                    aspectRatio: 0.7,
-                    child: _Cover(book: book),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(book.title, style: theme.textTheme.titleLarge),
-                      Text(book.titleReading, style: muted),
-                      const SizedBox(height: 8),
-                      Text(
-                        _levelLabel(l10n, book.level),
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      Text(
-                        [
-                          l10n.serverBrowsePageCount(count: book.pageCount),
-                          if (book.charCount > 0)
-                            l10n.freeBooksTadokuCharacters(
-                              characters: book.charCount,
-                            ),
-                        ].join(' · '),
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (!book.hasText) ...[
-              Text(
-                l10n.freeBooksTadokuPagesOnlyNote,
-                style: theme.textTheme.bodyMedium,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 96,
+                child: AspectRatio(aspectRatio: 0.7, child: _Cover(book: book)),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(book.title, style: theme.textTheme.titleLarge),
+                    Text(book.titleReading, style: muted),
+                    const SizedBox(height: 8),
+                    Text(
+                      _levelLabel(l10n, book.level),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      [
+                        l10n.serverBrowsePageCount(count: book.pageCount),
+                        if (book.charCount > 0)
+                          l10n.freeBooksTadokuCharacters(
+                            characters: book.charCount,
+                          ),
+                      ].join(' · '),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
             ],
-            if (book.hasAudio) ...[
-              Text(l10n.freeBooksTadokuAudio, style: muted),
-              const SizedBox(height: 8),
-            ],
-            const SizedBox(height: 8),
-            FreeBookActions(
-              viewLabel: l10n.freeBooksViewOnTadoku,
-              viewUrl: book.pageUrl,
-              copy: copy,
-              progress: progress,
-              error: failure?.call(l10n),
-              onDownload: () => ref
-                  .read(freeBookDownloadProvider.notifier)
-                  .downloadTadoku(book),
-            ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 16),
+          if (!book.hasText) ...[
             Text(
-              l10n.freeBooksTadokuAttribution(publisher: tadokuPublisher),
-              style: muted,
+              l10n.freeBooksTadokuPagesOnlyNote,
+              style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: 4),
-            DownloadAttributionText(
-              linkText: l10n.freeBooksTadokuLicense,
-              url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
-            ),
+            const SizedBox(height: 8),
           ],
-        ),
+          if (book.hasAudio) ...[
+            Text(l10n.freeBooksTadokuAudio, style: muted),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 8),
+          FreeBookActions(
+            viewLabel: l10n.freeBooksViewOnTadoku,
+            viewUrl: book.pageUrl,
+            copy: copy,
+            progress: progress,
+            error: failure?.call(l10n),
+            onDownload: () => ref
+                .read(freeBookDownloadProvider.notifier)
+                .downloadTadoku(book),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.freeBooksTadokuAttribution(publisher: tadokuPublisher),
+            style: muted,
+          ),
+          const SizedBox(height: 4),
+          DownloadAttributionText(
+            linkText: l10n.freeBooksTadokuLicense,
+            url: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+          ),
+        ],
       ),
     );
   }

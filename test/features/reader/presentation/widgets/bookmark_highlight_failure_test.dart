@@ -11,6 +11,7 @@ import 'package:mekuru/features/reader/presentation/widgets/bookmarks_sheet.dart
 import 'package:mekuru/features/reader/presentation/widgets/highlights_sheet.dart';
 import 'package:mekuru/l10n/generated/app_localizations_ja.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:sentry_flutter/sentry_flutter.dart' show SentryAttribute;
 
 import '../../../../shared/test_database.dart';
@@ -145,7 +146,7 @@ void main() {
   }
 
   void openBookmarks(BuildContext context, VoidCallback onDeleted) =>
-      showModalBottomSheet<void>(
+      showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         builder: (_) =>
@@ -153,7 +154,7 @@ void main() {
       );
 
   void openHighlights(BuildContext context, void Function(String) onRemove) =>
-      showModalBottomSheet<void>(
+      showAppSheet<void>(
         context: context,
         isScrollControlled: true,
         builder: (_) =>
@@ -252,7 +253,7 @@ void main() {
       final removed = <String>[];
       await pumpOpener(
         tester,
-        (context) => showModalBottomSheet<void>(
+        (context) => showAppSheet<void>(
           context: context,
           builder: (_) => HighlightDetailsSheet(
             bookId: bookId,

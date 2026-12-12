@@ -9,6 +9,7 @@ import 'package:mekuru/features/settings/presentation/providers/fixed_dictionary
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/downloads/download.dart' show DownloadKind;
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/download_tile.dart';
 import 'package:mekuru/shared/widgets/mobile_data_dialog.dart';
@@ -79,48 +80,42 @@ class _JmdictDownloadTileState extends ConsumerState<JmdictDownloadTile> {
   void _showVariantPicker(BuildContext context) {
     // Resolved before the sheet opens: the tile can unmount while it's up.
     final container = ProviderScope.containerOf(context, listen: false);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                ctx.l10n.downloadsChooseJmdictVariant,
-                style: Theme.of(ctx).textTheme.titleMedium,
-              ),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              ctx.l10n.downloadsChooseJmdictVariant,
+              style: Theme.of(ctx).textTheme.titleMedium,
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.download),
-              title: Text(ctx.l10n.downloadsStarterPackJmdict),
-              subtitle: Text(ctx.l10n.downloadsJmdictStandardSubtitle),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                _download(
-                  container,
-                  YomitanDictType.jmdictEnglish,
-                  _jmdictSize,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.download),
-              title: Text(ctx.l10n.downloadsJmdictExamplesTitle),
-              subtitle: Text(ctx.l10n.downloadsJmdictExamplesSubtitle),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                _download(
-                  container,
-                  YomitanDictType.jmdictEnglishWithExamples,
-                  _jmdictExamplesSize,
-                );
-              },
-            ),
-          ],
-        ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: Text(ctx.l10n.downloadsStarterPackJmdict),
+            subtitle: Text(ctx.l10n.downloadsJmdictStandardSubtitle),
+            onTap: () {
+              Navigator.of(ctx).pop();
+              _download(container, YomitanDictType.jmdictEnglish, _jmdictSize);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: Text(ctx.l10n.downloadsJmdictExamplesTitle),
+            subtitle: Text(ctx.l10n.downloadsJmdictExamplesSubtitle),
+            onTap: () {
+              Navigator.of(ctx).pop();
+              _download(
+                container,
+                YomitanDictType.jmdictEnglishWithExamples,
+                _jmdictExamplesSize,
+              );
+            },
+          ),
+        ],
       ),
     );
   }

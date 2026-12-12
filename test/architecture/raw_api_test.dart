@@ -371,18 +371,38 @@ final _rows = [
     },
   ),
   _Row(
+    "Flutter's own bottom sheet, whose content ends under Android's "
+        'navigation bar unless each sheet remembers the inset',
+    _matching(
+      r'\bshow(Modal)?BottomSheet\b|\bModalBottomSheetRoute\b|'
+      r'\bbottomSheet:|\bshowCupertino(Sheet|ModalPopup)\b',
+    ),
+    'showAppSheet, which ends the content of every sheet above the bar '
+        '(lib/shared/widgets/app_sheet.dart)',
+    allowed: {'lib/shared/widgets/app_sheet.dart': (1, 'showAppSheet itself')},
+  ),
+  _Row(
     "A vertical scroll view whose padding leaves out the system bar's inset, "
         "so a pushed screen ends under Android's navigation bar",
     _scrollPaddingWithoutInset,
     'a padding whose bottom adds scrollEndInset(context) '
         '(lib/shared/widgets/scroll_end_inset.dart). A ListView or GridView '
-        'with no padding adds the inset itself',
+        'with no padding adds the inset itself. The content of a sheet needs '
+        'none: list it under allowed',
     allowed: {
       'lib/features/ankidroid/presentation/screens/anki_card_creation_screen.dart':
           (1, 'ends above the Add to Anki button, which is in a SafeArea'),
+      'lib/features/free_books/presentation/widgets/aozora_tab.dart': (
+        1,
+        'a sheet, which showAppSheet ends above the bar',
+      ),
+      'lib/features/free_books/presentation/widgets/tadoku_tab.dart': (
+        1,
+        'a sheet, which showAppSheet ends above the bar',
+      ),
       'lib/features/reader/presentation/widgets/lookup_sheet.dart': (
         1,
-        'the lookup sheet opens over a reader, which hides the system bars',
+        'a sheet: showAppSheet, or at the top its own SafeArea, insets it',
       ),
       'lib/features/reader/presentation/widgets/sentence_translation_view.dart':
           (1, 'shown inside the lookup sheet, as above'),

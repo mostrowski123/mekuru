@@ -19,6 +19,7 @@ import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/utils/text_insert.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
@@ -198,7 +199,7 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
   /// at the cursor and searches.
   Future<void> _openKanjiInput(KanjiInput input) async {
     _searchFocusNode.unfocus();
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

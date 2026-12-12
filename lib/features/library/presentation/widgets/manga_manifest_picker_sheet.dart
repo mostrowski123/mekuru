@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:path/path.dart' as p;
 
 /// Asks which of the manga manifests ([files], `.mokuro` or `.html`) found
@@ -10,7 +11,7 @@ Future<List<String>?> showMangaManifestPickerSheet(
   BuildContext context, {
   required List<String> files,
   required String folderLabel,
-}) => showModalBottomSheet<List<String>>(
+}) => showAppSheet<List<String>>(
   context: context,
   showDragHandle: true,
   builder: (_) =>
@@ -61,56 +62,54 @@ class _MangaManifestPickerSheetState extends State<MangaManifestPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.folder_open),
-            title: Text(widget.folderLabel),
-            subtitle: Text(
-              l10n.libraryMangaFilesFound(count: widget.files.length),
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: const Icon(Icons.folder_open),
+          title: Text(widget.folderLabel),
+          subtitle: Text(
+            l10n.libraryMangaFilesFound(count: widget.files.length),
           ),
-          const Divider(height: 1),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final file in widget.files)
-                  CheckboxListTile(
-                    value: _chosen.contains(file),
-                    secondary: Icon(
-                      _isMokuro(file) ? Icons.data_object : Icons.html,
-                    ),
-                    title: Text(file),
-                    onChanged: (checked) => setState(() {
-                      if (checked ?? false) {
-                        _chosen.add(file);
-                      } else {
-                        _chosen.remove(file);
-                      }
-                    }),
+        ),
+        const Divider(height: 1),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final file in widget.files)
+                CheckboxListTile(
+                  value: _chosen.contains(file),
+                  secondary: Icon(
+                    _isMokuro(file) ? Icons.data_object : Icons.html,
                   ),
-              ],
+                  title: Text(file),
+                  onChanged: (checked) => setState(() {
+                    if (checked ?? false) {
+                      _chosen.add(file);
+                    } else {
+                      _chosen.remove(file);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _chosen.isEmpty
+                  ? null
+                  : () => Navigator.of(
+                      context,
+                    ).pop(widget.files.where(_chosen.contains).toList()),
+              child: Text(l10n.commonImport),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _chosen.isEmpty
-                    ? null
-                    : () => Navigator.of(
-                        context,
-                      ).pop(widget.files.where(_chosen.contains).toList()),
-                child: Text(l10n.commonImport),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

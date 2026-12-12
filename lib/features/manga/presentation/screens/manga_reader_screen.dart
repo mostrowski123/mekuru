@@ -49,6 +49,7 @@ import 'package:mekuru/shared/utils/reader_system_bars.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 import 'package:mekuru/shared/widgets/reader_seek_bar.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -659,10 +660,19 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     bool transparent,
     String? restoredLookupTerm,
   ) {
-    return showModalBottomSheet<void>(
+    final colors = Theme.of(context).colorScheme;
+    return showAppSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: transparent ? Colors.transparent : null,
+      backgroundColor: transparent ? colors.surface.withAlpha(210) : null,
+      shape: transparent
+          ? RoundedRectangleBorder(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
+              ),
+              side: BorderSide(color: colors.outlineVariant.withAlpha(180)),
+            )
+          : null,
       barrierColor: transparent ? Colors.black.withAlpha(30) : null,
       sheetAnimationStyle: _animatePageTurns
           ? null

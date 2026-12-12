@@ -5,7 +5,6 @@ import 'package:mekuru/features/dictionary/presentation/providers/radical_provid
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
-import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Search by radical: tap the parts you can see in a kanji, then tap the
 /// kanji among those that contain them all.
@@ -66,7 +65,7 @@ class _RadicalPickerState extends ConsumerState<RadicalPicker> {
         // One chart, as on Jisho: each stroke count is a cell in the flow,
         // followed by its parts, so a screen holds as many as it can.
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 16 + scrollEndInset(context)),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
           sliver: SliverToBoxAdapter(
             child: Wrap(
               spacing: _gap,

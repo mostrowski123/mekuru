@@ -7,6 +7,7 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/own_messenger.dart';
 
 /// Awaits [write], a change to the library's database. When it fails,
@@ -39,7 +40,7 @@ Future<bool> saveLibraryChange(
 
 /// Opens the membership sheet for [book].
 Future<void> showCollectionAssignSheet(BuildContext context, Book book) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     showDragHandle: true,
     builder: (_) => withOwnMessenger(CollectionAssignSheet(book: book)),
@@ -64,92 +65,86 @@ class CollectionAssignSheet extends ConsumerWidget {
             .toSet() ??
         const <int>{};
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              book.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(context.l10n.libraryAddToCollectionAction),
-          ),
-          const Divider(height: 1),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final collection in collections)
-                  CheckboxListTile(
-                    value: memberIds.contains(collection.id),
-                    title: Text(collection.name),
-                    onChanged: (checked) async {
-                      AppHaptics.light();
-                      final next = {...memberIds};
-                      if (checked ?? false) {
-                        next.add(collection.id);
-                      } else {
-                        next.remove(collection.id);
-                      }
-                      final repo = ref.read(collectionRepositoryProvider);
-                      await saveLibraryChange(
-                        ScaffoldMessenger.of(context),
-                        () => repo.setBookCollections(book.id, next),
-                        failure: context.l10n.libraryCollectionChangeFailed,
-                        event: 'library.collection_change_failed',
-                      );
-                    },
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(context.l10n.libraryNewCollectionAction),
-                  onTap: () async {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(context.l10n.libraryAddToCollectionAction),
+        ),
+        const Divider(height: 1),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final collection in collections)
+                CheckboxListTile(
+                  value: memberIds.contains(collection.id),
+                  title: Text(collection.name),
+                  onChanged: (checked) async {
                     AppHaptics.light();
-                    // Resolved before the prompt: the sheet can unmount
-                    // while it's up.
-                    final container = ProviderScope.containerOf(
-                      context,
-                      listen: false,
-                    );
-                    final name = await _promptName(
-                      context,
-                      title: context.l10n.libraryNewCollectionAction,
-                    );
-                    if (name == null || name.isEmpty || !context.mounted) {
-                      return;
+                    final next = {...memberIds};
+                    if (checked ?? false) {
+                      next.add(collection.id);
+                    } else {
+                      next.remove(collection.id);
                     }
-                    final messenger = ScaffoldMessenger.of(context);
-                    final l10n = context.l10n;
-                    final repo = container.read(collectionRepositoryProvider);
-                    int? id;
+                    final repo = ref.read(collectionRepositoryProvider);
                     await saveLibraryChange(
-                      messenger,
-                      () async => id = await repo.createCollection(name),
-                      failure: l10n.libraryCreateCollectionFailed,
-                      event: 'library.collection_create_failed',
-                    );
-                    final created = id;
-                    if (created == null) return;
-                    // The new collection also gets this book — that is what
-                    // the user came here to do.
-                    await saveLibraryChange(
-                      messenger,
-                      () => repo.setBookCollections(book.id, {
-                        ...memberIds,
-                        created,
-                      }),
-                      failure: l10n.libraryCollectionChangeFailed,
+                      ScaffoldMessenger.of(context),
+                      () => repo.setBookCollections(book.id, next),
+                      failure: context.l10n.libraryCollectionChangeFailed,
                       event: 'library.collection_change_failed',
                     );
                   },
                 ),
-              ],
-            ),
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: Text(context.l10n.libraryNewCollectionAction),
+                onTap: () async {
+                  AppHaptics.light();
+                  // Resolved before the prompt: the sheet can unmount
+                  // while it's up.
+                  final container = ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  );
+                  final name = await _promptName(
+                    context,
+                    title: context.l10n.libraryNewCollectionAction,
+                  );
+                  if (name == null || name.isEmpty || !context.mounted) {
+                    return;
+                  }
+                  final messenger = ScaffoldMessenger.of(context);
+                  final l10n = context.l10n;
+                  final repo = container.read(collectionRepositoryProvider);
+                  int? id;
+                  await saveLibraryChange(
+                    messenger,
+                    () async => id = await repo.createCollection(name),
+                    failure: l10n.libraryCreateCollectionFailed,
+                    event: 'library.collection_create_failed',
+                  );
+                  final created = id;
+                  if (created == null) return;
+                  // The new collection also gets this book — that is what
+                  // the user came here to do.
+                  await saveLibraryChange(
+                    messenger,
+                    () => repo.setBookCollections(book.id, {
+                      ...memberIds,
+                      created,
+                    }),
+                    failure: l10n.libraryCollectionChangeFailed,
+                    event: 'library.collection_change_failed',
+                  );
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -158,7 +153,7 @@ class CollectionAssignSheet extends ConsumerWidget {
 /// removed here, unlike the single-book [CollectionAssignSheet] which
 /// mirrors membership per toggle.
 Future<void> showCollectionPickSheet(BuildContext context, Set<int> bookIds) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     showDragHandle: true,
     builder: (_) => withOwnMessenger(CollectionPickSheet(bookIds: bookIds)),
@@ -199,75 +194,73 @@ class _CollectionPickSheetState extends ConsumerState<CollectionPickSheet> {
   @override
   Widget build(BuildContext context) {
     final collections = ref.watch(collectionsProvider).value ?? const [];
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(title: Text(context.l10n.libraryAddToCollectionAction)),
-          const Divider(height: 1),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final collection in collections)
-                  CheckboxListTile(
-                    value: _chosen.contains(collection.id),
-                    title: Text(collection.name),
-                    onChanged: (checked) => setState(() {
-                      if (checked ?? false) {
-                        _chosen.add(collection.id);
-                      } else {
-                        _chosen.remove(collection.id);
-                      }
-                    }),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.add),
-                  title: Text(context.l10n.libraryNewCollectionAction),
-                  onTap: () async {
-                    AppHaptics.light();
-                    // Resolved before the prompt: the sheet can unmount
-                    // while it's up.
-                    final container = ProviderScope.containerOf(
-                      context,
-                      listen: false,
-                    );
-                    final name = await _promptName(
-                      context,
-                      title: context.l10n.libraryNewCollectionAction,
-                    );
-                    if (name == null || name.isEmpty || !context.mounted) {
-                      return;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(title: Text(context.l10n.libraryAddToCollectionAction)),
+        const Divider(height: 1),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final collection in collections)
+                CheckboxListTile(
+                  value: _chosen.contains(collection.id),
+                  title: Text(collection.name),
+                  onChanged: (checked) => setState(() {
+                    if (checked ?? false) {
+                      _chosen.add(collection.id);
+                    } else {
+                      _chosen.remove(collection.id);
                     }
-                    final repo = container.read(collectionRepositoryProvider);
-                    int? id;
-                    await saveLibraryChange(
-                      ScaffoldMessenger.of(context),
-                      () async => id = await repo.createCollection(name),
-                      failure: context.l10n.libraryCreateCollectionFailed,
-                      event: 'library.collection_create_failed',
-                    );
-                    final created = id;
-                    if (created != null && mounted) {
-                      setState(() => _chosen.add(created));
-                    }
-                  },
+                  }),
                 ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _chosen.isEmpty ? null : _confirm,
-                child: Text(context.l10n.commonAdd),
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: Text(context.l10n.libraryNewCollectionAction),
+                onTap: () async {
+                  AppHaptics.light();
+                  // Resolved before the prompt: the sheet can unmount
+                  // while it's up.
+                  final container = ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  );
+                  final name = await _promptName(
+                    context,
+                    title: context.l10n.libraryNewCollectionAction,
+                  );
+                  if (name == null || name.isEmpty || !context.mounted) {
+                    return;
+                  }
+                  final repo = container.read(collectionRepositoryProvider);
+                  int? id;
+                  await saveLibraryChange(
+                    ScaffoldMessenger.of(context),
+                    () async => id = await repo.createCollection(name),
+                    failure: context.l10n.libraryCreateCollectionFailed,
+                    event: 'library.collection_create_failed',
+                  );
+                  final created = id;
+                  if (created != null && mounted) {
+                    setState(() => _chosen.add(created));
+                  }
+                },
               ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _chosen.isEmpty ? null : _confirm,
+              child: Text(context.l10n.commonAdd),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -312,7 +305,7 @@ Future<void> showCollectionManageSheet(
   BuildContext context,
   Collection collection,
 ) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     builder: (_) => CollectionManageSheet(collection: collection),
   );
@@ -356,51 +349,49 @@ class CollectionManageSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.collections_bookmark_outlined),
-            title: Text(collection.name),
-          ),
-          const Divider(height: 1),
-          FavoriteToggleTile(
-            isFavorite: collection.isFavorite,
-            onToggle: () {
-              unawaited(
-                saveLibraryChange(
-                  ScaffoldMessenger.of(context),
-                  () => ref
-                      .read(collectionRepositoryProvider)
-                      .setFavorite(collection.id, !collection.isFavorite),
-                  failure: context.l10n.libraryFavoriteChangeFailed,
-                  event: 'library.favorite_change_failed',
-                ),
-              );
-              unawaited(Navigator.of(context).maybePop());
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: Text(context.l10n.commonRename),
-            onTap: () async {
-              AppHaptics.light();
-              await _rename(context);
-            },
-          ),
-          ListTile(
-            iconColor: Theme.of(context).colorScheme.error,
-            textColor: Theme.of(context).colorScheme.error,
-            leading: const Icon(Icons.delete_outline),
-            title: Text(context.l10n.commonDelete),
-            onTap: () async {
-              AppHaptics.light();
-              await _confirmDelete(context);
-            },
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: const Icon(Icons.collections_bookmark_outlined),
+          title: Text(collection.name),
+        ),
+        const Divider(height: 1),
+        FavoriteToggleTile(
+          isFavorite: collection.isFavorite,
+          onToggle: () {
+            unawaited(
+              saveLibraryChange(
+                ScaffoldMessenger.of(context),
+                () => ref
+                    .read(collectionRepositoryProvider)
+                    .setFavorite(collection.id, !collection.isFavorite),
+                failure: context.l10n.libraryFavoriteChangeFailed,
+                event: 'library.favorite_change_failed',
+              ),
+            );
+            unawaited(Navigator.of(context).maybePop());
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.edit_outlined),
+          title: Text(context.l10n.commonRename),
+          onTap: () async {
+            AppHaptics.light();
+            await _rename(context);
+          },
+        ),
+        ListTile(
+          iconColor: Theme.of(context).colorScheme.error,
+          textColor: Theme.of(context).colorScheme.error,
+          leading: const Icon(Icons.delete_outline),
+          title: Text(context.l10n.commonDelete),
+          onTap: () async {
+            AppHaptics.light();
+            await _confirmDelete(context);
+          },
+        ),
+      ],
     );
   }
 

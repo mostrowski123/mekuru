@@ -10,7 +10,6 @@ import 'package:mekuru/features/dictionary/presentation/providers/handwriting_pr
 import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_model_tile.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/kanji_strip.dart';
 import 'package:mekuru/l10n/l10n.dart';
-import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Draw a kanji with a finger, then tap it among the candidates. Offers the
 /// recognition model's download until it is on the device.
@@ -145,7 +144,6 @@ class _HandwritingPadState extends ConsumerState<HandwritingPad> {
         final drawn = _drawing.strokes.isNotEmpty;
         return SingleChildScrollView(
           controller: widget.scrollController,
-          padding: EdgeInsets.only(bottom: scrollEndInset(context)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

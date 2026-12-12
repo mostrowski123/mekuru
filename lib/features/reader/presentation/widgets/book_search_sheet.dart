@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/features/reader/data/services/book_search_session.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 
 /// Opens in-book search over the reader. Tapping a hit closes it and passes
 /// the hit to [onOpenHit].
@@ -11,7 +12,7 @@ Future<void> showBookSearchSheet(
   required BookSearchSession session,
   required ValueChanged<BookSearchHit> onOpenHit,
 }) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

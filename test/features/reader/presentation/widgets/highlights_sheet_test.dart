@@ -7,6 +7,7 @@ import 'package:mekuru/features/reader/presentation/providers/reader_providers.d
 import 'package:mekuru/features/reader/presentation/widgets/highlights_sheet.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/l10n/generated/app_localizations_es.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 
 import '../../../../shared/test_database.dart';
 import '../../../../test_app.dart';
@@ -96,7 +97,7 @@ void main() {
       return pumpOpener(
         tester,
         highlights,
-        (context) => showModalBottomSheet<void>(
+        (context) => showAppSheet<void>(
           context: context,
           builder: (_) => HighlightDetailsSheet(
             bookId: 1,

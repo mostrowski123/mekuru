@@ -56,6 +56,7 @@ import 'package:mekuru/shared/utils/pending_drag_order.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
@@ -742,153 +743,147 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   void _showImportChoice(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       // Scrolls on short screens: three rows plus one per server.
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  l10n.libraryImportTitle,
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
-                ),
+      builder: (sheetContext) => SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                l10n.libraryImportTitle,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.book),
-                title: Text(l10n.libraryImportEpub),
-                subtitle: Text(l10n.libraryImportEpubSubtitle),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _importEpub(context, ref);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: Text(l10n.libraryImportManga),
-                subtitle: Text(l10n.libraryImportMangaSubtitle),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (context.mounted) {
-                      _showMangaImportTypeChoice(context, ref);
-                    }
-                  });
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.picture_as_pdf_outlined),
-                title: Text(l10n.libraryImportPdf),
-                subtitle: Text(l10n.libraryImportPdfSubtitle),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _importPdf(ref);
-                },
-              ),
-              // One row per enabled Komga/Kavita server. Servers are a source
-              // of books, so they live under "+" rather than as library chrome.
-              Consumer(
-                builder: (_, sheetRef, _) {
-                  final servers =
-                      sheetRef
-                          .watch(serverConnectionsProvider)
-                          .value
-                          ?.where((c) => c.enabled) ??
-                      const <ServerConnection>[];
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final server in servers)
-                        ListTile(
-                          leading: const Icon(Icons.dns_outlined),
-                          title: Text(
-                            l10n.libraryImportFromServer(
-                              serverName: server.name,
-                            ),
-                          ),
-                          subtitle: Text(
-                            server.baseUrl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            _openServer(context, server);
-                          },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.book),
+              title: Text(l10n.libraryImportEpub),
+              subtitle: Text(l10n.libraryImportEpubSubtitle),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _importEpub(context, ref);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(l10n.libraryImportManga),
+              subtitle: Text(l10n.libraryImportMangaSubtitle),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) {
+                    _showMangaImportTypeChoice(context, ref);
+                  }
+                });
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: Text(l10n.libraryImportPdf),
+              subtitle: Text(l10n.libraryImportPdfSubtitle),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _importPdf(ref);
+              },
+            ),
+            // One row per enabled Komga/Kavita server. Servers are a source
+            // of books, so they live under "+" rather than as library chrome.
+            Consumer(
+              builder: (_, sheetRef, _) {
+                final servers =
+                    sheetRef
+                        .watch(serverConnectionsProvider)
+                        .value
+                        ?.where((c) => c.enabled) ??
+                    const <ServerConnection>[];
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final server in servers)
+                      ListTile(
+                        leading: const Icon(Icons.dns_outlined),
+                        title: Text(
+                          l10n.libraryImportFromServer(serverName: server.name),
                         ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+                        subtitle: Text(
+                          server.baseUrl,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _openServer(context, server);
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
   void _showMangaImportTypeChoice(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) {
         final l10n = sheetContext.l10n;
         final theme = Theme.of(sheetContext);
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.libraryImportMangaTitle,
-                    style: theme.textTheme.titleMedium,
+        return SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.libraryImportMangaTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.libraryImportMangaDescription,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.libraryImportMangaDescription,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.photo_library),
+                  title: Text(l10n.libraryImportMokuroFolder),
+                  subtitle: Text(l10n.libraryImportMokuroFolderSubtitle),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _importManga(context, ref);
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 56, bottom: 8),
+                  child: TextButton.icon(
+                    onPressed: () => _launchMokuroProject(sheetContext),
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(l10n.libraryWhatIsMokuro),
                   ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.photo_library),
-                    title: Text(l10n.libraryImportMokuroFolder),
-                    subtitle: Text(l10n.libraryImportMokuroFolderSubtitle),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _importManga(context, ref);
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 56, bottom: 8),
-                    child: TextButton.icon(
-                      onPressed: () => _launchMokuroProject(sheetContext),
-                      icon: const Icon(Icons.open_in_new),
-                      label: Text(l10n.libraryWhatIsMokuro),
-                    ),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.collections),
-                    title: Text(l10n.libraryImportCbzArchive),
-                    subtitle: Text(l10n.libraryImportCbzArchiveSubtitle),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _importCbz(ref);
-                    },
-                  ),
-                ],
-              ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.collections),
+                  title: Text(l10n.libraryImportCbzArchive),
+                  subtitle: Text(l10n.libraryImportCbzArchiveSubtitle),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _importCbz(ref);
+                  },
+                ),
+              ],
             ),
           ),
         );
@@ -1440,7 +1435,7 @@ class _BookTileState extends ConsumerState<_BookTile>
     final lowRamMode = ref.read(lowRamModeProvider);
     _optionsOpen = true;
     updateKeepAlive();
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       // The sheet can exceed the default max height on small screens
       // (EPUB block + export + rename/cover/delete), so it scrolls.
@@ -1448,195 +1443,192 @@ class _BookTileState extends ConsumerState<_BookTile>
       builder: (sheetContext) {
         final l10n = sheetContext.l10n;
         final theme = Theme.of(sheetContext);
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: Text(book.title),
-                  subtitle: Text(
-                    l10n.vocabularyAddedOn(date: _formatDate(book.dateAdded)),
-                  ),
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(book.title),
+                subtitle: Text(
+                  l10n.vocabularyAddedOn(date: _formatDate(book.dateAdded)),
                 ),
-                const Divider(),
-                // Bookmarks/highlights are EPUB-only features
-                if (book.bookType != 'manga') ...[
-                  ListTile(
-                    leading: const Icon(Icons.bookmark_outline),
-                    title: Text(l10n.libraryBookmarksTitle),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _showBookBookmarks(context);
-                    },
-                  ),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final isProUnlocked = proUnlockedValue(
-                        ref.watch(proUnlockedProvider),
-                      );
-                      return ListTile(
-                        enabled: isProUnlocked,
-                        leading: Icon(
-                          Icons.highlight,
-                          color: isProUnlocked
-                              ? null
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        title: Text(l10n.readerHighlightsTooltip),
-                        trailing: isProUnlocked
+              ),
+              const Divider(),
+              // Bookmarks/highlights are EPUB-only features
+              if (book.bookType != 'manga') ...[
+                ListTile(
+                  leading: const Icon(Icons.bookmark_outline),
+                  title: Text(l10n.libraryBookmarksTitle),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _showBookBookmarks(context);
+                  },
+                ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final isProUnlocked = proUnlockedValue(
+                      ref.watch(proUnlockedProvider),
+                    );
+                    return ListTile(
+                      enabled: isProUnlocked,
+                      leading: Icon(
+                        Icons.highlight,
+                        color: isProUnlocked
                             ? null
-                            : TextButton(
-                                onPressed: () {
-                                  Navigator.of(sheetContext).pop();
-                                  openProUpgrade(
-                                    context,
-                                    source: 'library_highlights',
-                                  );
-                                },
-                                child: Text(l10n.commonUnlock),
-                              ),
-                        onTap: isProUnlocked
-                            ? () {
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text(l10n.readerHighlightsTooltip),
+                      trailing: isProUnlocked
+                          ? null
+                          : TextButton(
+                              onPressed: () {
                                 Navigator.of(sheetContext).pop();
-                                _showBookHighlights(context);
-                              }
-                            : null,
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.ios_share_outlined),
-                    title: Text(l10n.libraryExportFuriganaTitle),
-                    onTap: () {
-                      AppHaptics.light();
-                      Navigator.of(sheetContext).pop();
-                      runFuriganaExport(context, ref, book);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.auto_stories_outlined),
-                    title: Text(l10n.libraryConvertToMangaTitle),
-                    subtitle: Text(l10n.libraryConvertToMangaSubtitle),
-                    onTap: () {
-                      AppHaptics.light();
-                      Navigator.of(sheetContext).pop();
-                      runEpubMangaConversion(context, ref, book);
-                    },
-                  ),
-                ],
-                // Manga-only features
-                if (book.bookType == 'manga') ...[
-                  FutureBuilder<_DeleteOcr?>(
-                    future: deleteOcrFuture,
-                    builder: (ctx, snapshot) {
-                      final deleteOcr = snapshot.data;
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!lowRamMode)
-                            ListTile(
-                              leading: const Icon(Icons.document_scanner),
-                              title: Text(l10n.localOcrRecognize),
-                              subtitle: Text(switch (wording) {
-                                Wording.android =>
-                                  l10n.localOcrOnDeviceSubtitle,
-                                Wording.ios => l10n.localOcrOnDeviceSubtitleIos,
-                              }),
-                              onTap: () {
-                                Navigator.of(sheetContext).pop();
-                                showOcrActionSheet(context, book);
+                                openProUpgrade(
+                                  context,
+                                  source: 'library_highlights',
+                                );
                               },
+                              child: Text(l10n.commonUnlock),
                             ),
-                          if (deleteOcr != null)
-                            ListTile(
-                              leading: const Icon(Icons.delete_sweep_outlined),
-                              title: Text(l10n.ocrRemoveActionTitle),
-                              subtitle: Text(switch (deleteOcr) {
-                                _DeleteOcr.clear => l10n.ocrRemoveSubtitle,
-                                _DeleteOcr.restoreMokuro =>
-                                  l10n.ocrRestoreOriginalMokuroSubtitle,
-                                _DeleteOcr.restorePdf =>
-                                  l10n.ocrRemovePdfSubtitle,
-                              }),
-                              onTap: () {
-                                Navigator.of(sheetContext).pop();
-                                _removeOcr(context, container, deleteOcr);
-                              },
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.folder_zip_outlined),
-                    title: Text(l10n.libraryExportCbzTitle),
-                    subtitle: Text(l10n.libraryExportCbzSubtitle),
-                    onTap: () {
-                      AppHaptics.light();
-                      Navigator.of(sheetContext).pop();
-                      runMangaCbzExport(context, ref, book);
-                    },
-                  ),
-                ],
-                const Divider(),
-                if (!widget.inFolder)
-                  FavoriteToggleTile(
-                    isFavorite: book.isFavorite,
-                    onToggle: () {
-                      unawaited(
-                        saveLibraryChange(
-                          ScaffoldMessenger.of(sheetContext),
-                          () => container
-                              .read(bookRepositoryProvider)
-                              .setFavorite(book.id, !book.isFavorite),
-                          failure: l10n.libraryFavoriteChangeFailed,
-                          event: 'library.favorite_change_failed',
-                        ),
-                      );
-                      Navigator.of(sheetContext).pop();
-                    },
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.collections_bookmark_outlined),
-                  title: Text(l10n.libraryAddToCollectionAction),
-                  onTap: () {
-                    AppHaptics.light();
-                    Navigator.of(sheetContext).pop();
-                    showCollectionAssignSheet(context, book);
+                      onTap: isProUnlocked
+                          ? () {
+                              Navigator.of(sheetContext).pop();
+                              _showBookHighlights(context);
+                            }
+                          : null,
+                    );
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.edit_outlined),
-                  title: Text(l10n.commonRename),
+                  leading: const Icon(Icons.ios_share_outlined),
+                  title: Text(l10n.libraryExportFuriganaTitle),
                   onTap: () {
                     AppHaptics.light();
                     Navigator.of(sheetContext).pop();
-                    _showRenameDialog(context);
+                    runFuriganaExport(context, ref, book);
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: Text(l10n.libraryChangeCoverAction),
+                  leading: const Icon(Icons.auto_stories_outlined),
+                  title: Text(l10n.libraryConvertToMangaTitle),
+                  subtitle: Text(l10n.libraryConvertToMangaSubtitle),
                   onTap: () {
                     AppHaptics.light();
                     Navigator.of(sheetContext).pop();
-                    _changeCover(context);
-                  },
-                ),
-                ListTile(
-                  iconColor: theme.colorScheme.error,
-                  textColor: theme.colorScheme.error,
-                  leading: const Icon(Icons.delete_outline),
-                  title: Text(l10n.libraryDeleteBookTitle),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _confirmDelete(context);
+                    runEpubMangaConversion(context, ref, book);
                   },
                 ),
               ],
-            ),
+              // Manga-only features
+              if (book.bookType == 'manga') ...[
+                FutureBuilder<_DeleteOcr?>(
+                  future: deleteOcrFuture,
+                  builder: (ctx, snapshot) {
+                    final deleteOcr = snapshot.data;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!lowRamMode)
+                          ListTile(
+                            leading: const Icon(Icons.document_scanner),
+                            title: Text(l10n.localOcrRecognize),
+                            subtitle: Text(switch (wording) {
+                              Wording.android => l10n.localOcrOnDeviceSubtitle,
+                              Wording.ios => l10n.localOcrOnDeviceSubtitleIos,
+                            }),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              showOcrActionSheet(context, book);
+                            },
+                          ),
+                        if (deleteOcr != null)
+                          ListTile(
+                            leading: const Icon(Icons.delete_sweep_outlined),
+                            title: Text(l10n.ocrRemoveActionTitle),
+                            subtitle: Text(switch (deleteOcr) {
+                              _DeleteOcr.clear => l10n.ocrRemoveSubtitle,
+                              _DeleteOcr.restoreMokuro =>
+                                l10n.ocrRestoreOriginalMokuroSubtitle,
+                              _DeleteOcr.restorePdf =>
+                                l10n.ocrRemovePdfSubtitle,
+                            }),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _removeOcr(context, container, deleteOcr);
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.folder_zip_outlined),
+                  title: Text(l10n.libraryExportCbzTitle),
+                  subtitle: Text(l10n.libraryExportCbzSubtitle),
+                  onTap: () {
+                    AppHaptics.light();
+                    Navigator.of(sheetContext).pop();
+                    runMangaCbzExport(context, ref, book);
+                  },
+                ),
+              ],
+              const Divider(),
+              if (!widget.inFolder)
+                FavoriteToggleTile(
+                  isFavorite: book.isFavorite,
+                  onToggle: () {
+                    unawaited(
+                      saveLibraryChange(
+                        ScaffoldMessenger.of(sheetContext),
+                        () => container
+                            .read(bookRepositoryProvider)
+                            .setFavorite(book.id, !book.isFavorite),
+                        failure: l10n.libraryFavoriteChangeFailed,
+                        event: 'library.favorite_change_failed',
+                      ),
+                    );
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.collections_bookmark_outlined),
+                title: Text(l10n.libraryAddToCollectionAction),
+                onTap: () {
+                  AppHaptics.light();
+                  Navigator.of(sheetContext).pop();
+                  showCollectionAssignSheet(context, book);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.commonRename),
+                onTap: () {
+                  AppHaptics.light();
+                  Navigator.of(sheetContext).pop();
+                  _showRenameDialog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(l10n.libraryChangeCoverAction),
+                onTap: () {
+                  AppHaptics.light();
+                  Navigator.of(sheetContext).pop();
+                  _changeCover(context);
+                },
+              ),
+              ListTile(
+                iconColor: theme.colorScheme.error,
+                textColor: theme.colorScheme.error,
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n.libraryDeleteBookTitle),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _confirmDelete(context);
+                },
+              ),
+            ],
           ),
         );
       },
@@ -1650,7 +1642,7 @@ class _BookTileState extends ConsumerState<_BookTile>
   // The sheets pop themselves before calling onNavigate.
   void _showBookBookmarks(BuildContext context) {
     final navigator = Navigator.of(context);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => BookmarksSheet(
@@ -1662,7 +1654,7 @@ class _BookTileState extends ConsumerState<_BookTile>
 
   void _showBookHighlights(BuildContext context) {
     final navigator = Navigator.of(context);
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => HighlightsSheet(

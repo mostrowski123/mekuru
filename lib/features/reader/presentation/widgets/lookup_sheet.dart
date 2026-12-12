@@ -61,7 +61,8 @@ class LookupSheet extends ConsumerStatefulWidget {
   /// the sentence on the Sentence tab can be corrected before translating.
   final bool editable;
 
-  /// When true, use semi-transparent background with a visible border.
+  /// When true, the sheet is see-through with a visible border. At the top it
+  /// paints that itself; at the bottom whoever opens the sheet passes it.
   final bool transparent;
 
   /// Called after the user submits a new lookup term.
@@ -300,41 +301,20 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
       maxChildSize: 0.9,
       expand: false,
       builder: (context, scrollController) {
-        Widget content = Column(
-          children: [
-            _buildDragHandle(context),
-            _buildHeader(context),
-            _buildTabsOrDivider(context),
-            Expanded(child: _buildBody(context, scrollController)),
-          ],
-        );
-
-        // Wrap in styled container for transparent mode.
-        if (widget.transparent) {
-          content = Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withAlpha(210),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-              border: Border.all(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withAlpha(180),
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: content,
-          );
-        }
-
         // Messages from inside the sheet appear on it. The app-wide messenger
         // would put them on the page's Scaffold, underneath this route.
         return ScaffoldMessenger(
           child: Scaffold(
             backgroundColor: Colors.transparent,
             resizeToAvoidBottomInset: false,
-            body: content,
+            body: Column(
+              children: [
+                _buildDragHandle(context),
+                _buildHeader(context),
+                _buildTabsOrDivider(context),
+                Expanded(child: _buildBody(context, scrollController)),
+              ],
+            ),
           ),
         );
       },

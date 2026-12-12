@@ -207,75 +207,73 @@ class HighlightDetailsSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final hasNote = highlight.userNote.isNotEmpty;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 4,
-                  height: 24,
-                  margin: const EdgeInsets.only(right: 12),
-                  color: HighlightColor.fromName(highlight.color).color,
-                ),
-                Expanded(
-                  child: Text(
-                    highlight.selectedText,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            if (hasNote) ...[
-              const SizedBox(height: 12),
-              Text(
-                highlight.userNote,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontStyle: FontStyle.italic,
-                  color: theme.colorScheme.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 4,
+                height: 24,
+                margin: const EdgeInsets.only(right: 12),
+                color: HighlightColor.fromName(highlight.color).color,
+              ),
+              Expanded(
+                child: Text(
+                  highlight.selectedText,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
             ],
-            const SizedBox(height: 8),
-            OverflowBar(
-              alignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(l10n.commonDelete),
-                  onPressed: () async {
-                    final deleted = await _deleteHighlight(
-                      context,
-                      ref,
-                      highlight,
-                      onRemoveHighlight,
-                    );
-                    // Not when the sheet was closed while it deleted.
-                    if (deleted && context.mounted) Navigator.pop(context);
-                  },
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.edit_note),
-                  label: Text(
-                    hasNote ? l10n.readerEditNoteTitle : l10n.readerAddNote,
-                  ),
-                  onPressed: () => showHighlightNoteEditor(
-                    context,
-                    highlightId: highlight.id,
-                    note: highlight.userNote,
-                  ),
-                ),
-              ],
+          ),
+          if (hasNote) ...[
+            const SizedBox(height: 12),
+            Text(
+              highlight.userNote,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 8),
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: Text(l10n.commonDelete),
+                onPressed: () async {
+                  final deleted = await _deleteHighlight(
+                    context,
+                    ref,
+                    highlight,
+                    onRemoveHighlight,
+                  );
+                  // Not when the sheet was closed while it deleted.
+                  if (deleted && context.mounted) Navigator.pop(context);
+                },
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.edit_note),
+                label: Text(
+                  hasNote ? l10n.readerEditNoteTitle : l10n.readerAddNote,
+                ),
+                onPressed: () => showHighlightNoteEditor(
+                  context,
+                  highlightId: highlight.id,
+                  note: highlight.userNote,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

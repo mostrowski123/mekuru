@@ -55,6 +55,7 @@ import 'package:mekuru/shared/utils/reader_system_bars.dart';
 import 'package:mekuru/shared/widgets/reader_seek_bar.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -1428,7 +1429,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (showAtTop) {
       _showTopSheet(result).then((_) => onDismissed());
     } else {
-      showModalBottomSheet(
+      showAppSheet(
         context: context,
         isScrollControlled: true,
         sheetAnimationStyle: _animateLookupSheet
@@ -1694,7 +1695,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   }
 
   void _showBookmarksSheet() {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => BookmarksSheet(
@@ -1726,7 +1727,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return;
     }
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => HighlightsSheet(
@@ -1749,7 +1750,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return;
     }
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (context) => HighlightDetailsSheet(
         bookId: widget.book.id,
@@ -2001,7 +2002,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void _showChapterDrawer(BuildContext context) {
     final l10n = context.l10n;
 
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => DraggableScrollableSheet(

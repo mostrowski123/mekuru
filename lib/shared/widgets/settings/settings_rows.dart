@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 
 /// Section header shared by the settings screens and reader settings sheets.
 class SettingsSectionHeader extends StatelessWidget {
@@ -252,65 +253,63 @@ Future<void> showSettingsOptionPickerSheet<T>({
   bool Function(T value)? enabledOf,
   required ValueChanged<T> onSelected,
 }) {
-  return showModalBottomSheet(
+  return showAppSheet(
     context: context,
     builder: (sheetContext) {
       final theme = Theme.of(sheetContext);
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, style: theme.textTheme.titleMedium),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final value in values)
+                  ListTile(
+                    enabled: enabledOf?.call(value) ?? true,
+                    leading: iconOf != null ? Icon(iconOf(value)) : null,
+                    title: Text(labelOf(value)),
+                    subtitle: switch (subtitleOf?.call(value)) {
+                      final String text => Text(
+                        text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ],
-              ),
+                      null => null,
+                    },
+                    trailing: value == selected
+                        ? Icon(Icons.check, color: theme.colorScheme.primary)
+                        : null,
+                    onTap: () {
+                      AppHaptics.medium();
+                      onSelected(value);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final value in values)
-                    ListTile(
-                      enabled: enabledOf?.call(value) ?? true,
-                      leading: iconOf != null ? Icon(iconOf(value)) : null,
-                      title: Text(labelOf(value)),
-                      subtitle: switch (subtitleOf?.call(value)) {
-                        final String text => Text(
-                          text,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        null => null,
-                      },
-                      trailing: value == selected
-                          ? Icon(Icons.check, color: theme.colorScheme.primary)
-                          : null,
-                      onTap: () {
-                        AppHaptics.medium();
-                        onSelected(value);
-                        Navigator.of(sheetContext).pop();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     },
   );

@@ -15,8 +15,8 @@ import 'package:mekuru/features/library/presentation/providers/library_providers
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/own_messenger.dart';
-import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/mokuro_models.dart';
@@ -35,7 +35,7 @@ Future<void> showOcrActionSheet(
   List<int> visiblePages = const [],
   MokuroBook? initialManga,
 }) async {
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -373,9 +373,7 @@ class _OcrActionSheetState extends ConsumerState<OcrActionSheet> {
           20,
           16,
           20,
-          20 +
-              MediaQuery.viewInsetsOf(context).bottom +
-              scrollEndInset(context),
+          20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

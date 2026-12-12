@@ -12,6 +12,7 @@ import 'package:mekuru/features/stats/presentation/widgets/reading_time_card.dar
 import 'package:mekuru/features/stats/presentation/widgets/vocab_growth_card.dart';
 import 'package:mekuru/features/stats/presentation/widgets/volume_card.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 
 /// Reading statistics: headline numbers first, then the filters, then the
@@ -154,43 +155,38 @@ void _showDayDetail(BuildContext context, HeatmapDay day) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   final counts = NumberFormat.decimalPattern(locale);
 
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              DateFormat.yMMMMd(locale).format(day.day),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            // The heatmap stores whole minutes, so this reads the same "0m"
-            // the aggregator floored a short session down to.
-            _detailRow(
-              context,
-              l10n.statsHeroReadingTime,
-              formatDuration(
-                l10n,
-                day.minutes * Duration.millisecondsPerMinute,
-              ),
-            ),
-            _detailRow(
-              context,
-              l10n.statsHeroCharactersRead,
-              counts.format(day.charactersRead),
-            ),
-            _detailRow(
-              context,
-              l10n.statsHeatmapLookups,
-              counts.format(day.lookups),
-            ),
-          ],
-        ),
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            DateFormat.yMMMMd(locale).format(day.day),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 16),
+          // The heatmap stores whole minutes, so this reads the same "0m"
+          // the aggregator floored a short session down to.
+          _detailRow(
+            context,
+            l10n.statsHeroReadingTime,
+            formatDuration(l10n, day.minutes * Duration.millisecondsPerMinute),
+          ),
+          _detailRow(
+            context,
+            l10n.statsHeroCharactersRead,
+            counts.format(day.charactersRead),
+          ),
+          _detailRow(
+            context,
+            l10n.statsHeatmapLookups,
+            counts.format(day.lookups),
+          ),
+        ],
       ),
     ),
   );

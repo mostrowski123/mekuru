@@ -12,6 +12,7 @@ import 'package:mekuru/features/stats/presentation/stats_formatting.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
+import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
 /// Aozora Bunko: search, filters and sort over the bundled catalog.
@@ -189,7 +190,7 @@ Future<void> _showMultiSelectSheet<T>({
   required String Function(T value) labelOf,
   required Set<T> Function(AozoraQuery query) selectedOf,
   required AozoraQuery Function(AozoraQuery query, Set<T> selected) apply,
-}) => showModalBottomSheet<void>(
+}) => showAppSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
@@ -198,44 +199,42 @@ Future<void> _showMultiSelectSheet<T>({
       final theme = Theme.of(context);
       final query = ref.watch(aozoraQueryProvider);
       final selected = selectedOf(query);
-      return SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleMedium),
-                  if (note != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      note,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+      return ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                if (note != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    note,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
-            for (final value in values)
-              CheckboxListTile(
-                value: selected.contains(value),
-                title: Text(labelOf(value)),
-                onChanged: (on) {
-                  AppHaptics.light();
-                  final next = {...selected};
-                  on == true ? next.add(value) : next.remove(value);
-                  ref.read(aozoraQueryProvider.notifier).state = apply(
-                    query,
-                    next,
-                  );
-                },
-              ),
-          ],
-        ),
+          ),
+          for (final value in values)
+            CheckboxListTile(
+              value: selected.contains(value),
+              title: Text(labelOf(value)),
+              onChanged: (on) {
+                AppHaptics.light();
+                final next = {...selected};
+                on == true ? next.add(value) : next.remove(value);
+                ref.read(aozoraQueryProvider.notifier).state = apply(
+                  query,
+                  next,
+                );
+              },
+            ),
+        ],
       );
     },
   ),
@@ -342,7 +341,7 @@ class _WorkTile extends ConsumerWidget {
           : null,
       onTap: () {
         AppHaptics.light();
-        showModalBottomSheet<void>(
+        showAppSheet<void>(
           context: context,
           showDragHandle: true,
           isScrollControlled: true,
@@ -377,58 +376,56 @@ class _WorkSheet extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final time = _readingTime(l10n, work);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(work.displayTitle, style: theme.textTheme.headlineSmall),
-            if (work.titleReading.isNotEmpty)
-              Text(work.titleReading, style: muted),
-            const SizedBox(height: 12),
-            Text(work.author, style: theme.textTheme.titleMedium),
-            if (work.authorReading.isNotEmpty)
-              Text(work.authorReading, style: muted),
-            const SizedBox(height: 16),
-            _InfoRow(
-              label: l10n.freeBooksLength,
-              value: l10n.freeBooksLengthAtLearnerPace(
-                time: time,
-                characters: work.charCount,
-              ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(work.displayTitle, style: theme.textTheme.headlineSmall),
+          if (work.titleReading.isNotEmpty)
+            Text(work.titleReading, style: muted),
+          const SizedBox(height: 12),
+          Text(work.author, style: theme.textTheme.titleMedium),
+          if (work.authorReading.isNotEmpty)
+            Text(work.authorReading, style: muted),
+          const SizedBox(height: 16),
+          _InfoRow(
+            label: l10n.freeBooksLength,
+            value: l10n.freeBooksLengthAtLearnerPace(
+              time: time,
+              characters: work.charCount,
             ),
-            _InfoRow(
-              label: l10n.freeBooksEstimatedLevel,
-              value: _levelLabel(l10n, work.jlptEstimate),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(l10n.freeBooksLevelEstimateNote, style: muted),
-            ),
-            _InfoRow(
-              label: l10n.freeBooksSpelling,
-              value: _spellingLabel(l10n, work.spelling),
-            ),
-            _InfoRow(
-              label: l10n.freeBooksGenre,
-              value: _genreLabel(l10n, work.genre),
-            ),
-            const SizedBox(height: 16),
-            FreeBookActions(
-              viewLabel: l10n.freeBooksViewOnAozora,
-              viewUrl: work.cardUrl,
-              copy: copy,
-              progress: progress,
-              error: failure?.call(l10n),
-              onDownload: () => ref
-                  .read(freeBookDownloadProvider.notifier)
-                  .downloadAozora(work),
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.freeBooksAozoraAttribution, style: muted),
-          ],
-        ),
+          ),
+          _InfoRow(
+            label: l10n.freeBooksEstimatedLevel,
+            value: _levelLabel(l10n, work.jlptEstimate),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(l10n.freeBooksLevelEstimateNote, style: muted),
+          ),
+          _InfoRow(
+            label: l10n.freeBooksSpelling,
+            value: _spellingLabel(l10n, work.spelling),
+          ),
+          _InfoRow(
+            label: l10n.freeBooksGenre,
+            value: _genreLabel(l10n, work.genre),
+          ),
+          const SizedBox(height: 16),
+          FreeBookActions(
+            viewLabel: l10n.freeBooksViewOnAozora,
+            viewUrl: work.cardUrl,
+            copy: copy,
+            progress: progress,
+            error: failure?.call(l10n),
+            onDownload: () => ref
+                .read(freeBookDownloadProvider.notifier)
+                .downloadAozora(work),
+          ),
+          const SizedBox(height: 12),
+          Text(l10n.freeBooksAozoraAttribution, style: muted),
+        ],
       ),
     );
   }
