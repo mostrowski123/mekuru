@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/core/config/app_links.dart';
+import 'package:mekuru/core/platform/web_link.dart';
 import 'package:mekuru/features/settings/presentation/screens/attributions_screen.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// About screen showing app information and links to attribution / privacy.
 class AboutScreen extends StatelessWidget {
@@ -78,7 +78,7 @@ class AboutScreen extends StatelessWidget {
                   title: Text(l10n.aboutPrivacyPolicyTitle),
                   subtitle: Text(l10n.aboutPrivacyPolicySubtitle),
                   trailing: const Icon(Icons.open_in_new),
-                  onTap: () => _launchUrl(AppLinks.privacyPolicy),
+                  onTap: () => openWebLink(AppLinks.privacyPolicy),
                 ),
               ),
               const SizedBox(height: 16),
@@ -117,11 +117,5 @@ class AboutScreen extends StatelessWidget {
         );
       },
     );
-  }
-
-  static Future<void> _launchUrl(Uri uri) async {
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
   }
 }

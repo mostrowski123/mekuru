@@ -2,11 +2,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/core/platform/web_link.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/ocr_attributions.dart';
 
@@ -759,12 +759,7 @@ class AttributionsScreen extends StatelessWidget {
     );
   }
 
-  static Future<void> _launchUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
+  static Future<bool> _launchUrl(String url) => openWebLink(Uri.parse(url));
 }
 
 /// Credits the word audio's voice and sources, and says the audio is generated,

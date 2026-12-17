@@ -408,6 +408,19 @@ final _rows = [
           (1, 'shown inside the lookup sheet, as above'),
     },
   ),
+  _Row(
+    'canLaunchUrl, which answers no for a web link on an Android device '
+        'whose browser the system hides from apps, though the link opens',
+    _matching(r'\bcanLaunchUrl\b'),
+    'openWebLink, which opens the link and returns false when nothing could '
+        '(lib/core/platform/web_link.dart)',
+    allowed: {
+      'lib/features/ankidroid/data/services/anki_mobile_service.dart': (
+        1,
+        "asks iOS whether AnkiMobile's own URL scheme is installed",
+      ),
+    },
+  ),
 ];
 
 /// The messages whose placeholder is named details or error but only ever

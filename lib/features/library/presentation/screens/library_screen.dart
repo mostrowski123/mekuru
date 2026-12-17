@@ -16,6 +16,7 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/platform/android_saf_service.dart';
 import 'package:mekuru/core/platform/capabilities.dart';
 import 'package:mekuru/core/platform/file_pick.dart';
+import 'package:mekuru/core/platform/web_link.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/free_books/presentation/screens/free_books_screen.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
@@ -59,7 +60,6 @@ import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/glass_tab_bar.dart';
 import 'package:path/path.dart' as p;
-import 'package:url_launcher/url_launcher.dart';
 
 /// How many covers fit across a window [width] points wide. On iOS a wide
 /// window (the open iPhone Duo, an iPad) shows more covers at a phone's size;
@@ -1012,10 +1012,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   Future<void> _launchMokuroProject(BuildContext context) async {
     final uri = Uri.parse('https://github.com/kha-white/mokuro');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-      return;
-    }
+    if (await openWebLink(uri)) return;
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
