@@ -107,7 +107,9 @@ Uint8List buildAozoraEpub({
   required AozoraWork work,
   Map<String, Uint8List> images = const {},
 }) {
-  final body = parseXhtml(xhtml)?.findAllElements('body').firstOrNull;
+  final body = (parseXhtml(xhtml) ?? parseXhtml(_balanceMainTextDivs(xhtml)))
+      ?.findAllElements('body')
+      .firstOrNull;
   if (body == null) {
     throw const FormatException('Aozora XHTML is not well-formed');
   }
@@ -134,7 +136,7 @@ Uint8List buildAozoraEpub({
       if (element.name.local != 'br') cleaner.clean(element).toXmlString(),
   ].join('\n');
   final colophon = [
-    for (final name in ['bibliographical_information', 'notation_notes'])
+    for (final name in _creditSections)
       if (sections[name] case final div?)
         for (final block in _blocks(div.children, cleaner))
           if (block is XmlElement && block.name.local != 'hr')
@@ -183,6 +185,43 @@ Uint8List buildAozoraEpub({
     archive.addFile(ArchiveFile.bytes('OEBPS/images/$name', images[src]!));
   }
   return ZipEncoder().encodeBytes(archive);
+}
+
+/// The sections that follow the main text; together they are the colophon.
+const _creditSections = ['bibliographical_information', 'notation_notes'];
+
+/// Aozora's converter writes some main texts with a `</div>` too many or one
+/// too few; browsers accept them, an XML parser does not.
+String _balanceMainTextDivs(String xhtml) {
+  const mainTextOpen = '<div class="main_text">';
+  final mainText = xhtml.indexOf(mainTextOpen);
+  if (mainText < 0) return xhtml;
+  final start = mainText + mainTextOpen.length;
+  final end =
+      [for (final name in _creditSections) '<div class="$name"', '</body>']
+          .map((marker) => xhtml.indexOf(marker, start))
+          .firstWhere((i) => i >= 0, orElse: () => -1);
+  if (end < 0) return xhtml;
+  var depth = 0;
+  final region = xhtml.substring(start, end).replaceAllMapped(
+    RegExp(r'<div\b[^>]*>|</div>'),
+    (tag) {
+      if (tag[0]!.startsWith('<div')) {
+        depth++;
+      } else if (depth > 0) {
+        depth--;
+      } else {
+        return '';
+      }
+      return tag[0]!;
+    },
+  );
+  // The walk dropped main_text's own close too, if the file had one, so it
+  // is added here after one for each block still open.
+  return xhtml.substring(0, start) +
+      region +
+      '</div>' * (depth + 1) +
+      xhtml.substring(end);
 }
 
 const _mimetype = 'application/epub+zip';

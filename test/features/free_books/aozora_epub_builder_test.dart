@@ -46,6 +46,22 @@ Archive _build({AozoraWork? work}) =>
 String _text(Archive archive, String name) =>
     utf8.decode(archive.findFile(name)!.readBytes()!);
 
+final _chapterFile = RegExp(r'OEBPS/text/c\d{4}\.xhtml');
+
+/// The text of every main-text chapter in [archive], in order.
+String _mainText(Archive archive) => [
+  for (final file in archive.files)
+    if (_chapterFile.hasMatch(file.name)) utf8.decode(file.readBytes()!),
+].join();
+
+Archive _buildXhtml(String body) => ZipDecoder().decodeBytes(
+  buildAozoraEpub(
+    xhtml:
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body>$body</body></html>',
+    work: _work(),
+  ),
+);
+
 void main() {
   group('decodeAozoraXhtml', () {
     test('decodes Shift_JIS', () {
@@ -95,10 +111,7 @@ void main() {
   group('buildAozoraEpub', () {
     final archive = _build();
     final chapters =
-        archive.files
-            .map((f) => f.name)
-            .where((n) => RegExp(r'OEBPS/text/c\d{4}\.xhtml').hasMatch(n))
-            .toList()
+        archive.files.map((f) => f.name).where(_chapterFile.hasMatch).toList()
           ..sort();
 
     test('starts with an uncompressed mimetype entry', () {
@@ -162,14 +175,11 @@ void main() {
       final body = _text(archive, chapters[0]);
       expect(body, contains('<p>　メロスは激怒した。'));
       expect(body, isNot(contains('<br/>　メロス')));
-      expect(
-        [for (final c in chapters) _text(archive, c)].join(),
-        isNot(contains('改ページ')),
-      );
+      expect(_mainText(archive), isNot(contains('改ページ')));
     });
 
     test('makes margins logical so indents work vertically', () {
-      final all = [for (final c in chapters) _text(archive, c)].join();
+      final all = _mainText(archive);
       expect(all, contains('margin-inline-start: 5em'));
       expect(all, contains('margin-inline-end: 1em'));
       expect(all, isNot(contains('margin-left')));
@@ -216,15 +226,9 @@ void main() {
     });
 
     test('lists the title once for a work without headings', () {
-      final archive = ZipDecoder().decodeBytes(
-        buildAozoraEpub(
-          xhtml:
-              '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
-              '<div class="metadata"><h1 class="title">走れメロス</h1></div>'
-              '<div class="main_text">メロスは激怒した。<br/></div>'
-              '</body></html>',
-          work: _work(),
-        ),
+      final archive = _buildXhtml(
+        '<div class="metadata"><h1 class="title">走れメロス</h1></div>'
+        '<div class="main_text">メロスは激怒した。<br/></div>',
       );
       final nav = _text(archive, 'OEBPS/nav.xhtml');
 
@@ -236,16 +240,10 @@ void main() {
     test('takes the title page from headings outside a metadata div', () {
       // Some files (Little Red Riding Hood, 42311) put the title, author and
       // translator straight in <body>.
-      final archive = ZipDecoder().decodeBytes(
-        buildAozoraEpub(
-          xhtml:
-              '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
-              '<h1 class="title">走れメロス</h1>'
-              '<h2 class="author">太宰治</h2>'
-              '<div class="main_text">メロスは激怒した。<br/></div>'
-              '</body></html>',
-          work: _work(),
-        ),
+      final archive = _buildXhtml(
+        '<h1 class="title">走れメロス</h1>'
+        '<h2 class="author">太宰治</h2>'
+        '<div class="main_text">メロスは激怒した。<br/></div>',
       );
       final titlePage = _text(archive, 'OEBPS/text/title.xhtml');
 
@@ -256,6 +254,49 @@ void main() {
     test('rejects XHTML without a main text', () {
       expect(
         () => buildAozoraEpub(xhtml: '<html><body/></html>', work: _work()),
+        throwsFormatException,
+      );
+    });
+
+    // Aozora's converter writes both of these; browsers accept them.
+    for (final (shape, mainText) in [
+      (
+        'a block closed twice',
+        'メロスは激怒した。<br/>'
+            '<div class="chitsuki_2" style="text-align:right; margin-right: 2em">'
+            '一行</div></div>'
+            '必ず、かの邪智暴虐の王を除かなければならぬと決意した。<br/>'
+            '</div>',
+      ),
+      (
+        'a block that is never closed',
+        'メロスは激怒した。<br/>'
+            '<div class="jisage_1" style="margin-left: 1em">'
+            '必ず、かの邪智暴虐の王を除かなければならぬと決意した。<br/>'
+            '</div>',
+      ),
+    ]) {
+      test('keeps the whole text of a main text with $shape', () {
+        final archive = _buildXhtml(
+          '<div class="main_text">$mainText'
+          '<div class="bibliographical_information"><hr/>'
+          '底本：「太宰治全集3」<br/></div>',
+        );
+        final text = _mainText(archive);
+
+        expect(text, contains('メロスは激怒した。'));
+        expect(text, contains('必ず、かの邪智暴虐の王を除かなければならぬと決意した。'));
+        expect(text, isNot(contains('底本')));
+        expect(
+          _text(archive, 'OEBPS/text/colophon.xhtml'),
+          contains('底本：「太宰治全集3」'),
+        );
+      });
+    }
+
+    test('rejects a main text broken by something other than divs', () {
+      expect(
+        () => _buildXhtml('<div class="main_text"><span>メロスは激怒した。</div>'),
         throwsFormatException,
       );
     });
