@@ -38,6 +38,12 @@ class CbzMetadata {
   /// The archive's ComicInfo.xml; null when it has none or it is unreadable.
   final ComicInfo? comicInfo;
 
+  /// How many file entries of each kind the import did not use: the
+  /// lowercased extension without its dot when it is 1 to 5 ASCII letters or
+  /// digits, `hidden` for a name that starts with a dot, `none` for a name
+  /// without an extension, `other` for any other extension.
+  final Map<String, int> otherFiles;
+
   const CbzMetadata({
     required this.title,
     required this.imageDirPath,
@@ -47,6 +53,7 @@ class CbzMetadata {
     this.mokuroJsonPath,
     this.archivePaths = const {},
     this.comicInfo,
+    this.otherFiles = const {},
   });
 
   /// Dimensions for [imageFileName], or null if its header was unreadable.
@@ -217,6 +224,8 @@ class CbzParser {
     '.avif',
   };
 
+  static final _shortExtension = RegExp(r'^[a-z0-9]{1,5}$');
+
   /// Canonical file name for page [oneBasedIndex] in a converted or exported
   /// manga book: zero-padded index plus [sourceName]'s lowercased extension,
   /// so natural and lexicographic sorts agree on the page order.
@@ -251,6 +260,9 @@ class CbzParser {
     final entryPaths = <String, String>{};
     String? mokuroJsonPath;
     ComicInfo? comicInfo;
+    final otherFiles = <String, int>{};
+    void countOther(String kind) =>
+        otherFiles.update(kind, (n) => n + 1, ifAbsent: () => 1);
 
     Future<void> writeImage(String entryPath, Uint8List data) async {
       final fileName = p.basename(entryPath);
@@ -289,11 +301,12 @@ class CbzParser {
     // decompresses it; only pages and the manifest are read.
     Future<void> onFile(String entryPath, Uint8List Function() read) async {
       final baseName = p.basename(entryPath);
-      if (baseName.startsWith('.')) return;
-      if (isImageFile(baseName)) {
+      final extension = p.extension(baseName).toLowerCase();
+      if (baseName.startsWith('.')) {
+        countOther('hidden');
+      } else if (isImageFile(baseName)) {
         await writeImage(entryPath, read());
-      } else if (mokuroJsonPath == null &&
-          p.extension(baseName).toLowerCase() == '.mokuro') {
+      } else if (mokuroJsonPath == null && extension == '.mokuro') {
         // An embedded mokuro OCR manifest (images + .mokuro archived
         // together) travels with the archive; extract it beside images/ so
         // the importer can restore tap-to-lookup without re-running OCR.
@@ -305,6 +318,11 @@ class CbzParser {
         comicInfo = ComicInfo.tryParse(
           utf8.decode(read(), allowMalformed: true),
         );
+      } else if (extension.isEmpty) {
+        countOther('none');
+      } else {
+        final kind = extension.substring(1);
+        countOther(_shortExtension.hasMatch(kind) ? kind : 'other');
       }
     }
 
@@ -345,6 +363,7 @@ class CbzParser {
       mokuroJsonPath: mokuroJsonPath,
       archivePaths: entryPaths,
       comicInfo: comicInfo,
+      otherFiles: otherFiles,
     );
   }
 

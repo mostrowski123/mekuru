@@ -41,10 +41,25 @@ Future<int> _writeCbzForExport((String, String, String, bool) args) =>
 /// A manga import found no page images. The message names no title: it
 /// reaches Sentry.
 class NoPagesException implements Exception {
-  const NoPagesException();
+  /// For an archive, how many files of each kind it held instead of pages
+  /// ([CbzMetadata.otherFiles]); null when the import was not an archive.
+  final Map<String, int>? archiveFiles;
+
+  const NoPagesException({this.archiveFiles});
 
   @override
-  String toString() => 'No pages found.';
+  String toString() {
+    final files = archiveFiles;
+    if (files == null) return 'No pages found.';
+    if (files.isEmpty) return 'No pages found: the archive lists no files.';
+    final commonest = files.entries.toList()
+      ..sort((a, b) {
+        final byCount = b.value.compareTo(a.value);
+        return byCount != 0 ? byCount : a.key.compareTo(b.key);
+      });
+    return 'No pages found. Other files: '
+        '${commonest.take(6).map((e) => '${e.key}=${e.value}').join(', ')}';
+  }
 }
 
 /// Repository for book CRUD operations and EPUB import.
@@ -172,8 +187,8 @@ class BookRepository {
 
   /// Every manga import goes through here: one without pages would become
   /// an empty, unreadable book (MEKURU-1R).
-  static void _requirePages(int pageCount) {
-    if (pageCount == 0) throw const NoPagesException();
+  static void _requirePages(int pageCount, {Map<String, int>? archiveFiles}) {
+    if (pageCount == 0) throw NoPagesException(archiveFiles: archiveFiles);
   }
 
   /// Import an EPUB file into the library.
@@ -439,7 +454,7 @@ class BookRepository {
                 blocks: const [],
               ),
           ];
-      _requirePages(pages.length);
+      _requirePages(pages.length, archiveFiles: cbzMeta.otherFiles);
 
       // ComicInfo numbers pages in file order; a .mokuro may order them
       // otherwise, so the double pages are found by name.

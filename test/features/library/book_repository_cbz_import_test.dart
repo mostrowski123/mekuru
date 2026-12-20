@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/platform/icloud_files.dart';
+import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
@@ -108,6 +109,59 @@ void main() {
 
       await expectLater(repo.importMangaFromFile(mokuroPath), noPages);
       expect(await db.select(db.books).get(), isEmpty);
+    });
+
+    Matcher refusedSaying(String text) =>
+        throwsA(isA<NoPagesException>().having((e) => '$e', 'message', text));
+
+    test('an archive of archives says what it held instead', () async {
+      // MEKURU-3C: telemetry only had "No pages found." to go on.
+      final cbzPath = await createCbz('bundle', {
+        'Vol 1.cbz': [0x50, 0x4B, 0x03, 0x04],
+        'Vol 2.cbz': [0x50, 0x4B, 0x03, 0x04],
+        'readme.txt': utf8.encode('synthetic'),
+      });
+      const text = 'No pages found. Other files: cbz=2, txt=1';
+
+      await expectLater(repo.importCbz(cbzPath), refusedSaying(text));
+      expect(
+        sanitizeErrorText(text),
+        text,
+        reason: 'telemetry must keep the counts the scrubber sees',
+      );
+    });
+
+    test('an archive that lists no files says so', () async {
+      final cbzPath = await createCbz('empty', {});
+
+      await expectLater(
+        repo.importCbz(cbzPath),
+        refusedSaying('No pages found: the archive lists no files.'),
+      );
+    });
+
+    test('names the six commonest kinds, most first', () {
+      const error = NoPagesException(
+        archiveFiles: {
+          'a': 1,
+          'b': 3,
+          'c': 3,
+          'd': 2,
+          'e': 1,
+          'f': 1,
+          'g': 1,
+          'h': 5,
+        },
+      );
+
+      expect(
+        '$error',
+        'No pages found. Other files: h=5, b=3, c=3, d=2, a=1, e=1',
+      );
+    });
+
+    test('a refusal that is not about an archive reads as before', () {
+      expect('${const NoPagesException()}', 'No pages found.');
     });
   });
 

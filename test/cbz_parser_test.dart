@@ -223,6 +223,58 @@ void main() {
           expect(metadata.coverImagePath, isNull);
         });
 
+        test('counts the files it did not use, by kind', () async {
+          // A bundle of volumes zipped together (MEKURU-3C).
+          final cbzPath = await createCbz('bundle', {
+            'Vol 1.cbz': [0x50, 0x4B, 0x03, 0x04],
+            'Vol 2.CBZ': [0x50, 0x4B, 0x03, 0x04],
+            'readme.txt': utf8.encode('synthetic'),
+          });
+
+          final metadata = await CbzParser.extract(
+            cbzPath,
+            '${tmpDir.path}/output',
+          );
+
+          expect(metadata.imageFileNames, isEmpty);
+          expect(metadata.otherFiles, {'cbz': 2, 'txt': 1});
+        });
+
+        test('counts only the unused files beside the pages', () async {
+          final cbzPath = await createCbz('pages_and_notes', {
+            'page_2.jpg': fakeJpegBytes,
+            'notes.txt': utf8.encode('synthetic'),
+            'page_1.jpg': fakeJpegBytes,
+          });
+
+          final metadata = await CbzParser.extract(
+            cbzPath,
+            '${tmpDir.path}/output',
+          );
+
+          expect(metadata.imageFileNames, ['page_1.jpg', 'page_2.jpg']);
+          expect(metadata.otherFiles, {'txt': 1});
+        });
+
+        test('names a kind by its extension only when it is short', () async {
+          final cbzPath = await createCbz('odd_names', {
+            '.DS_Store': [0x00],
+            'README': [0x00],
+            'notes.longextension': [0x00],
+            'first.mokuro': utf8.encode('{"pages":[]}'),
+            'second.mokuro': utf8.encode('{"pages":[]}'),
+          });
+
+          final metadata = await CbzParser.extract(
+            cbzPath,
+            '${tmpDir.path}/output',
+          );
+
+          // The first manifest is used. The second is unused and, like
+          // `longextension`, has an extension too long to name: two others.
+          expect(metadata.otherFiles, {'hidden': 1, 'none': 1, 'other': 2});
+        });
+
         test('accepts various image extensions', () async {
           final cbzPath = await createCbz('extensions', {
             'page.jpg': fakeJpegBytes,
