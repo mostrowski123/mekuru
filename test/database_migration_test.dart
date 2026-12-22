@@ -981,4 +981,82 @@ void main() {
       expect(updated.allowSelfSignedCert, isTrue);
     },
   );
+
+  test(
+    'swaps the duplicate dictionary indexes for ones on frequency',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('mekuru_indexes_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final dbFile = File('${tempDir.path}/mekuru.sqlite');
+
+      Map<String, String> indexes() {
+        final raw = sqlite.sqlite3.open(dbFile.path);
+        final found = {
+          for (final row in raw.select(
+            "SELECT name, sql FROM sqlite_master WHERE type = 'index' "
+            "AND tbl_name IN ('dictionary_entries', 'frequencies')",
+          ))
+            row['name'] as String: row['sql'] as String,
+        };
+        raw.close();
+        return found;
+      }
+
+      final seedDb = AppDatabase(NativeDatabase(dbFile));
+      final repo = DictionaryRepository(seedDb);
+      final dictionaryId = await repo.insertDictionary('Dict');
+      await repo.batchInsertEntries([
+        DictionaryEntriesCompanion.insert(
+          expression: '時間',
+          reading: const Value('じかん'),
+          glossaries: '["time"]',
+          dictionaryId: dictionaryId,
+        ),
+      ]);
+      await repo.batchInsertFrequencies([
+        FrequenciesCompanion.insert(
+          expression: '時間',
+          reading: const Value('じかん'),
+          frequencyRank: 152,
+          dictionaryId: dictionaryId,
+        ),
+      ]);
+      await seedDb.close();
+      final freshIndexes = indexes();
+
+      // The indexes as schema 28 had them.
+      final legacyDb = sqlite.sqlite3.open(dbFile.path);
+      for (final sql in [
+        'DROP INDEX idx_freq_expr_rank',
+        'DROP INDEX idx_freq_read_rank',
+        'DROP INDEX idx_freq_very_common',
+        'CREATE INDEX idx_expression ON dictionary_entries (expression)',
+        'CREATE INDEX idx_reading ON dictionary_entries (reading)',
+        'CREATE INDEX idx_freq_expression ON frequencies (expression)',
+        'CREATE INDEX idx_freq_reading ON frequencies (reading)',
+        'CREATE INDEX idx_freq_expr_read ON frequencies (expression, reading)',
+        'PRAGMA user_version = 28',
+      ]) {
+        legacyDb.execute(sql);
+      }
+      legacyDb.close();
+
+      final migratedDb = AppDatabase(NativeDatabase(dbFile));
+      addTearDown(migratedDb.close);
+      final results = await DictionaryQueryService(
+        migratedDb,
+      ).fuzzySearchWithSource('じか');
+      expect(results.single.entry.expression, '時間');
+      expect(results.single.frequencyRank, 152);
+
+      expect(indexes(), freshIndexes);
+      expect(freshIndexes.keys.toSet(), {
+        'idx_expr_dictid',
+        'idx_read_dictid',
+        'idx_freq_expr_rank',
+        'idx_freq_read_rank',
+        'idx_freq_very_common',
+      });
+    },
+  );
 }

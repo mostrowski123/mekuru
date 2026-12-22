@@ -13,8 +13,6 @@ abstract final class DictionaryEntryKinds {
 /// We index `expression` and `reading` for fast lookups.
 /// `glossaries` is stored as a JSON list of plain strings and Yomitan
 /// objects (before 1.47: the objects as JSON strings).
-@TableIndex(name: 'idx_expression', columns: {#expression})
-@TableIndex(name: 'idx_reading', columns: {#reading})
 @TableIndex(name: 'idx_expr_dictid', columns: {#expression, #dictionaryId})
 @TableIndex(name: 'idx_read_dictid', columns: {#reading, #dictionaryId})
 class DictionaryEntries extends Table {

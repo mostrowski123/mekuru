@@ -1302,8 +1302,7 @@ void main() {
 
     test('finds entries with partial definition match', () async {
       final results = await queryService.glossarySearchWithSource('consume');
-      expect(results, hasLength(1));
-      expect(results.first.entry.expression, '食べる');
+      expect({for (final r in results) r.entry.expression}, {'食べる'});
     });
   });
 

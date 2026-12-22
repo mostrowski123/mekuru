@@ -7218,14 +7218,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DictionaryMediaTable dictionaryMedia = $DictionaryMediaTable(
     this,
   );
-  late final Index idxExpression = Index(
-    'idx_expression',
-    'CREATE INDEX idx_expression ON dictionary_entries (expression)',
-  );
-  late final Index idxReading = Index(
-    'idx_reading',
-    'CREATE INDEX idx_reading ON dictionary_entries (reading)',
-  );
   late final Index idxExprDictid = Index(
     'idx_expr_dictid',
     'CREATE INDEX idx_expr_dictid ON dictionary_entries (expression, dictionary_id)',
@@ -7246,17 +7238,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_pitch_expr_dictid',
     'CREATE INDEX idx_pitch_expr_dictid ON pitch_accents (expression, dictionary_id)',
   );
-  late final Index idxFreqExpression = Index(
-    'idx_freq_expression',
-    'CREATE INDEX idx_freq_expression ON frequencies (expression)',
+  late final Index idxFreqExprRank = Index(
+    'idx_freq_expr_rank',
+    'CREATE INDEX idx_freq_expr_rank ON frequencies (expression, reading, frequency_rank, dictionary_id)',
   );
-  late final Index idxFreqReading = Index(
-    'idx_freq_reading',
-    'CREATE INDEX idx_freq_reading ON frequencies (reading)',
+  late final Index idxFreqReadRank = Index(
+    'idx_freq_read_rank',
+    'CREATE INDEX idx_freq_read_rank ON frequencies (reading, frequency_rank, dictionary_id)',
   );
-  late final Index idxFreqExprRead = Index(
-    'idx_freq_expr_read',
-    'CREATE INDEX idx_freq_expr_read ON frequencies (expression, reading)',
+  late final Index idxFreqVeryCommon = Index(
+    'idx_freq_very_common',
+    'CREATE INDEX idx_freq_very_common ON frequencies (expression, reading, frequency_rank, dictionary_id) WHERE frequency_rank <= 5000',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -7278,16 +7270,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bookCollections,
     serverConnections,
     dictionaryMedia,
-    idxExpression,
-    idxReading,
     idxExprDictid,
     idxReadDictid,
     idxPitchExpression,
     idxPitchReading,
     idxPitchExprDictid,
-    idxFreqExpression,
-    idxFreqReading,
-    idxFreqExprRead,
+    idxFreqExprRank,
+    idxFreqReadRank,
+    idxFreqVeryCommon,
   ];
 }
 

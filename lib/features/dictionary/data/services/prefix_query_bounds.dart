@@ -5,7 +5,7 @@
 /// `case_sensitive_like` is OFF (the default), so `expression LIKE 'あ%'`
 /// scans the whole dictionary_entries table. The equivalent range condition
 /// `expression >= 'あ' AND expression < prefixUpperBound('あ')` hits
-/// idx_expression instead. SQLite compares TEXT as UTF-8 bytes, which orders
+/// idx_expr_dictid instead. SQLite compares TEXT as UTF-8 bytes, which orders
 /// strings by code point — so the bound is computed on code points, not
 /// UTF-16 code units.
 library;

@@ -117,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The schema this build writes. Static so code that must not open a
   /// database (the boot-time full restore) can still compare versions.
-  static const int latestSchemaVersion = 28;
+  static const int latestSchemaVersion = 29;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -260,6 +260,32 @@ class AppDatabase extends _$AppDatabase {
             [next++, row.read<int>('id')],
           );
         }
+      }
+      if (from < 29) {
+        // Each is the start of a longer index, there already or created
+        // below, that serves the same lookups.
+        for (final index in const [
+          'idx_expression',
+          'idx_reading',
+          'idx_freq_expression',
+          'idx_freq_reading',
+          'idx_freq_expr_read',
+        ]) {
+          await customStatement('DROP INDEX IF EXISTS $index');
+        }
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_freq_expr_rank ON frequencies '
+          '(expression, reading, frequency_rank, dictionary_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_freq_read_rank ON frequencies '
+          '(reading, frequency_rank, dictionary_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_freq_very_common ON frequencies '
+          '(expression, reading, frequency_rank, dictionary_id) '
+          'WHERE frequency_rank <= 5000',
+        );
       }
     },
     beforeOpen: (details) async {

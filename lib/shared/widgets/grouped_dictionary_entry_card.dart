@@ -1112,8 +1112,11 @@ class _FrequencyTag extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
     final (label, color) = switch (rank) {
-      <= 5000 => (l10n.dictionaryVeryCommon, scheme.success),
-      <= 15000 => (
+      <= DictionaryEntryWithSource.veryCommonRank => (
+        l10n.dictionaryVeryCommon,
+        scheme.success,
+      ),
+      <= DictionaryEntryWithSource.commonRank => (
         l10n.dictionaryCommon,
         dark ? Colors.blue.shade300 : Colors.blue.shade800,
       ),

@@ -37,6 +37,9 @@ bool isKanjiForFurigana(int rune) =>
 bool isKana(int rune) =>
     (rune >= 0x3040 && rune <= 0x309F) || (rune >= 0x30A0 && rune <= 0x30FF);
 
+/// Whether [text] is kana from start to end.
+bool isKanaOnly(String text) => text.isNotEmpty && text.runes.every(isKana);
+
 /// What Japanese running text is made of, to tell real text from junk (a
 /// PDF font mapped to the wrong characters): CJK punctuation and kana
 /// (U+3000–U+30FF), kanji (U+4E00–U+9FFF) and full-width forms
@@ -144,6 +147,14 @@ String foldSearchInput(String text) {
   }
   return String.fromCharCodes(out);
 }
+
+/// The Latin letters, digits and punctuation of [text] in full width, the way
+/// dictionaries store them in headwords (Ｔシャツ, １人). Undoes that part of
+/// [foldSearchInput]; anything else passes through.
+String toFullWidthLatin(String text) => String.fromCharCodes([
+  for (final rune in text.runes)
+    rune >= 0x21 && rune <= 0x7E ? rune + 0xFEE0 : rune,
+]);
 
 /// Replaces the kana at the end of [out] with its (semi-)voiced form, which
 /// sits [offset] code points up the kana block. Returns false when there is
