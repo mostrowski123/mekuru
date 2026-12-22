@@ -1,6 +1,6 @@
 # Rules and what enforces them
 
-Each rule in `CLAUDE.md` and `.claude/rules/`, and what fails when it is broken. "nothing" marks where the next check belongs.
+Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in the code states it, and what fails when it is broken. "nothing" marks where the next check belongs.
 `rule_table_test.dart` in this folder checks that every file named here exists.
 
 | Rule | Fails when broken |
@@ -68,7 +68,7 @@ Each rule in `CLAUDE.md` and `.claude/rules/`, and what fails when it is broken.
 | Runtime permissions through `FullBackupJobBridge` | nothing |
 | Keep rules for JNI-built classes; OCR changes tested on `--release` | nothing |
 | `fileImage()`, not `Image.file` | `test/architecture/raw_api_test.dart` |
-| `avif_manga_test.dart` on Android 11 or older and iOS after AVIF changes | nothing |
+| `avif_manga_test.dart` on an iOS simulator after AVIF changes | partly: `integration-android.yml` runs it on Android; nothing runs it on iOS |
 | OCR scans never in a foreground service | nothing |
 | OCR model manifest only from `tools/prepare_ocr_manifest.py` | partly: `test/features/manga/data/services/ocr_distribution_test.dart` |
 | NDL: PARSeq only, never DEIM | partly: `test/features/manga/data/services/ndl_ocr_algorithms_test.dart` |
@@ -92,7 +92,7 @@ Each rule in `CLAUDE.md` and `.claude/rules/`, and what fails when it is broken.
 | No `--build-name`, no Runner `MARKETING_VERSION` | nothing |
 | `version:` moves on after an App Store approval | partly: `release-ios.yml`, at the TestFlight upload |
 | The App Store Connect version record matches the build | nothing |
-| Submit or release only when Matt asks; never set the declarations | nothing |
+| Submit or release only when the maintainer asks; never set the declarations | nothing |
 | A flavor change updates every `bundle/...` path | partly: `build-release.yml` verify step, after the push |
 | A workflow fix is confirmed from a run | nothing |
 | `build-release.yml` started from a branch other than main publishes nothing | `test/architecture/release_publish_test.dart` |
@@ -102,8 +102,8 @@ Each rule in `CLAUDE.md` and `.claude/rules/`, and what fails when it is broken.
 | Integration tests run in a workflow | partly: `test/architecture/ci_coverage_test.dart` (or its exclusion table) |
 | Integration tests stay out of `test/` | nothing |
 | A fix is guarded by a unit test, an architecture row or a bridge check; by an integration test only when none of them can show the fault | nothing |
-| A user-facing fix is tried in the app on an Android emulator before it is reported done | nothing |
-| `CLAUDE.md` keeps to what every task needs; a rule file in `.claude/rules/` has `paths:` | nothing |
+| A user-facing fix is tried in the app on an Android emulator or device before it is reported done | nothing |
+| `CLAUDE.md` and the files in `.claude/rules/` stay short, name no one's own computer, and each rule file loads only for the paths it covers | partly: `test/architecture/rule_table_test.dart` (size, frontmatter, common machine paths and shells) |
 | A system file dialog is opened only in `lib/core/platform/file_pick.dart` | `test/architecture/raw_api_test.dart` |
 | A save passes a file's path, never its bytes | `test/architecture/raw_api_test.dart` (no other file can reach a save dialog), `test/core/platform/file_pick_test.dart` |
 | A download goes through `runDownload` with a `NetworkConsent` | partly: `test/architecture/raw_api_test.dart` (raw HTTP clients and mobile-data consent are counted), `test/shared/downloads/download_kinds_test.dart` |

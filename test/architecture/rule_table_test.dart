@@ -48,4 +48,67 @@ void main() {
     ];
     expect(missing, isEmpty, reason: missing.join('\n'));
   });
+
+  // CLAUDE.md is loaded in every session and a rule file with each file it
+  // covers, so what the code, its comments or a test already says stays out.
+  final ruleFiles = {
+    for (final file in Directory('.claude/rules').listSync().whereType<File>())
+      file.path: file.readAsStringSync(),
+  };
+  final docs = {
+    'CLAUDE.md': File('CLAUDE.md').readAsStringSync(),
+    ...ruleFiles,
+  };
+
+  test('CLAUDE.md and the rule files stay short', () {
+    final tooLong = [
+      for (final MapEntry(key: path, value: text) in docs.entries)
+        if (text.length > (path == 'CLAUDE.md' ? 12000 : 2500))
+          '$path: ${text.length} characters',
+    ];
+    expect(
+      tooLong,
+      isEmpty,
+      reason:
+          '${tooLong.join('\n')}\nMove what one area needs to a comment beside '
+          'the code or a check, and cut what is already said there, instead '
+          'of raising the limit.',
+    );
+  });
+
+  test('every rule file loads only for paths that exist', () {
+    final frontmatter = RegExp(r'^---\npaths:\n((?:  - "[^"]+"\n)+)---');
+    final problems = <String>[];
+    for (final MapEntry(key: file, value: text) in ruleFiles.entries) {
+      final paths = frontmatter.firstMatch(text)?[1];
+      if (paths == null) {
+        problems.add('$file has no paths: list, so every session loads it.');
+        continue;
+      }
+      for (final m in RegExp('"(.+)"').allMatches(paths)) {
+        // The part before the first wildcard, or the whole path without one.
+        final fixed = m[1]!.replaceFirst(RegExp(r'[^/]*[*{].*'), '');
+        if (FileSystemEntity.typeSync(fixed) == FileSystemEntityType.notFound) {
+          problems.add('$file: nothing is at ${m[1]}.');
+        }
+      }
+    }
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
+  test('no rule depends on one computer', () {
+    final machine = RegExp(
+      r'/Users/|/home/|[A-Z]:\\|~/|\.bat\b|PowerShell',
+      caseSensitive: false,
+    );
+    final found = [
+      for (final MapEntry(key: path, value: text) in docs.entries)
+        for (final m in machine.allMatches(text)) '$path: ${m[0]}',
+    ];
+    expect(
+      found,
+      isEmpty,
+      reason: '${found.join('\n')}\nWrite it for anyone who builds this repo.',
+    );
+  });
 }
