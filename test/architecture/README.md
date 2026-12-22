@@ -1,6 +1,6 @@
 # Rules and what enforces them
 
-Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks where the next check belongs.
+Each rule in `CLAUDE.md` and `.claude/rules/`, and what fails when it is broken. "nothing" marks where the next check belongs.
 `rule_table_test.dart` in this folder checks that every file named here exists.
 
 | Rule | Fails when broken |
@@ -103,7 +103,7 @@ Each rule in `CLAUDE.md`, and what fails when it is broken. "nothing" marks wher
 | Integration tests stay out of `test/` | nothing |
 | A fix is guarded by a unit test, an architecture row or a bridge check; by an integration test only when none of them can show the fault | nothing |
 | A user-facing fix is tried in the app on an Android emulator before it is reported done | nothing |
-| Serena symbol tools for code | nothing |
+| `CLAUDE.md` keeps to what every task needs; a rule file in `.claude/rules/` has `paths:` | nothing |
 | A system file dialog is opened only in `lib/core/platform/file_pick.dart` | `test/architecture/raw_api_test.dart` |
 | A save passes a file's path, never its bytes | `test/architecture/raw_api_test.dart` (no other file can reach a save dialog), `test/core/platform/file_pick_test.dart` |
 | A download goes through `runDownload` with a `NetworkConsent` | partly: `test/architecture/raw_api_test.dart` (raw HTTP clients and mobile-data consent are counted), `test/shared/downloads/download_kinds_test.dart` |

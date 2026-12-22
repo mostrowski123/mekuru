@@ -54,7 +54,8 @@ app.*.map.json
 /android/app/release
 
 # Claude Code local settings
-.claude/
+.claude/*
+!.claude/rules/
 
 # Android local developer SDK paths
 android/local.properties
