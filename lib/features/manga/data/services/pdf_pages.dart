@@ -3,7 +3,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
-import 'package:image/image.dart' as img;
+import 'package:mekuru/features/manga/data/services/bgra_jpeg.dart';
 import 'package:mekuru/features/manga/data/services/pdf_text_blocks.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -78,14 +78,10 @@ Future<void> _writeJpeg(
   int height,
   String path,
 ) => File(path).writeAsBytes(
-  img.encodeJpg(
-    img.Image.fromBytes(
-      width: width,
-      height: height,
-      bytes: pixels.materialize(),
-      numChannels: 4,
-      order: img.ChannelOrder.bgra,
-    ),
+  encodeBgraJpeg(
+    pixels.materialize().asUint8List(),
+    width,
+    height,
     quality: 85,
   ),
 );
