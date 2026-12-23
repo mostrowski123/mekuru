@@ -44,8 +44,6 @@ class DictionarySearchScreen extends ConsumerStatefulWidget {
 
 class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
     with WidgetsBindingObserver {
-  static final _latinPattern = RegExp(r'[a-zA-Z]');
-
   late final TextEditingController _controller;
   late final FocusNode _searchFocusNode;
   late final SearchHistoryNotifier _historyNotifier;
@@ -230,18 +228,14 @@ class DictionarySearchScreenState extends ConsumerState<DictionarySearchScreen>
       // Read before the await: the search can wait seconds on a busy
       // database, and the user may have left this screen by then.
       final queryService = ref.read(dictionaryQueryServiceProvider);
-      final filterRomanLetters = ref.read(filterRomanLettersProvider);
-      var results = await queryService.fuzzySearchWithSource(term);
+      final hideEnglish = ref.read(filterRomanLettersProvider);
+      final results = await queryService.fuzzySearchWithSource(
+        term,
+        hideEnglishHeadwords: hideEnglish,
+      );
       // Left or superseded: skip the follow-up query. A newer search owns
       // _isSearching.
       if (!mounted || seq != _searchSeq) return;
-
-      // Apply Roman letter filter if enabled
-      if (filterRomanLetters) {
-        results = results
-            .where((r) => !_latinPattern.hasMatch(r.entry.expression))
-            .toList();
-      }
 
       final groupedResults = await _buildGroupedResults(
         results,

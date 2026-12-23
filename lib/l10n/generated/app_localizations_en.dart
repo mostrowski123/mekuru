@@ -1180,12 +1180,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLookupFontSizeTitle => 'Lookup Font Size';
 
   @override
-  String get settingsFilterRomanLetterEntriesTitle =>
-      'Filter Roman Letter Entries';
+  String get settingsFilterRomanLetterEntriesTitle => 'Hide English Headwords';
 
   @override
   String get settingsFilterRomanLetterEntriesSubtitle =>
-      'Hide entries using English letters in headword';
+      'Search for \"dog\" and see 犬, not the English word \"dog\"';
 
   @override
   String get settingsAutoFocusSearchTitle => 'Auto-Focus Search';

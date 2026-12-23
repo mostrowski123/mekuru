@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/dictionary/data/repositories/dictionary_repository.dart';
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
+import 'package:mekuru/features/dictionary/data/services/typed_search.dart';
+import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 
 import 'shared/select_log.dart';
 import 'shared/test_database.dart';
@@ -455,6 +457,238 @@ void main() {
       final results = await search('時');
       expect(results.first, '時');
       expect(results, containsAll(['時間', '時代']));
+    });
+  });
+
+  group('English headwords', () {
+    setUp(
+      () => add([
+        ('犬', 'いぬ', 900, ['dog'], '1 n'),
+        ('Ｔシャツ', 'ティーシャツ', 9000, ['T-shirt'], '1 n'),
+        ('ＢＢＱ', '', null, ['barbecue'], '1 n'),
+        ('dog', '', null, ['犬', 'a hot dog'], ''),
+        // More of them than there is room for half-typed words.
+        for (var i = 0; i < 80; i++) ('do$i', '', null, ['x'], ''),
+        ('ドア', '', 1500, ['door'], '1 n'),
+        ('ドアチェーンロック', '', null, ['chain'], '1 n'),
+      ]),
+    );
+
+    Future<List<String>> searchJapanese(String query) async => {
+      for (final r in await service.fuzzySearchWithSource(
+        query,
+        hideEnglishHeadwords: true,
+      ))
+        r.entry.expression,
+    }.toList();
+
+    test('show as typed unless they are hidden', () async {
+      expect((await search('dog')).first, 'dog');
+      final hidden = await searchJapanese('dog');
+      expect(hidden.first, '犬');
+      expect(hidden, isNot(contains('dog')));
+    });
+
+    test('leave their room to Japanese words', () async {
+      expect(await searchJapanese('do'), containsAll(['ドア', 'ドアチェーンロック']));
+      expect(await search('do'), isNot(contains('ドアチェーンロック')));
+    });
+
+    test('are not picked out of a sentence', () async {
+      service = DictionaryQueryService(
+        db,
+        tokenize: (_) => const [
+          TokenInfo(
+            surface: 'dog',
+            dictionaryForm: 'dog',
+            reading: '',
+            pos: '名詞',
+            startInText: 0,
+          ),
+        ],
+      );
+      expect(await search('dogが'), contains('dog'));
+      expect(await searchJapanese('dogが'), isNot(contains('dog')));
+    });
+
+    test('are the same ones in SQL as in Dart', () async {
+      for (final word in const [
+        ('dog', ''),
+        ('dog', 'dog'),
+        ('CD', 'シーディー'),
+        ('ＢＢＱ', ''),
+        ('Tシャツ', ''),
+        ('N響', ''),
+        ('犬', 'いぬ'),
+        ('100', ''),
+        ('café', 'kæfeɪ'),
+      ]) {
+        final row = await db
+            .customSelect(
+              'SELECT $isEnglishHeadwordSql AS hidden '
+              'FROM (SELECT ? AS expression, ? AS reading)',
+              variables: [
+                Variable.withString(word.$1),
+                Variable.withString(word.$2),
+              ],
+            )
+            .getSingle();
+        expect(
+          row.read<bool>('hidden'),
+          isEnglishHeadword(word),
+          reason: '$word',
+        );
+      }
+    });
+
+    test('are not Japanese words in Latin letters', () async {
+      expect(await searchJapanese('tシャツ'), ['Ｔシャツ']);
+      expect(await searchJapanese('t'), contains('Ｔシャツ'));
+      expect(await searchJapanese('bbq'), ['ＢＢＱ']);
+    });
+  });
+
+  group('punctuation', () {
+    setUp(
+      () => add([
+        ('犬', 'いぬ', 900, ['dog'], '1 n'),
+        ('日本語', 'にほんご', 700, ['Japanese (language)'], '1 n'),
+        ('君の名は。', 'きみのなは', null, ['Your Name (film)'], '1 n'),
+        ('カード', '', 1500, ['card'], '1 n'),
+      ]),
+    );
+
+    test('around the input does not matter', () async {
+      for (final query in [
+        '「犬」',
+        '犬。',
+        ' 犬！？',
+        '（いぬ）',
+        'dog?',
+        '"dog"',
+        'inu.',
+      ]) {
+        expect(await search(query), ['犬'], reason: query);
+      }
+      expect(await search('日本\n語'), ['日本語']);
+      expect(await search('日 本 語。'), ['日本語']);
+    });
+
+    test('that belongs to a word still counts', () async {
+      expect(await search('君の名は。'), ['君の名は。']);
+      expect(await search('ka-do'), ['カード']);
+    });
+
+    test('alone finds nothing', () async {
+      for (final query in ['。', '...', '「」', ' ']) {
+        expect(await search(query), isEmpty, reason: query);
+      }
+    });
+  });
+
+  test('any mix of capitals in a Japanese word is found', () async {
+    await add([
+      ('ｉＰＳ細胞', 'アイピーエスさいぼう', 30000, ['iPS cell'], '1 n'),
+      ('ＤｏＳ攻撃', 'ドスこうげき', null, ['DoS attack'], '1 n'),
+    ]);
+    for (final query in ['ips細胞', 'iPS細胞', 'IPS細胞', 'ips細']) {
+      expect(await search(query), ['ｉＰＳ細胞'], reason: query);
+    }
+    expect(await search('dos攻撃'), ['ＤｏＳ攻撃']);
+  });
+
+  test('a long text with a few Latin letters is no trouble', () async {
+    final text = '${'съешь ещё этих булок ' * 8}犬 ABCDE ${'これは長い文です' * 20}';
+    expect(await search(text), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 5)));
+
+  test('an English word is found at every letter', () async {
+    await add([
+      ('朝', 'あさ', 500, ['morning'], '1 n'),
+      ('おっす', '', null, ["mornin'"], '1 int'),
+      ('暗闇', 'くらやみ', 4000, ['darkness'], '1 n'),
+      ('ダークネット', '', null, ['darknet'], '1 n'),
+      ('教育', 'きょういく', 600, ['education'], '1 n'),
+      ('通信', 'つうしん', 900, ['communication'], '1 n'),
+    ]);
+    for (final (word, headword) in [
+      ('morning', '朝'),
+      ('darkness', '暗闇'),
+      ('education', '教育'),
+      ('communication', '通信'),
+      ('good morning', null),
+    ]) {
+      for (var end = 3; end <= word.length; end++) {
+        final typed = word.substring(0, end);
+        expect(
+          await search(typed),
+          headword == null ? isNot(contains('朝')) : contains(headword),
+          reason: typed,
+        );
+      }
+    }
+  });
+
+  group('a sentence', () {
+    late List<TokenInfo> tokens;
+
+    setUp(() async {
+      tokens = const [
+        TokenInfo(
+          surface: '犬',
+          dictionaryForm: '犬',
+          reading: 'イヌ',
+          pos: '名詞',
+          startInText: 0,
+        ),
+        TokenInfo(
+          surface: 'が',
+          dictionaryForm: 'が',
+          reading: 'ガ',
+          pos: '助詞',
+          startInText: 1,
+        ),
+        TokenInfo(
+          surface: '走っ',
+          dictionaryForm: '走る',
+          reading: 'ハシッ',
+          pos: '動詞',
+          startInText: 2,
+        ),
+        TokenInfo(
+          surface: 'た',
+          dictionaryForm: 'た',
+          reading: 'タ',
+          pos: '助動詞',
+          startInText: 4,
+        ),
+      ];
+      await add([
+        ('走る', 'はしる', 800, ['to run'], '1 v5r vi'),
+        ('犬', 'いぬ', 900, ['dog'], '1 n'),
+        ('走', 'そう', null, ['run'], '1 n'),
+      ]);
+    });
+
+    test('is listed word by word, in its order', () async {
+      final asked = <String>[];
+      service = DictionaryQueryService(
+        db,
+        tokenize: (sentence) {
+          asked.add(sentence);
+          return tokens;
+        },
+      );
+      expect(await search('「犬が走った。」'), ['犬', '走る', '走']);
+      expect(asked, ['犬が走った']);
+      // A word that is found as it is does not need splitting.
+      await search('走った');
+      await search('dog');
+      expect(asked, hasLength(1));
+    });
+
+    test('shows its kanji when MeCab is not available', () async {
+      expect(await search('犬が走った'), containsAll(['犬', '走']));
     });
   });
 }

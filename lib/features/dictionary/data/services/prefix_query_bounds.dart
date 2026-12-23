@@ -10,6 +10,8 @@
 /// UTF-16 code units.
 library;
 
+import 'package:mekuru/core/utils/japanese_text.dart';
+
 /// Smallest string that sorts strictly above every string starting with
 /// [prefix] under code-point order: the prefix with its last code point
 /// incremented, skipping the surrogate gap (U+D7FF + 1 → U+E000). A trailing
@@ -28,15 +30,13 @@ String? prefixUpperBound(String prefix) {
   return null;
 }
 
-final _asciiLetterPattern = RegExp('[a-zA-Z]');
-
 /// Case variants of [term] for prefix matching: as-typed, lowercase,
 /// UPPERCASE, and Capitalized. BINARY range scans are case-sensitive, so
 /// these preserve the practical part of LIKE's ASCII case-insensitivity
 /// ("dvd" finding "DVD") at the cost of a few extra index probes. Terms
 /// without ASCII letters are returned as-is.
 List<String> prefixSearchVariants(String term) {
-  if (term.isEmpty || !_asciiLetterPattern.hasMatch(term)) {
+  if (term.isEmpty || !latinLetterPattern.hasMatch(term)) {
     return [term];
   }
   final lower = term.toLowerCase();

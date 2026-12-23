@@ -54,8 +54,9 @@ class _FakeDictionaryQueryService extends DictionaryQueryService {
 
   @override
   Future<List<DictionaryEntryWithSource>> fuzzySearchWithSource(
-    String term,
-  ) async {
+    String term, {
+    bool hideEnglishHeadwords = false,
+  }) async {
     if (failSearch) throw StateError('search unavailable');
     await gates[term]?.future;
     return resultsByTerm[term] ?? const [];

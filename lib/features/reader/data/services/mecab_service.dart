@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mecab_for_flutter/mecab_for_flutter.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/atomic_file.dart';
+import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/reader/data/services/mecab_feature_layout.dart';
 import 'package:mekuru/features/settings/data/services/enhanced_furigana_dict_download_service.dart';
 import 'package:path/path.dart' as p;
@@ -60,6 +61,9 @@ class TokenInfo {
     required this.startInText,
   });
 }
+
+/// How many tokens in a row are tried as one word.
+const maxTokensPerWord = 5;
 
 /// Result of [MecabService.identifyWordWithContext]: the single-token result
 /// plus the full aligned token list so a compound resolver can try longer
@@ -119,11 +123,6 @@ const _skipSymbolSubcats = {
 /// mecab_for_dart parses as tokens without features. Every UniDic tagger must
 /// pass this exact string: the model registry is keyed on it.
 const _unidicOptions = '--output-format-type=';
-
-/// Common invisible characters found in EPUB content that can confuse MeCab.
-final _invisibleCharsPattern = RegExp(
-  '[\u200B\u200C\u200D\uFEFF\u00AD\u2060\u200E\u200F\u202A-\u202E]',
-);
 
 /// Service wrapping MeCab for Japanese word boundary detection.
 ///
@@ -676,7 +675,7 @@ class MecabService {
 
   /// Sanitize text by removing invisible characters and adjusting offset.
   _SanitizedText _sanitizeText(String text, int charOffset) {
-    if (!_invisibleCharsPattern.hasMatch(text)) {
+    if (!invisibleCharactersPattern.hasMatch(text)) {
       return _SanitizedText(text, charOffset);
     }
 
@@ -685,7 +684,7 @@ class MecabService {
     var removedBefore = 0;
 
     for (var i = 0; i < text.length; i++) {
-      if (_invisibleCharsPattern.hasMatch(text[i])) {
+      if (invisibleCharactersPattern.hasMatch(text[i])) {
         if (i < charOffset) removedBefore++;
       } else {
         buf.write(text[i]);

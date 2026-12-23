@@ -8,6 +8,7 @@ import 'package:mekuru/features/dictionary/data/services/dictionary_importer.dar
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/core/services/sentry_helpers.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
 
 // ──────────────── Repository & Services ────────────────
@@ -29,7 +30,10 @@ final dictionaryMediaProvider = FutureProvider.autoDispose
 /// Watches the reactive dictionary stream to invalidate the metadata cache
 /// whenever dictionaries are toggled, reordered, deleted, or imported.
 final dictionaryQueryServiceProvider = Provider<DictionaryQueryService>((ref) {
-  final service = DictionaryQueryService(ref.watch(databaseProvider));
+  final service = DictionaryQueryService(
+    ref.watch(databaseProvider),
+    tokenize: MecabService.instance.tokenizeForFurigana,
+  );
   // Listen to dictionary changes and invalidate the metadata cache.
   ref.listen(dictionariesProvider, (_, _) {
     service.invalidateMetasCache();

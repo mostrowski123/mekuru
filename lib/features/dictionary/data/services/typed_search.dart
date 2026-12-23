@@ -39,6 +39,9 @@ enum SearchTier {
   /// Starts with the input.
   halfTyped,
 
+  /// One word of the sentence that was typed or pasted, in its order there.
+  sentenceWord,
+
   /// One kanji of the input.
   singleKanji,
 
@@ -61,8 +64,9 @@ class TypedSearch {
     required this.readsAsRomaji,
   });
 
-  /// [term] has been through [foldSearchInput].
-  factory TypedSearch(String term) {
+  /// [term] has been through [foldSearchInput]. [asTyped] is the input with the
+  /// punctuation that [term] left out: a few headwords have it (君の名は。).
+  factory TypedSearch(String term, {required String asTyped}) {
     final isRomaji = RomajiConverter.isRomaji(term);
     final readings = <String>{};
     final partialReadings = <String>{};
@@ -111,7 +115,10 @@ class TypedSearch {
       }
     }
 
-    assign(_widthVariants(term), SearchTier.typedSpelling);
+    assign([
+      ..._widthVariants(term),
+      ..._widthVariants(asTyped),
+    ], SearchTier.typedSpelling);
     // An abbreviation in the other letter case ("it" → ＩＴ) is no closer to
     // romaji than a translation is.
     assign(
@@ -248,10 +255,57 @@ bool _conjugatesAs(
   return base.term.length > 2 || base.term.runes.any(isKanji);
 }
 
+/// Whether [word] is an English word, the headword of an English-Japanese
+/// dictionary, rather than a Japanese word written in Latin letters. Those
+/// have kana (Ｔシャツ), a kana reading (ＣＤ, シーディー), or at least the full-width
+/// letters Japanese dictionaries use (ＢＢＱ).
+bool isEnglishHeadword(WordKey word) {
+  final (expression, reading) = word;
+  return latinLetterPattern.hasMatch(expression) &&
+      !_japaneseOrFullWidth.hasMatch(expression) &&
+      !_japaneseOrFullWidth.hasMatch(reading);
+}
+
+/// [isEnglishHeadword] on the columns of a row, in SQL.
+const isEnglishHeadwordSql =
+    "(expression GLOB '*[A-Za-z]*' "
+    "AND expression NOT GLOB '*[$_japaneseOrFullWidthRange]*' "
+    "AND reading NOT GLOB '*[$_japaneseOrFullWidthRange]*')";
+
+const _japaneseOrFullWidthRange = '\u3005-\u9FFF\uFF01-\uFF9F';
+final _japaneseOrFullWidth = RegExp('[$_japaneseOrFullWidthRange]');
+
 /// [term] in each letter case and width.
 Set<String> letterVariants(String term) => {
-  for (final variant in prefixSearchVariants(term)) ..._widthVariants(variant),
+  for (final variant in {...prefixSearchVariants(term), ..._mixedCases(term)})
+    ..._widthVariants(variant),
 };
+
+/// A Japanese [term] with a few Latin letters, in every mix of capitals: the
+/// one in the dictionary cannot be guessed (iPS細胞, DoS攻撃). A word that is
+/// Latin from start to end is found through its definition instead (iPhone).
+Iterable<String> _mixedCases(String term) {
+  // Every letter doubles the spellings, and each is a query of its own when
+  // words that start with it are looked for.
+  const maxLetters = 5;
+  final letters = latinLetterPattern.allMatches(term).length;
+  if (letters == 0 ||
+      letters > maxLetters ||
+      !japaneseRunPattern.hasMatch(term)) {
+    return const [];
+  }
+  var spellings = [''];
+  for (final character in term.split('')) {
+    final cases = latinLetterPattern.hasMatch(character)
+        ? {character.toLowerCase(), character.toUpperCase()}
+        : {character};
+    spellings = [
+      for (final spelling in spellings)
+        for (final letter in cases) '$spelling$letter',
+    ];
+  }
+  return spellings;
+}
 
 /// [term] in both letter widths: dictionaries store Ｔシャツ and １人, a
 /// keyboard types Tシャツ and 1人. The hyphen is narrow even among wide letters

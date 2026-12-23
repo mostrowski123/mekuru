@@ -148,6 +148,31 @@ String foldSearchInput(String text) {
   return String.fromCharCodes(out);
 }
 
+/// [text], after [foldSearchInput], without what a copied phrase brings along:
+/// invisible characters, the quotes, brackets and sentence marks around it, and
+/// the spaces and line breaks between Japanese characters. Marks inside it stay, and so do the
+/// ones that are part of a spelling (ー, 々, the hyphen of "ka-", C++).
+String withoutOuterPunctuation(String text) => text
+    .replaceAll(invisibleCharactersPattern, '')
+    .replaceAll(_outerPunctuation, '')
+    .replaceAll(_spaceInJapanese, '');
+
+/// Invisible characters found in books and copied text. MeCab and dictionary
+/// lookups trip over them.
+final invisibleCharactersPattern = RegExp(
+  '[\u200B\u200C\u200D\uFEFF\u00AD\u2060\u200E\u200F\u202A-\u202E]',
+);
+
+/// A plain Latin letter, as a keyboard types it.
+final latinLetterPattern = RegExp('[a-zA-Z]');
+
+const _punctuation =
+    r"""[\s、。「」『』【】〈〉《》〔〕“”„«»…‥〜~・,.:;!?"'()\[\]{}<>*_=|/\\]""";
+final _outerPunctuation = RegExp('^$_punctuation+|$_punctuation+\$');
+final _spaceInJapanese = RegExp(
+  r'(?<=[\u3000-\u30FF\u3400-\u9FFF])\s+|\s+(?=[\u3000-\u30FF\u3400-\u9FFF])',
+);
+
 /// The Latin letters, digits and punctuation of [text] in full width, the way
 /// dictionaries store them in headwords (Ｔシャツ, １人). Undoes that part of
 /// [foldSearchInput]; anything else passes through.

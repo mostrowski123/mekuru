@@ -48,7 +48,7 @@ class CompoundWordResolver {
 
   /// Maximum number of consecutive tokens to combine (including the tapped
   /// token itself).
-  static const int maxTokenSpan = 5;
+  static const int maxTokenSpan = maxTokensPerWord;
 
   CompoundWordResolver(this._queryService);
 

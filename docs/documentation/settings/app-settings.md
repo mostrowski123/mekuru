@@ -45,7 +45,7 @@ Shown only when a page has no tab in the navigation bar. Tap a page to open it. 
 - **Lookup Font Size**: the text size in the lookup sheet.
 - **Sentence translation**: what the **Sentence** tab of the lookup sheet does with its translation: **Show translation**, **Hide until tapped** or **Off**.
 - **Translation model**: **Standard**, or **High quality**, a larger model (about 2.6 GB to download) that translates better on phones with plenty of memory.
-- **Filter Roman Letter Entries**: hides entries whose headword is written in English letters, such as **CD**, from the **Dictionary** tab search. See [Looking Up Words](../dictionary/lookups.md#filter-roman-letter-entries).
+- **Hide English Headwords**: hides the English words of an English-Japanese dictionary from the **Dictionary** tab search, so that searching for "dog" lists 犬 and not **dog**. See [Looking Up Words](../dictionary/lookups.md#hide-english-headwords).
 - **Auto-Focus Search**: opens the keyboard when you switch to the **Dictionary** tab.
 
 !!! note "Android only"

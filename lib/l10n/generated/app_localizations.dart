@@ -2057,13 +2057,13 @@ abstract class AppLocalizations {
   /// Title for the roman-letter dictionary filter setting.
   ///
   /// In en, this message translates to:
-  /// **'Filter Roman Letter Entries'**
+  /// **'Hide English Headwords'**
   String get settingsFilterRomanLetterEntriesTitle;
 
   /// Subtitle for the roman-letter dictionary filter setting.
   ///
   /// In en, this message translates to:
-  /// **'Hide entries using English letters in headword'**
+  /// **'Search for \"dog\" and see 犬, not the English word \"dog\"'**
   String get settingsFilterRomanLetterEntriesSubtitle;
 
   /// Title for the auto-focus dictionary search setting.

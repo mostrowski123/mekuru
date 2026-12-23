@@ -1521,11 +1521,11 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
-  "settingsFilterRomanLetterEntriesTitle": "Filter Roman Letter Entries",
+  "settingsFilterRomanLetterEntriesTitle": "Hide English Headwords",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
   },
-  "settingsFilterRomanLetterEntriesSubtitle": "Hide entries using English letters in headword",
+  "settingsFilterRomanLetterEntriesSubtitle": "Search for \"dog\" and see 犬, not the English word \"dog\"",
   "@settingsFilterRomanLetterEntriesSubtitle": {
     "description": "Subtitle for the roman-letter dictionary filter setting."
   },

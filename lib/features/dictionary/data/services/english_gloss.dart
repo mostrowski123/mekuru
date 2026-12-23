@@ -10,6 +10,7 @@ class GlossMatch {
     required this.cost,
     required this.isWholeGloss,
     required this.isHeadline,
+    required this.hasWholeWord,
   });
 
   /// A definition that only shares its word stem with the search: the text
@@ -18,6 +19,7 @@ class GlossMatch {
     cost: 6,
     isWholeGloss: false,
     isHeadline: false,
+    hasWholeWord: false,
   );
 
   /// How far the best definition is from being the word itself, 0 for the
@@ -31,6 +33,10 @@ class GlossMatch {
 
   /// The term is the first definition of the first sense.
   final bool isHeadline;
+
+  /// The definition has the term as it is, not only a longer word that starts
+  /// with it.
+  final bool hasWholeWord;
 
   /// The rank of a word as a translation, from its frequency [rank]: a side
   /// meaning of a common word and the main meaning of a rarer one can be
@@ -98,34 +104,32 @@ GlossMatch? matchGloss(
     if (best != null && best.cost <= placeCost) break;
     for (final (word, wordCost) in candidates) {
       if (!gloss.contains(word)) continue;
-      final phrasingCost = _phrasingCost(
-        gloss,
-        word,
-        mayBeHalfTyped: word == term,
-      );
-      if (phrasingCost == null) continue;
+      final phrasing = _phrasing(gloss, word, mayBeHalfTyped: word == term);
+      if (phrasing == null) continue;
+      final (cost: phrasingCost, :hasWholeWord) = phrasing;
       final cost = wordCost + phrasingCost + placeCost;
       if (best != null && best.cost <= cost) continue;
       best = GlossMatch(
         cost: cost,
         isWholeGloss: phrasingCost == 0,
         isHeadline: phrasingCost == 0 && i == 0 && sense == 1,
+        hasWholeWord: hasWholeWord,
       );
     }
   }
   return best;
 }
 
-/// 0 when [gloss] is [word] itself, more for each word around it, null when
-/// it does not hold the word.
-double? _phrasingCost(
+/// Costs 0 when [gloss] is [word] itself, more for each word around it. Null
+/// when it does not hold the word.
+({double cost, bool hasWholeWord})? _phrasing(
   String gloss,
   String word, {
   required bool mayBeHalfTyped,
 }) {
   final bare = gloss.replaceAll(_parenthetical, ' ').trim();
   final core = bare.replaceFirst(_leadIn, '');
-  if (bare == word || core == word) return 0;
+  if (bare == word || core == word) return (cost: 0, hasWholeWord: true);
 
   final padded = ' $core ';
   final start = padded.indexOf(' $word');
@@ -133,7 +137,28 @@ double? _phrasingCost(
   final isHalfTyped = _wordCharacter.hasMatch(padded[start + 1 + word.length]);
   if (isHalfTyped && !mayBeHalfTyped) return null;
   final extraWords = _wordCount(core) - _wordCount(word);
-  return extraWords * _extraWordCost + (isHalfTyped ? _halfTypedCost : 0);
+  return (
+    cost: extraWords * _extraWordCost + (isHalfTyped ? _halfTypedCost : 0),
+    hasWholeWord: !isHalfTyped,
+  );
+}
+
+/// What the text index may have stored the unfinished last word of [term]
+/// under. It keeps words by their stem, and the stem can be shorter than what
+/// was typed so far: "morning" is stored as "morn", which "morni" does not
+/// find. A stem that ends in a silent e is only found with it.
+List<String> stemsOfUnfinished(String term) {
+  final lastWord = term.lastIndexOf(' ') + 1;
+  if (!_plainWord.hasMatch(term.substring(lastWord))) return const [];
+  // The longest endings that are cut off have eight letters (-ications), and
+  // the last one is not typed yet.
+  final shortest = math.max(lastWord + 3, term.length - 7);
+  return [
+    for (var end = shortest; end < term.length; end++) ...[
+      term.substring(0, end),
+      '${term.substring(0, end)}e',
+    ],
+  ];
 }
 
 int _wordCount(String text) => _wordBreaks.allMatches(text).length + 1;
@@ -144,6 +169,7 @@ final _parenthetical = RegExp(r'\([^)]*\)');
 final _leadIn = RegExp('^(?:${_leadIns.join('|')})');
 final _article = RegExp('^(?:${_articles.join('|')})');
 final _wordCharacter = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _plainWord = RegExp(r'^[a-z]+$');
 final _spaces = RegExp(r'\s+');
 final _wordBreaks = RegExp(r'[\s/-]+');
 

@@ -73,24 +73,26 @@ Each word has these buttons:
 
 The results update as you type. Exact matches come first, and common words come before rare ones.
 
+You can also paste a phrase or a sentence. Quotes, brackets and punctuation around a word are ignored. If a Japanese sentence is not in your dictionaries as a whole, Mekuru lists its words in the order they appear.
+
 When the search box is empty, your recent searches show under **Recent**. Tap one to search it again, or tap its **Remove** (X) button. Tap **Clear all** to delete the whole list.
 
 If you search for a single kanji, its stroke order shows above the results. This needs **Kanji Stroke Order** from **You › Settings › Downloads**. Tap **Animate stroke order** to watch the strokes being drawn.
 
 Two settings in **You › Settings** change the search:
 
-- **Filter Roman Letter Entries** hides entries that use English letters in the headword. See below.
+- **Hide English Headwords** hides English words from the results, so that a search for an English word lists only Japanese ones. See below.
 - **Auto-Focus Search** opens the keyboard when you open the **Dictionary** tab.
 
-### Filter Roman Letter Entries
+### Hide English Headwords
 
-The headword is the word at the top of an entry. Some dictionaries have entries whose headword is spelled with English letters, such as abbreviations and brand names like **CD** or **Tシャツ**. When you search in English or romaji, these entries can fill the top of the list, above the Japanese words you want.
+The headword is the word at the top of an entry. In an English-Japanese dictionary, the headwords are English. If you have one, a search for "dog" lists the English word **dog** above **犬**.
 
-With **Filter Roman Letter Entries** on, Mekuru hides every result whose headword has a letter from A to Z in it. For example, an entry written **CD** or **Tシャツ** is hidden, but **食べる** and **シーディー** still show.
+With **Hide English Headwords** on, the search lists only Japanese words. A search for "dog" shows **犬** first, and the English word is gone.
 
 - It is off by default.
 - It changes only the search in the **Dictionary** tab. Words you tap in a book or manga are never filtered.
-- Full-width letters, like the **Ｔ** in **Ｔシャツ**, do not count. Entries written that way still show.
+- Japanese words written with English letters still show, such as **Ｔシャツ**, or **ＣＤ**, which is read シーディー.
 
 ## If something goes wrong
 

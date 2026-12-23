@@ -80,8 +80,9 @@ class _RecordingQueryService extends DictionaryQueryService {
 
   @override
   Future<List<DictionaryEntryWithSource>> fuzzySearchWithSource(
-    String term,
-  ) async {
+    String term, {
+    bool hideEnglishHeadwords = false,
+  }) async {
     searched.add(term);
     return const [];
   }

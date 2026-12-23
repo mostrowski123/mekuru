@@ -24,8 +24,9 @@ class _BenchmarkDictionaryQueryService extends DictionaryQueryService {
 
   @override
   Future<List<DictionaryEntryWithSource>> fuzzySearchWithSource(
-    String term,
-  ) async {
+    String term, {
+    bool hideEnglishHeadwords = false,
+  }) async {
     if (term == 'benchmark') {
       return results;
     }

@@ -7,6 +7,7 @@ import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/features/dictionary/data/models/dictionary_catalog.dart';
 import 'package:mekuru/features/dictionary/data/services/english_gloss.dart';
 import 'package:mekuru/features/dictionary/data/services/prefix_query_bounds.dart';
+import 'package:mekuru/features/dictionary/data/services/sentence_words.dart';
 import 'package:mekuru/features/dictionary/data/services/typed_search.dart';
 import 'package:mekuru/features/reader/data/services/deinflection.dart';
 
@@ -123,7 +124,12 @@ class DictionaryQueryService {
   final AppDatabase _db;
   var _metas = _Once<_MetasCache>();
 
-  DictionaryQueryService(this._db);
+  /// Finds the words of a sentence for [fuzzySearchWithSource]. Without it a
+  /// sentence is not split.
+  final SentenceTokenizer? _tokenize;
+
+  DictionaryQueryService(this._db, {SentenceTokenizer? tokenize})
+    : _tokenize = tokenize;
 
   /// Invalidate the cached dictionary metadata. Call this when dictionaries
   /// are toggled, reordered, deleted, or imported.
@@ -320,27 +326,36 @@ class DictionaryQueryService {
     if (cache.enabledIds.isEmpty) return const <String>{};
 
     final termSet = terms.toSet();
+    return {
+      for (final (expression, reading) in await _wordsMatching(termSet, cache))
+        for (final term in [expression, reading])
+          if (termSet.contains(term)) term,
+    };
+  }
 
+  /// The words spelled or read as one of [terms], without their rows.
+  Future<Set<WordKey>> _wordsMatching(
+    Set<String> terms,
+    _MetasCache cache,
+  ) async {
     final query = _db.selectOnly(_db.dictionaryEntries, distinct: true)
       ..addColumns([
         _db.dictionaryEntries.expression,
         _db.dictionaryEntries.reading,
       ])
       ..where(
-        (_db.dictionaryEntries.expression.isIn(termSet) |
-                _db.dictionaryEntries.reading.isIn(termSet)) &
+        (_db.dictionaryEntries.expression.isIn(terms) |
+                _db.dictionaryEntries.reading.isIn(terms)) &
             _db.dictionaryEntries.dictionaryId.isIn(cache.enabledIds),
       );
 
-    final rows = await query.get();
-    final matched = <String>{};
-    for (final row in rows) {
-      final expr = row.read(_db.dictionaryEntries.expression);
-      final reading = row.read(_db.dictionaryEntries.reading);
-      if (expr != null && termSet.contains(expr)) matched.add(expr);
-      if (reading != null && termSet.contains(reading)) matched.add(reading);
-    }
-    return matched;
+    return {
+      for (final row in await query.get())
+        (
+          row.read(_db.dictionaryEntries.expression)!,
+          row.read(_db.dictionaryEntries.reading)!,
+        ),
+    };
   }
 
   /// Search entries and include the dictionary name for each result.
@@ -708,24 +723,37 @@ class DictionaryQueryService {
   /// romaji, or English. Words are ordered by [SearchTier], and by frequency
   /// within a tier. Each word comes with all its rows, whichever of them
   /// matched.
+  ///
+  /// [hideEnglishHeadwords] leaves out the words of English-Japanese
+  /// dictionaries ([isEnglishHeadword]): "dog" finds 犬, not dog.
   Future<List<DictionaryEntryWithSource>> fuzzySearchWithSource(
-    String input,
-  ) async {
-    final term = foldSearchInput(input);
-    if (term.isEmpty) return [];
+    String input, {
+    bool hideEnglishHeadwords = false,
+  }) async {
+    final asTyped = foldSearchInput(input).trim();
+    if (asTyped.isEmpty) return [];
+    final bare = withoutOuterPunctuation(asTyped);
+    final term = bare.isEmpty ? asTyped : bare;
 
     final cache = await _ensureMetasCached();
     if (cache.enabledIds.isEmpty) return [];
 
     // Neither half needs the other, so their queries overlap. An error waits
     // for the await below.
-    final definitions = _latinPattern.hasMatch(term)
-        ? _matchDefinitions(term, cache)
+    final definitions = latinLetterPattern.hasMatch(term)
+        ? _matchDefinitions(
+            term,
+            cache,
+            hideEnglishHeadwords: hideEnglishHeadwords,
+          )
         : Future.value(const <WordKey, GlossMatch>{});
     definitions.ignore();
 
-    final search = TypedSearch(term);
+    final search = TypedSearch(term, asTyped: asTyped);
     final rows = _groupByWord(await _entriesMatching(search.terms, cache));
+    if (hideEnglishHeadwords) {
+      rows.removeWhere((word, _) => isEnglishHeadword(word));
+    }
     final tiers = search.place(
       rows,
       classTaggedIds: await cache.classTaggedIds(
@@ -738,21 +766,70 @@ class DictionaryQueryService {
       cache,
       limit: _maxHalfTypedWords,
       skip: tiers.keys.toSet(),
+      hideEnglishHeadwords: hideEnglishHeadwords,
     );
     rows.addAll(halfTyped);
     for (final word in halfTyped.keys) {
       tiers[word] = SearchTier.halfTyped;
     }
 
+    final sentence = <WordKey, int>{};
+    // Kana that starts a word (しりと) is not a sentence, however MeCab splits
+    // it. With kanji it may be both: 日本の starts a title.
+    final maySplit = halfTyped.isEmpty || term.runes.any(isKanji);
+    if (maySplit &&
+        tiers.values.every(
+          (tier) =>
+              tier == SearchTier.singleKanji || tier == SearchTier.halfTyped,
+        )) {
+      final words = await _wordsOfSentence(
+        term,
+        cache,
+        hideEnglishHeadwords: hideEnglishHeadwords,
+      );
+      for (final word in words) {
+        if (tiers[word] == SearchTier.halfTyped) continue;
+        sentence[word] = sentence.length;
+        tiers[word] = SearchTier.sentenceWord;
+      }
+      rows.addAll(_groupByWord(await _entriesSpelled(sentence.keys, cache)));
+    }
+
     return _arrange(
       cache,
       rows: rows,
       tiers: tiers,
+      sentence: sentence,
       definitions: await definitions,
       searchTerms: search.terms,
       readsAsRomaji: search.readsAsRomaji,
     );
   }
+
+  /// The words of a Japanese [sentence], in order.
+  Future<List<WordKey>> _wordsOfSentence(
+    String sentence,
+    _MetasCache cache, {
+    required bool hideEnglishHeadwords,
+  }) async {
+    if (!japaneseRunPattern.hasMatch(sentence)) return const [];
+    final tokens = _tokenize?.call(
+      sentence.substring(0, math.min(sentence.length, _maxSentenceLength)),
+    );
+    if (tokens == null || tokens.isEmpty) return const [];
+
+    final words = SentenceWords(tokens);
+    final found = await _wordsMatching(words.terms, cache);
+    if (hideEnglishHeadwords) found.removeWhere(isEnglishHeadword);
+    final ranks = await _getFrequencyRanks(found, const {}, cache);
+    return words.pick(
+      found,
+      (word) => DictionaryEntryWithSource.sortFrequencyRank(ranks[word]),
+    );
+  }
+
+  /// More of a pasted text than this makes a list nobody reads to the end.
+  static const _maxSentenceLength = 200;
 
   Map<WordKey, List<DictionaryEntry>> _groupByWord(List<DictionaryEntry> rows) {
     final words = <WordKey, List<DictionaryEntry>>{};
@@ -783,12 +860,14 @@ class DictionaryQueryService {
   /// Orders words and pairs their rows with their dictionary and frequency.
   ///
   /// [tiers] are the words found in Japanese, whose [rows] are loaded.
+  /// [sentence] has the place of each [SearchTier.sentenceWord].
   /// [definitions] are the words found in English: they are placed here, once
   /// their frequency is known, and only the best of them are loaded.
   Future<List<DictionaryEntryWithSource>> _arrange(
     _MetasCache cache, {
     Map<WordKey, List<DictionaryEntry>> rows = const {},
     Map<WordKey, SearchTier> tiers = const {},
+    Map<WordKey, int> sentence = const {},
     Map<WordKey, GlossMatch> definitions = const {},
     Set<String> searchTerms = const {},
     bool readsAsRomaji = false,
@@ -814,7 +893,8 @@ class DictionaryQueryService {
       if (translation == null || tier.index < translation.$1) {
         places[word] = (
           tier.index,
-          DictionaryEntryWithSource.sortFrequencyRank(ranks[word]),
+          sentence[word] ??
+              DictionaryEntryWithSource.sortFrequencyRank(ranks[word]),
         );
       }
     }
@@ -871,7 +951,12 @@ class DictionaryQueryService {
     _MetasCache cache, {
     required int limit,
     Set<WordKey> skip = const {},
+    bool hideEnglishHeadwords = false,
   }) async {
+    bool isUnwanted(WordKey word) =>
+        skip.contains(word) ||
+        (hideEnglishHeadwords && isEnglishHeadword(word));
+
     final found = <WordKey, List<DictionaryEntry>>{};
     for (final (table, sortBy) in <(String, String Function(String))>[
       ('frequencies', (_) => cache.frequencyOrder),
@@ -886,6 +971,7 @@ class DictionaryQueryService {
           // Twice as many as needed: the dictionaries may not have all of
           // them, and JMdict has a row for each sense.
           rowLimit: (limit + skip.length) * 2,
+          hideEnglishHeadwords: hideEnglishHeadwords,
         ))
           if (!skip.contains(word)) word,
       }.toList();
@@ -900,7 +986,7 @@ class DictionaryQueryService {
         final rows = _groupByWord(await _entriesSpelled(batch, cache));
         for (final (expression, reading) in batch) {
           for (final MapEntry(key: word, value: entries) in rows.entries) {
-            if (word.$1 != expression || skip.contains(word)) continue;
+            if (word.$1 != expression || isUnwanted(word)) continue;
             // A frequency list gives no reading for words written in kana.
             if (reading.isNotEmpty && reading != word.$2) continue;
             found[word] = entries;
@@ -927,7 +1013,16 @@ class DictionaryQueryService {
     required String Function(String column) sortBy,
     required _MetasCache cache,
     required int rowLimit,
+    required bool hideEnglishHeadwords,
   }) async {
+    // Only words that start with a Latin letter need the look at the row.
+    // Frequency lists use the plain letters for Japanese words too (CD).
+    String wantedOnly(String prefix) =>
+        hideEnglishHeadwords &&
+            table == 'dictionary_entries' &&
+            latinLetterPattern.hasMatch(prefix)
+        ? ' AND NOT $isEnglishHeadwordSql'
+        : '';
     final ranges = [
       for (final prefix in prefixes)
         for (final column in const ['expression', 'reading'])
@@ -935,7 +1030,8 @@ class DictionaryQueryService {
             sql:
                 'SELECT id, ${sortBy(column)} AS sort FROM $table '
                 'WHERE $column >= ? AND $column < ? '
-                'AND dictionary_id IN (${cache.enabledIdList})',
+                'AND dictionary_id IN (${cache.enabledIdList})'
+                '${wantedOnly(prefix)}',
             from: prefix,
             // Nothing sorts after U+10FFFF.
             to: prefixUpperBound(prefix) ?? '\u{10FFFF}',
@@ -991,8 +1087,9 @@ class DictionaryQueryService {
   /// there is room for more, the ones FTS5 ranks best.
   Future<Map<WordKey, GlossMatch>> _matchDefinitions(
     String input,
-    _MetasCache cache,
-  ) async {
+    _MetasCache cache, {
+    bool hideEnglishHeadwords = false,
+  }) async {
     final term = normalizeEnglish(input);
     // FTS5 rejects phrases without a letter or digit.
     if (term == null) return const {};
@@ -1005,6 +1102,7 @@ class DictionaryQueryService {
           row.read<String>('expression'),
           row.read<String>('reading'),
         );
+        if (hideEnglishHeadwords && isEnglishHeadword(word)) continue;
         final match =
             matchGloss(
               row.read<String>('search_text'),
@@ -1040,12 +1138,12 @@ class DictionaryQueryService {
         )
         .getSingle();
     final ids = matchingIds.read<String?>('ids');
-    if (ids == null) {
-      judge(await _definitionsOfHalfTypedStem(term, cache));
-      return matches;
-    }
-    if (matchingIds.read<int>('matches') <= _fewMatches) {
+    if (ids == null || matchingIds.read<int>('matches') <= _fewMatches) {
       judge(await _definitionRows(cache, match: query, tail: _shortestFirst));
+      final whole = matches.values.where((match) => match.hasWholeWord);
+      if (whole.length < _enoughWholeWords) {
+        judge(await _definitionsOfUnfinishedWord(term, query, cache));
+      }
       return matches;
     }
 
@@ -1078,6 +1176,10 @@ class DictionaryQueryService {
   /// Reading this many rows is faster than finding out which ones matter: with
   /// nothing in the disk cache, the list of common words alone takes a second.
   static const _fewMatches = 2000;
+
+  /// With fewer definitions than this that have the input as a word, it may be
+  /// half typed: "mornin'" is in one, on the way to morning.
+  static const _enoughWholeWords = 5;
 
   /// Decides between words that are equally good answers.
   static const _shortestFirst = 'ORDER BY length(de.search_text), de.id';
@@ -1143,31 +1245,24 @@ class DictionaryQueryService {
     );
   }
 
-  /// The text index stems what it is asked for, and the stem of an unfinished
-  /// word can be one no finished word has: "happine" is looked up as "happin",
-  /// "happiness" is stored as "happi". Shorter beginnings find those rows, the
-  /// text itself tells which ones have what was typed.
-  Future<List<QueryRow>> _definitionsOfHalfTypedStem(
+  /// The rows with a word that starts with the unfinished last word of [term],
+  /// and that the text index only knows by a shorter stem
+  /// ([stemsOfUnfinished]). The text itself tells which rows have what was
+  /// typed. Leaves out the rows [found] by the first query.
+  Future<List<QueryRow>> _definitionsOfUnfinishedWord(
     String term,
+    String found,
     _MetasCache cache,
   ) async {
-    final lastWordLength = term.split(' ').last.length;
-    for (
-      var dropped = 1;
-      dropped <= 3 && lastWordLength - dropped >= 3;
-      dropped++
-    ) {
-      final start = term.substring(0, term.length - dropped);
-      final rows = await _definitionRows(
-        cache,
-        match: '${_ftsPhrase(start)}*',
-        condition: 'instr(de.search_text, ?) > 0',
-        arguments: [term],
-        tail: 'LIMIT 300',
-      );
-      if (rows.isNotEmpty) return rows;
-    }
-    return const [];
+    final stems = stemsOfUnfinished(term);
+    if (stems.isEmpty) return const [];
+    return _definitionRows(
+      cache,
+      match: '(${stems.map(_ftsPhrase).join(' OR ')}) NOT ($found)',
+      condition: 'instr(de.search_text, ?) > 0',
+      arguments: [term],
+      tail: '$_shortestFirst LIMIT $_fewMatches',
+    );
   }
 
   /// The rows of the very common words by id, with their place among them. A
@@ -1232,9 +1327,6 @@ class DictionaryQueryService {
   /// Embedded quotes are escaped by doubling, which also neutralizes FTS
   /// query syntax.
   static String _ftsPhrase(String words) => '"${words.replaceAll('"', '""')}"';
-
-  /// Whether the input may be English and its definitions worth searching.
-  static final _latinPattern = RegExp(r'[a-zA-Z]');
 
   /// Search pitch accents by expression.
   /// Only returns results from enabled dictionaries, ordered by dictionary sort order.
