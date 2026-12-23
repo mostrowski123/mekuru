@@ -473,6 +473,43 @@ void main() {
     }),
   );
 
+  testWidgets('every step of a purchase names the screen that led to it', (
+    tester,
+  ) async {
+    final sources = <String, Object?>{};
+    usageLogSinkOverride = (message, attributes, {required isWarning}) =>
+        sources[message] = attributes['source']?.value;
+    addTearDown(() => usageLogSinkOverride = null);
+
+    Future<void> buy(Future<ProUpgradeSnapshot> Function() purchase) async {
+      await pumpLockedScreen(tester, purchaseUpgrade: purchase);
+      await tapAndSettleSnackBar(tester, find.text('Unlock Pro \$0.99'));
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await buy(
+      () => throw const OcrBillingException(
+        409,
+        'The purchase was cancelled.',
+        code: 'purchase_cancelled',
+      ),
+    );
+    await buy(() => throw StateError('boom'));
+    await buy(
+      () async =>
+          const ProUpgradeSnapshot(isUnlocked: true, servicesAvailable: true),
+    );
+    await tester.pump(const Duration(seconds: 5));
+
+    expect(sources, {
+      'pro.upgrade_screen_shown': 'test',
+      'pro.purchase_started': 'test',
+      'pro.purchase_cancelled': 'test',
+      'pro.purchase_failed': 'test',
+      'pro.purchase_completed': 'test',
+    });
+  });
+
   // MEKURU-20: the library's book sheet closes itself, then opens the Pro
   // screen from its own Consumer, which is gone by the time Pro closes.
   testWidgets('openProUpgrade refreshes Pro after its caller unmounted', (

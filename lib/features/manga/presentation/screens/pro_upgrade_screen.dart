@@ -171,7 +171,7 @@ class _ProUpgradeScreenState extends ConsumerState<ProUpgradeScreen> {
       context,
     ).showSnackBar(SnackBar(content: Text(context.l10n.proPurchaseConfirmed)));
     if (!wasUnlocked && result.ocrUnlocked) {
-      logUsage('pro.purchase_completed');
+      logUsage('pro.purchase_completed', attrs: {'source': widget.source});
       unawaited(_maybeShowConfetti());
     }
   }
@@ -300,13 +300,15 @@ class _ProUpgradeScreenState extends ConsumerState<ProUpgradeScreen> {
   }
 
   Future<void> _handlePurchase() {
-    logUsage('pro.purchase_started');
+    // On every step, so a sale can be traced to the screen that led to it.
+    final source = {'source': widget.source};
+    logUsage('pro.purchase_started', attrs: source);
     final wasUnlocked = _snapshot.isUnlocked;
     return _runBusyAction(() async {
       try {
         final snapshot = await (widget.purchaseUpgrade ?? _purchaseDefault)();
         if (!wasUnlocked && snapshot.isUnlocked) {
-          logUsage('pro.purchase_completed');
+          logUsage('pro.purchase_completed', attrs: source);
         }
         return snapshot;
       } catch (e) {
@@ -314,11 +316,11 @@ class _ProUpgradeScreenState extends ConsumerState<ProUpgradeScreen> {
         if (cancellationStage != null) {
           logUsage(
             'pro.purchase_cancelled',
-            attrs: {'stage': cancellationStage},
+            attrs: {...source, 'stage': cancellationStage},
           );
         } else if (e is! OcrBillingException || e.code != 'purchase_pending') {
           // Pending purchases resolve later via the late-delivery callback.
-          logFailure('pro.purchase_failed', e);
+          logFailure('pro.purchase_failed', e, attrs: source);
         }
         rethrow;
       }
