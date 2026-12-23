@@ -87,6 +87,29 @@ const Map<String, List<ModelFile>> mozillaTranslationModels = {
           '61bc7db24d3b6de638a02a280580a273fe0c942ecbe8a8204b2f81978211db22',
     ),
   ],
+  'en-ru': [
+    (
+      name: 'model.enru.intgemm.alphas.bin',
+      url: '$_cdn/db6b48bb-b563-4ea1-bbf4-b033fa9cc482.bin',
+      bytes: 31561787,
+      sha256:
+          '184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920',
+    ),
+    (
+      name: 'lex.50.50.enru.s2t.bin',
+      url: '$_cdn/e88cc45c-0e0b-45d3-a957-8d1ba3a9b5aa.bin',
+      bytes: 2774540,
+      sha256:
+          '4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239',
+    ),
+    (
+      name: 'vocab.enru.spm',
+      url: '$_cdn/568807dd-9620-4c4d-a0b5-d651d64c0ab0.spm',
+      bytes: 904455,
+      sha256:
+          '56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258',
+    ),
+  ],
   'en-zh': [
     (
       name: 'model.enzh.intgemm.alphas.bin',

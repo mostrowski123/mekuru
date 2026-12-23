@@ -201,12 +201,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryImportReasonUnsupported => '不支持此文件类型。';
 
   @override
-  String get libraryImportReasonDictionary =>
-      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+  String get libraryImportReasonDictionary => '这是词典，不是书籍。请在“词典管理”中导入。';
 
   @override
-  String get libraryImportReasonBackup =>
-      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+  String get libraryImportReasonBackup => '这是 Mekuru 的备份，不是书籍。请在设置的“备份与恢复”中恢复。';
 
   @override
   String get libraryImportReasonUnreadable => '无法读取该文件。';
@@ -534,41 +532,40 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get vocabularyTabSaved => 'Saved';
+  String get vocabularyTabSaved => '已保存';
 
   @override
-  String get vocabularyTabLookedUp => 'Looked up';
+  String get vocabularyTabLookedUp => '查过的词';
 
   @override
-  String get vocabularySearchLookedUpHint => 'Search looked-up words';
+  String get vocabularySearchLookedUpHint => '搜索查过的单词';
 
   @override
   String vocabularyLookedUpTimes({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Looked up $count times',
-      one: 'Looked up once',
+      other: '查过 $count 次',
+      one: '查过 $count 次',
     );
     return '$_temp0';
   }
 
   @override
-  String get vocabularySortMostLookedUp => 'Most looked up';
+  String get vocabularySortMostLookedUp => '查询最多';
 
   @override
-  String get vocabularyHistoryEmptyTitle => 'No lookups yet';
+  String get vocabularyHistoryEmptyTitle => '还没有查过的单词';
 
   @override
   String get vocabularyHistoryEmptySubtitle =>
-      'Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.';
+      '阅读时点按的单词会列在这里，方便你再次找到，并保存想学的单词。';
 
   @override
-  String get vocabularyClearHistory => 'Clear history';
+  String get vocabularyClearHistory => '清除历史记录';
 
   @override
-  String get vocabularyClearHistoryBody =>
-      'This removes every looked-up word from the list. Your saved words stay.';
+  String get vocabularyClearHistoryBody => '列表中所有查过的单词都会被移除。已保存的单词会保留。';
 
   @override
   String vocabularyDeletedWord({required String expression}) {
@@ -920,6 +917,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAppLanguageJapanese => '日本語';
+
+  @override
+  String get settingsAppLanguageRussian => 'Русский';
 
   @override
   String get settingsAppLanguageSimplifiedChinese => '简体中文';
@@ -4882,6 +4882,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get libraryImportReasonUnsupported => '不支持此文件类型。';
 
   @override
+  String get libraryImportReasonDictionary => '这是词典，不是书籍。请在“词典管理”中导入。';
+
+  @override
+  String get libraryImportReasonBackup => '这是 Mekuru 的备份，不是书籍。请在设置的“备份与恢复”中恢复。';
+
+  @override
   String get libraryImportReasonUnreadable => '无法读取该文件。';
 
   @override
@@ -5205,6 +5211,42 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String vocabularyAddedOn({required String date}) {
     return '添加时间：$date';
   }
+
+  @override
+  String get vocabularyTabSaved => '已保存';
+
+  @override
+  String get vocabularyTabLookedUp => '查过的词';
+
+  @override
+  String get vocabularySearchLookedUpHint => '搜索查过的单词';
+
+  @override
+  String vocabularyLookedUpTimes({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '查过 $count 次',
+      one: '查过 $count 次',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabularySortMostLookedUp => '查询最多';
+
+  @override
+  String get vocabularyHistoryEmptyTitle => '还没有查过的单词';
+
+  @override
+  String get vocabularyHistoryEmptySubtitle =>
+      '阅读时点按的单词会列在这里，方便你再次找到，并保存想学的单词。';
+
+  @override
+  String get vocabularyClearHistory => '清除历史记录';
+
+  @override
+  String get vocabularyClearHistoryBody => '列表中所有查过的单词都会被移除。已保存的单词会保留。';
 
   @override
   String vocabularyDeletedWord({required String expression}) {
@@ -5556,6 +5598,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsAppLanguageJapanese => '日本語';
+
+  @override
+  String get settingsAppLanguageRussian => 'Русский';
 
   @override
   String get settingsAppLanguageSimplifiedChinese => '简体中文';

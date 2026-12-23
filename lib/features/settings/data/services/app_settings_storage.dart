@@ -9,6 +9,7 @@ enum AppLanguage {
   english('en'),
   spanish('es'),
   indonesian('id'),
+  russian('ru'),
   japanese('ja'),
   simplifiedChinese('zh_Hans');
 
@@ -32,6 +33,7 @@ Locale? appLanguageLocaleOverride(AppLanguage language) {
     AppLanguage.english => const Locale('en'),
     AppLanguage.spanish => const Locale('es'),
     AppLanguage.indonesian => const Locale('id'),
+    AppLanguage.russian => const Locale('ru'),
     AppLanguage.japanese => const Locale('ja'),
     AppLanguage.simplifiedChinese => const Locale.fromSubtags(
       languageCode: 'zh',

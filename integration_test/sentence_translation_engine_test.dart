@@ -6,7 +6,7 @@ import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
 
 /// Android's Sentence tab engine end to end: Mozilla's models downloaded from
 /// Mozilla's CDN, the WebAssembly engine in a headless WebView, and a pivot
-/// through English. Needs the network for about 90 MB of models.
+/// through English. Needs the network for about 130 MB of models.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -28,6 +28,10 @@ void main() {
         await downloadTranslation('es', NetworkConsent.mobileData);
         final spanish = (await translateSentence('猫が好きです。', 'es')).text;
         expect(spanish.toLowerCase(), contains('gato'));
+
+        await downloadTranslation('ru', NetworkConsent.mobileData);
+        final russian = (await translateSentence('猫が好きです。', 'ru')).text;
+        expect(russian.toLowerCase(), matches('ко[шт]'));
 
         await deleteTranslation();
         expect(await translationStatus('en'), TranslationStatus.needsDownload);

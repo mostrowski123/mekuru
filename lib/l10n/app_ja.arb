@@ -248,6 +248,7 @@
   "settingsAppLanguageSpanish": "Español",
   "settingsAppLanguageIndonesian": "Bahasa Indonesia",
   "settingsAppLanguageJapanese": "日本語",
+  "settingsAppLanguageRussian": "Русский",
   "settingsAppLanguageSimplifiedChinese": "简体中文",
   "settingsSectionAppearance": "外観",
   "settingsSectionDictionary": "辞書",
@@ -1294,5 +1295,16 @@
   "downloadsDeleteHandwritingTooltip": "手書きモデルを削除",
   "downloadsDeleteHandwritingTitle": "手書きモデルを削除",
   "downloadsDeleteHandwritingBody": "手書き認識モデルを削除しますか？あとで再ダウンロードできます。",
-  "downloadsHandwritingAttributionPrefix": "手書き認識："
+  "downloadsHandwritingAttributionPrefix": "手書き認識：",
+  "libraryImportReasonDictionary": "これは本ではなく辞書です。「辞書の管理」からインポートしてください。",
+  "libraryImportReasonBackup": "これは本ではなくMekuruのバックアップです。設定の「バックアップと復元」から復元してください。",
+  "vocabularyTabSaved": "保存済み",
+  "vocabularyTabLookedUp": "調べた単語",
+  "vocabularySearchLookedUpHint": "調べた単語を検索",
+  "vocabularyLookedUpTimes": "{count, plural, other {{count}回調べました}}",
+  "vocabularySortMostLookedUp": "よく調べた順",
+  "vocabularyHistoryEmptyTitle": "調べた単語はまだありません",
+  "vocabularyHistoryEmptySubtitle": "読書中にタップした単語がここに表示されます。後から見つけて、覚えたい単語を保存できます。",
+  "vocabularyClearHistory": "履歴を消去",
+  "vocabularyClearHistoryBody": "調べた単語がすべてリストから削除されます。保存した単語は残ります。"
 }

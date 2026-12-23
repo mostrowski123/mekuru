@@ -926,6 +926,7 @@
     "description": "Language option label for Indonesian."
   },
   "settingsAppLanguageJapanese": "日本語",
+  "settingsAppLanguageRussian": "Русский",
   "settingsAppLanguageSimplifiedChinese": "简体中文",
   "@settingsAppLanguageSimplifiedChinese": {
     "description": "Language option label for Simplified Chinese."
@@ -3123,5 +3124,16 @@
   "downloadsDeleteHandwritingTooltip": "Hapus model tulisan tangan",
   "downloadsDeleteHandwritingTitle": "Hapus Model Tulisan Tangan",
   "downloadsDeleteHandwritingBody": "Hapus model pengenalan tulisan tangan? Anda dapat mengunduhnya lagi nanti.",
-  "downloadsHandwritingAttributionPrefix": "Pengenalan tulisan tangan oleh "
+  "downloadsHandwritingAttributionPrefix": "Pengenalan tulisan tangan oleh ",
+  "libraryImportReasonDictionary": "Ini kamus, bukan buku. Impor di Pengelola Kamus.",
+  "libraryImportReasonBackup": "Ini cadangan Mekuru, bukan buku. Pulihkan dari Cadangkan & Pulihkan di Pengaturan.",
+  "vocabularyTabSaved": "Tersimpan",
+  "vocabularyTabLookedUp": "Dicari",
+  "vocabularySearchLookedUpHint": "Cari kata yang pernah dicari",
+  "vocabularyLookedUpTimes": "{count, plural, one {Dicari {count} kali} other {Dicari {count} kali}}",
+  "vocabularySortMostLookedUp": "Paling sering dicari",
+  "vocabularyHistoryEmptyTitle": "Belum ada penelusuran",
+  "vocabularyHistoryEmptySubtitle": "Kata yang Anda ketuk saat membaca tercantum di sini, sehingga mudah ditemukan lagi dan Anda dapat menyimpan yang ingin dipelajari.",
+  "vocabularyClearHistory": "Hapus riwayat",
+  "vocabularyClearHistoryBody": "Semua kata yang pernah dicari akan dihapus dari daftar. Kata yang Anda simpan tetap ada."
 }

@@ -12,6 +12,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | A new stored absolute path is re-anchored at boot | partly: `test/features/backup/prepare_staged_restore_test.dart` (existing columns) |
 | Copy that names Android things gets an `…Ios` key | partly: `test/architecture/raw_api_test.dart` fails on a raw platform check that picks such a key; nothing checks that the key exists |
 | Every `app_en.arb` key is in every `app_*.arb` | `scripts/check_release_ready.py` in `build-release.yml`, `release-ios.yml`, `build-pr.yml` |
+| A Russian plural has its one, few and many forms, each naming the number, and no `=1` | `test/l10n/russian_plurals_test.dart` |
 | Reader JavaScript works in WKWebView and Chromium | partly: reader tests in `integration-android.yml` and `integration-ios.yml` |
 | A scroll view that sets a padding, and every `ReorderableListView` and `SingleChildScrollView` on a screen, adds `scrollEndInset` to its padding's bottom | partly: `test/architecture/raw_api_test.dart`, which does not see a SingleChildScrollView with no padding, a padding on its child, or a sliver list's last sliver |
 | A bottom sheet opens through `showAppSheet`, which ends its content above the system bar | partly: `test/architecture/raw_api_test.dart` (no other file opens one), `test/shared/widgets/app_sheet_test.dart`; nothing sees a general dialog placed at the bottom |

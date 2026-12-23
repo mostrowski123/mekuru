@@ -610,6 +610,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'es' => l10n.settingsAppLanguageSpanish,
       'id' => l10n.settingsAppLanguageIndonesian,
       'ja' => l10n.settingsAppLanguageJapanese,
+      'ru' => l10n.settingsAppLanguageRussian,
       'zh' => l10n.settingsAppLanguageSimplifiedChinese,
       _ => l10n.settingsAppLanguageEnglish,
     };
@@ -623,6 +624,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     AppLanguage.english => l10n.settingsAppLanguageEnglish,
     AppLanguage.spanish => l10n.settingsAppLanguageSpanish,
     AppLanguage.indonesian => l10n.settingsAppLanguageIndonesian,
+    AppLanguage.russian => l10n.settingsAppLanguageRussian,
     AppLanguage.japanese => l10n.settingsAppLanguageJapanese,
     AppLanguage.simplifiedChinese => l10n.settingsAppLanguageSimplifiedChinese,
   };

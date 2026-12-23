@@ -209,11 +209,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get libraryImportReasonDictionary =>
-      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+      'Esto es un diccionario, no un libro. Impórtalo en el Gestor de diccionarios.';
 
   @override
   String get libraryImportReasonBackup =>
-      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+      'Esto es una copia de seguridad de Mekuru, no un libro. Restáurala desde Copia de seguridad y restauración, en Configuración.';
 
   @override
   String get libraryImportReasonUnreadable => 'No se pudo leer el archivo.';
@@ -558,41 +558,41 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get vocabularyTabSaved => 'Saved';
+  String get vocabularyTabSaved => 'Guardadas';
 
   @override
-  String get vocabularyTabLookedUp => 'Looked up';
+  String get vocabularyTabLookedUp => 'Consultadas';
 
   @override
-  String get vocabularySearchLookedUpHint => 'Search looked-up words';
+  String get vocabularySearchLookedUpHint => 'Buscar palabras consultadas';
 
   @override
   String vocabularyLookedUpTimes({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Looked up $count times',
-      one: 'Looked up once',
+      other: 'Consultada $count veces',
+      one: 'Consultada una vez',
     );
     return '$_temp0';
   }
 
   @override
-  String get vocabularySortMostLookedUp => 'Most looked up';
+  String get vocabularySortMostLookedUp => 'Más consultadas';
 
   @override
-  String get vocabularyHistoryEmptyTitle => 'No lookups yet';
+  String get vocabularyHistoryEmptyTitle => 'Aún no hay consultas';
 
   @override
   String get vocabularyHistoryEmptySubtitle =>
-      'Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.';
+      'Aquí aparecen las palabras que tocas mientras lees, para que puedas volver a encontrarlas y guardar las que quieras aprender.';
 
   @override
-  String get vocabularyClearHistory => 'Clear history';
+  String get vocabularyClearHistory => 'Borrar historial';
 
   @override
   String get vocabularyClearHistoryBody =>
-      'This removes every looked-up word from the list. Your saved words stay.';
+      'Se quitarán de la lista todas las palabras consultadas. Tus palabras guardadas se conservan.';
 
   @override
   String vocabularyDeletedWord({required String expression}) {
@@ -969,6 +969,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAppLanguageJapanese => '日本語';
+
+  @override
+  String get settingsAppLanguageRussian => 'Русский';
 
   @override
   String get settingsAppLanguageSimplifiedChinese => '简体中文';

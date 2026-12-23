@@ -174,6 +174,20 @@ void main() {
     expect(find.text('Library'), findsNothing);
   });
 
+  test('a phone set to Russian gets the Russian app', () {
+    expect(
+      resolveSupportedAppLocale(
+        const Locale('ru', 'RU'),
+        AppLocalizations.supportedLocales,
+      ),
+      const Locale('ru'),
+    );
+    expect(
+      appLanguageLocaleOverride(AppLanguage.fromStorageValue('ru')),
+      const Locale('ru'),
+    );
+  });
+
   test('Japanese locale with JP country resolves to Japanese support', () {
     expect(
       resolveSupportedAppLocale(

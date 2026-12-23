@@ -11,6 +11,7 @@ void main() {
     expect(translationTargetFor(const Locale('en')), 'en');
     expect(translationTargetFor(const Locale('es')), 'es');
     expect(translationTargetFor(const Locale('id')), 'id');
+    expect(translationTargetFor(const Locale('ru')), 'ru');
     expect(
       translationTargetFor(
         const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
@@ -24,11 +25,12 @@ void main() {
     expect(mozillaPairsFor('en'), ['ja-en']);
     expect(mozillaPairsFor('es'), ['ja-en', 'en-es']);
     expect(mozillaPairsFor('id'), ['ja-en', 'en-id']);
+    expect(mozillaPairsFor('ru'), ['ja-en', 'en-ru']);
     expect(mozillaPairsFor('zh-Hans'), ['ja-en', 'en-zh']);
   });
 
   test('every target has models with the files the engine loads', () {
-    for (final target in ['en', 'es', 'id', 'zh-Hans']) {
+    for (final target in ['en', 'es', 'id', 'ru', 'zh-Hans']) {
       for (final pair in mozillaPairsFor(target)) {
         final kinds = mozillaTranslationModels[pair]!
             .map((file) => file.name.split('.').first)

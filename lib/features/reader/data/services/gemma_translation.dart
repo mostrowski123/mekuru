@@ -34,6 +34,7 @@ const _languages = {
   'en': 'English',
   'es': 'Spanish',
   'id': 'Indonesian',
+  'ru': 'Russian',
   'zh-Hans': 'Simplified Chinese',
 };
 

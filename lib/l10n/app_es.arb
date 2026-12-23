@@ -926,6 +926,7 @@
     "description": "Language option label for Indonesian."
   },
   "settingsAppLanguageJapanese": "日本語",
+  "settingsAppLanguageRussian": "Русский",
   "settingsAppLanguageSimplifiedChinese": "简体中文",
   "@settingsAppLanguageSimplifiedChinese": {
     "description": "Language option label for Simplified Chinese."
@@ -3123,5 +3124,16 @@
   "downloadsDeleteHandwritingTooltip": "Eliminar el modelo de escritura a mano",
   "downloadsDeleteHandwritingTitle": "Eliminar modelo de escritura a mano",
   "downloadsDeleteHandwritingBody": "¿Eliminar el modelo de reconocimiento de escritura a mano? Puedes volver a descargarlo más tarde.",
-  "downloadsHandwritingAttributionPrefix": "Reconocimiento de escritura a mano: "
+  "downloadsHandwritingAttributionPrefix": "Reconocimiento de escritura a mano: ",
+  "libraryImportReasonDictionary": "Esto es un diccionario, no un libro. Impórtalo en el Gestor de diccionarios.",
+  "libraryImportReasonBackup": "Esto es una copia de seguridad de Mekuru, no un libro. Restáurala desde Copia de seguridad y restauración, en Configuración.",
+  "vocabularyTabSaved": "Guardadas",
+  "vocabularyTabLookedUp": "Consultadas",
+  "vocabularySearchLookedUpHint": "Buscar palabras consultadas",
+  "vocabularyLookedUpTimes": "{count, plural, one {Consultada una vez} other {Consultada {count} veces}}",
+  "vocabularySortMostLookedUp": "Más consultadas",
+  "vocabularyHistoryEmptyTitle": "Aún no hay consultas",
+  "vocabularyHistoryEmptySubtitle": "Aquí aparecen las palabras que tocas mientras lees, para que puedas volver a encontrarlas y guardar las que quieras aprender.",
+  "vocabularyClearHistory": "Borrar historial",
+  "vocabularyClearHistoryBody": "Se quitarán de la lista todas las palabras consultadas. Tus palabras guardadas se conservan."
 }

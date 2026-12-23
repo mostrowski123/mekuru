@@ -926,6 +926,7 @@
     "description": "Language option label for Indonesian."
   },
   "settingsAppLanguageJapanese": "日本語",
+  "settingsAppLanguageRussian": "Русский",
   "settingsAppLanguageSimplifiedChinese": "简体中文",
   "@settingsAppLanguageSimplifiedChinese": {
     "description": "Language option label for Simplified Chinese."
@@ -3123,5 +3124,16 @@
   "downloadsDeleteHandwritingTooltip": "删除手写模型",
   "downloadsDeleteHandwritingTitle": "删除手写模型",
   "downloadsDeleteHandwritingBody": "删除手写识别模型？你之后可以重新下载。",
-  "downloadsHandwritingAttributionPrefix": "手写识别："
+  "downloadsHandwritingAttributionPrefix": "手写识别：",
+  "libraryImportReasonDictionary": "这是词典，不是书籍。请在“词典管理”中导入。",
+  "libraryImportReasonBackup": "这是 Mekuru 的备份，不是书籍。请在设置的“备份与恢复”中恢复。",
+  "vocabularyTabSaved": "已保存",
+  "vocabularyTabLookedUp": "查过的词",
+  "vocabularySearchLookedUpHint": "搜索查过的单词",
+  "vocabularyLookedUpTimes": "{count, plural, one {查过 {count} 次} other {查过 {count} 次}}",
+  "vocabularySortMostLookedUp": "查询最多",
+  "vocabularyHistoryEmptyTitle": "还没有查过的单词",
+  "vocabularyHistoryEmptySubtitle": "阅读时点按的单词会列在这里，方便你再次找到，并保存想学的单词。",
+  "vocabularyClearHistory": "清除历史记录",
+  "vocabularyClearHistoryBody": "列表中所有查过的单词都会被移除。已保存的单词会保留。"
 }

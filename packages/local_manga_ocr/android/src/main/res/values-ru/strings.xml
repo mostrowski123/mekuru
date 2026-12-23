@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ocr_notification_channel">OCR манги на устройстве</string>
+    <string name="ocr_preparing">Подготовка к распознаванию текста…</string>
+    <string name="ocr_notification_progress">На устройстве · обработано страниц: %1$d / %2$d</string>
+    <string name="ocr_pause">Приостановить</string>
+    <string name="ocr_cancel">Отменить</string>
+    <string name="ocr_pausing">Приостановка…</string>
+    <string name="ocr_cancelling">Отмена…</string>
+</resources>

@@ -41,6 +41,7 @@ TranslationEngine get _engine =>
 String translationTargetFor(Locale locale) => switch (locale.languageCode) {
   'es' => 'es',
   'id' => 'id',
+  'ru' => 'ru',
   'zh' => 'zh-Hans',
   _ => 'en',
 };

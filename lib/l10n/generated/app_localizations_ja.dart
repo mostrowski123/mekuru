@@ -204,11 +204,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryImportReasonDictionary =>
-      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+      'これは本ではなく辞書です。「辞書の管理」からインポートしてください。';
 
   @override
   String get libraryImportReasonBackup =>
-      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+      'これは本ではなくMekuruのバックアップです。設定の「バックアップと復元」から復元してください。';
 
   @override
   String get libraryImportReasonUnreadable => 'ファイルを読み込めませんでした。';
@@ -540,41 +540,39 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get vocabularyTabSaved => 'Saved';
+  String get vocabularyTabSaved => '保存済み';
 
   @override
-  String get vocabularyTabLookedUp => 'Looked up';
+  String get vocabularyTabLookedUp => '調べた単語';
 
   @override
-  String get vocabularySearchLookedUpHint => 'Search looked-up words';
+  String get vocabularySearchLookedUpHint => '調べた単語を検索';
 
   @override
   String vocabularyLookedUpTimes({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Looked up $count times',
-      one: 'Looked up once',
+      other: '$count回調べました',
     );
     return '$_temp0';
   }
 
   @override
-  String get vocabularySortMostLookedUp => 'Most looked up';
+  String get vocabularySortMostLookedUp => 'よく調べた順';
 
   @override
-  String get vocabularyHistoryEmptyTitle => 'No lookups yet';
+  String get vocabularyHistoryEmptyTitle => '調べた単語はまだありません';
 
   @override
   String get vocabularyHistoryEmptySubtitle =>
-      'Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.';
+      '読書中にタップした単語がここに表示されます。後から見つけて、覚えたい単語を保存できます。';
 
   @override
-  String get vocabularyClearHistory => 'Clear history';
+  String get vocabularyClearHistory => '履歴を消去';
 
   @override
-  String get vocabularyClearHistoryBody =>
-      'This removes every looked-up word from the list. Your saved words stay.';
+  String get vocabularyClearHistoryBody => '調べた単語がすべてリストから削除されます。保存した単語は残ります。';
 
   @override
   String vocabularyDeletedWord({required String expression}) {
@@ -935,6 +933,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAppLanguageJapanese => '日本語';
+
+  @override
+  String get settingsAppLanguageRussian => 'Русский';
 
   @override
   String get settingsAppLanguageSimplifiedChinese => '简体中文';

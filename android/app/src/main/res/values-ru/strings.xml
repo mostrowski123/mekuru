@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_backup_channel_name">Полная копия</string>
+    <string name="full_backup_notification_export_title">Создание копии Mekuru</string>
+    <string name="full_backup_notification_restore_title">Восстановление Mekuru</string>
+    <string name="full_backup_notification_preparing">Подготовка…</string>
+    <string name="full_backup_notification_export_done">Полная копия создана</string>
+    <string name="full_backup_notification_restore_ready">Всё готово к восстановлению. Откройте Mekuru, чтобы закончить.</string>
+    <string name="full_backup_notification_paused">Приостановлено. Откройте Mekuru, чтобы продолжить.</string>
+    <string name="full_backup_notification_failed">Создание полной копии прервалось. Откройте Mekuru, чтобы узнать подробности.</string>
+</resources>

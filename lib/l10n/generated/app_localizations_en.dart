@@ -957,6 +957,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLanguageJapanese => '日本語';
 
   @override
+  String get settingsAppLanguageRussian => 'Русский';
+
+  @override
   String get settingsAppLanguageSimplifiedChinese => '简体中文';
 
   @override
