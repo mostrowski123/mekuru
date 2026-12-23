@@ -35,6 +35,7 @@ import 'package:mekuru/features/manga/presentation/providers/ocr_progress_provid
 import 'package:mekuru/features/reader/presentation/reader_interaction_logic.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_page_navigation.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/reader/presentation/widgets/contents_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
@@ -492,9 +493,9 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     }
   }
 
-  void _goToPage(int page, int totalPages) {
+  void _goToPage(int page, int totalPages, {required bool animate}) {
     final clamped = page.clamp(0, totalPages - 1);
-    if (!_animatePageTurns) {
+    if (!animate) {
       _pageController.jumpToPage(clamped);
       return;
     }
@@ -505,12 +506,51 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     );
   }
 
+  /// Shows [page] in whichever view mode is on.
+  void _showPage(
+    int page,
+    int totalPages,
+    List<PageSpread> spreads, {
+    required bool animate,
+  }) {
+    switch (ref.read(readerSettingsProvider).mangaViewMode) {
+      case MangaViewMode.singlePage:
+        _goToPage(page, totalPages, animate: animate);
+      case MangaViewMode.twoPageSpread:
+        _spreadViewKey.currentState?.goToSpread(
+          spreadIndexForPage(spreads, page),
+          animate: animate,
+        );
+      case MangaViewMode.scroll:
+        _scrollViewKey.currentState?.scrollToPage(page, animate: animate);
+    }
+  }
+
+  void _showContents(
+    List<MangaContentsEntry> contents,
+    int totalPages,
+    List<PageSpread> spreads,
+  ) {
+    showContentsSheet(context, [
+      for (final entry in contents)
+        (
+          title: entry.title,
+          depth: entry.depth,
+          open: () {
+            if (!mounted) return;
+            // A chapter can be hundreds of pages away: no sweep through them.
+            _showPage(entry.pageIndex, totalPages, spreads, animate: false);
+          },
+        ),
+    ], format: 'manga');
+  }
+
   /// Navigate forward or backward by [delta] pages/spreads depending on mode.
   void _navigate(int delta, int totalPages, List<PageSpread> spreads) {
     final viewMode = ref.read(readerSettingsProvider).mangaViewMode;
     switch (viewMode) {
       case MangaViewMode.singlePage:
-        _goToPage(_currentPage + delta, totalPages);
+        _goToPage(_currentPage + delta, totalPages, animate: _animatePageTurns);
       case MangaViewMode.twoPageSpread:
         if (spreads.isNotEmpty) {
           final si = spreadIndexForPage(spreads, _currentPage);
@@ -1430,6 +1470,19 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              if (mokuroBook.contents.isNotEmpty)
+                                IconButton(
+                                  tooltip: context.l10n.readerTableOfContents,
+                                  icon: const Icon(
+                                    Icons.list,
+                                    color: Colors.white,
+                                  ),
+                                  onPressed: () => _showContents(
+                                    mokuroBook.contents,
+                                    totalPages,
+                                    spreads,
+                                  ),
+                                ),
                               if (!lowRamMode)
                                 IconButton(
                                   tooltip: context.l10n.localOcrRecognizeQuick,
@@ -1478,23 +1531,13 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
                           total: totalPages,
                         ),
                         onChanged: (value) {
-                          final page = value.round();
                           _holdPrecacheDuringSeek();
-                          switch (viewMode) {
-                            case MangaViewMode.singlePage:
-                              _goToPage(page, totalPages);
-                            case MangaViewMode.twoPageSpread:
-                              final si = spreadIndexForPage(spreads, page);
-                              _spreadViewKey.currentState?.goToSpread(
-                                si,
-                                animate: _animatePageTurns,
-                              );
-                            case MangaViewMode.scroll:
-                              _scrollViewKey.currentState?.scrollToPage(
-                                page,
-                                animate: _animatePageTurns,
-                              );
-                          }
+                          _showPage(
+                            value.round(),
+                            totalPages,
+                            spreads,
+                            animate: _animatePageTurns,
+                          );
                         },
                       ),
                     ),

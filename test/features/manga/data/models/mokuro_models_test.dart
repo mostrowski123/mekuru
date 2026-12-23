@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 
@@ -25,6 +27,31 @@ void main() {
       }).fromPdf,
       isFalse,
     );
+  });
+
+  test('the contents survive the cache round trip and copyWith', () {
+    const book = MokuroBook(
+      title: 'Manual',
+      imageDirPath: '/images',
+      pages: [],
+      contents: [
+        MangaContentsEntry(title: '第一章', pageIndex: 0),
+        MangaContentsEntry(title: '一', pageIndex: 3, depth: 1),
+      ],
+    );
+
+    final restored = MokuroBook.fromJson(
+      jsonDecode(jsonEncode(book.toJson())) as Map<String, dynamic>,
+    ).copyWith(ocrSource: 'on_device');
+
+    expect(
+      [for (final e in restored.contents) (e.title, e.pageIndex, e.depth)],
+      [('第一章', 0, 0), ('一', 3, 1)],
+    );
+    // A cache from before contents, and a book that has none.
+    const plain = MokuroBook(title: '', imageDirPath: '/images', pages: []);
+    expect(plain.toJson().containsKey('contents'), isFalse);
+    expect(MokuroBook.fromJson(plain.toJson()).contents, isEmpty);
   });
 
   group('MokuroBook ocrCompleted', () {

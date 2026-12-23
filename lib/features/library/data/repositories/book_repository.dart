@@ -570,6 +570,7 @@ class BookRepository {
             ocrCompleted: textPages == pages.length,
             pages: pages,
             fromPdf: true,
+            contents: await pdf.contents(),
           ),
           coverImagePath: p.join(imagesDir.path, pages.first.imageFileName),
           // Vertical books turn right to left. A scanned PDF has no text to

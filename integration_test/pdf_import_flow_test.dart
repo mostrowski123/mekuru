@@ -114,6 +114,38 @@ void main() {
     }
   });
 
+  testWidgets("a PDF's outline becomes the reader's contents list", (
+    tester,
+  ) async {
+    final l10n = await loadExpectedL10n();
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    final path = await writeFixture('manual.pdf', contentsPdfBase64);
+    final book = (await BookRepository(db).importPdf(path)).book;
+
+    expect(
+      [
+        for (final entry in (await pagesOf(book)).contents)
+          (entry.title, entry.pageIndex, entry.depth),
+      ],
+      [('第一章', 0, 0), ('はじめに', 1, 1), ('第二章', 2, 0)],
+    );
+
+    await openReader(tester, db, book);
+    await tester.tapAt(tester.getCenter(find.byType(MangaReaderScreen)));
+    await pumpUntilVisible(tester, find.byIcon(Icons.list));
+    await tester.tap(find.byTooltip(l10n.readerTableOfContents));
+    await pumpUntilVisible(tester, find.text('第二章'));
+    await tester.pump(const Duration(milliseconds: 500)); // the sheet's slide
+    await tester.tap(find.text('第二章'));
+    await pumpUntilGone(tester, find.text('第二章'));
+
+    expect(
+      tester.widget<PageView>(find.byType(PageView)).controller!.page,
+      2.0,
+    );
+  });
+
   testWidgets('PDFs added together import one after another', (tester) async {
     final db = createTestDatabase();
     addTearDown(db.close);

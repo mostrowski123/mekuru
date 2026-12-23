@@ -33,6 +33,7 @@ import 'package:mekuru/features/reader/data/models/highlight_color.dart';
 import 'package:mekuru/features/reader/presentation/widgets/book_search_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/bookmarks_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/bridge_transfer.dart';
+import 'package:mekuru/features/reader/presentation/widgets/contents_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/custom_epub_controller.dart';
 import 'package:mekuru/features/reader/presentation/widgets/custom_epub_viewer.dart';
 import 'package:mekuru/features/reader/presentation/widgets/epub_image_zoom_view.dart';
@@ -144,7 +145,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Future<void> _fontChange = Future.value();
   bool _userFontFailureShown = false;
 
-  List<_FlattenedChapter> _chapters = const [];
+  List<_ContentsEntry> _chapters = const [];
   bool _isLoading = true;
   // Opens immersive (controls and system bars hidden), same as the manga
   // reader; a center tap or swipe down brings the controls up.
@@ -1583,17 +1584,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (pending != null) _seekToProgress(pending);
   }
 
-  List<_FlattenedChapter> _flattenChapters(
+  List<_ContentsEntry> _flattenChapters(
     List<EpubChapter> chapters, {
     int depth = 0,
   }) {
-    final flattened = <_FlattenedChapter>[];
+    final flattened = <_ContentsEntry>[];
 
     for (final chapter in chapters) {
-      final indent = List.filled(depth, '  ').join();
-      flattened.add(
-        _FlattenedChapter(title: '$indent${chapter.title}', href: chapter.href),
-      );
+      flattened.add((title: chapter.title, depth: depth, href: chapter.href));
       if (chapter.subitems.isNotEmpty) {
         flattened.addAll(_flattenChapters(chapter.subitems, depth: depth + 1));
       }
@@ -1878,7 +1876,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
               IconButton(
                 icon: const Icon(Icons.list, color: Colors.white),
                 tooltip: l10n.readerTableOfContents,
-                onPressed: () => _showChapterDrawer(context),
+                onPressed: _showContents,
               ),
             IconButton(
               icon: Icon(
@@ -1999,47 +1997,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
   }
 
-  void _showChapterDrawer(BuildContext context) {
-    final l10n = context.l10n;
-
-    showAppSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.9,
-        builder: (context, scrollController) => Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.readerTableOfContents,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(
-                controller: scrollController,
-                itemCount: _chapters.length,
-                itemBuilder: (context, index) {
-                  final chapter = _chapters[index];
-                  return ListTile(
-                    title: Text(chapter.title),
-                    onTap: () {
-                      Navigator.pop(context);
-                      if (!_bookShown) return;
-                      _epubController.display(cfi: chapter.href);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
+  void _showContents() {
+    showContentsSheet(context, [
+      for (final (:title, :depth, :href) in _chapters)
+        (
+          title: title,
+          depth: depth,
+          open: () {
+            if (_bookShown) _epubController.display(cfi: href);
+          },
         ),
-      ),
-    );
+    ], format: 'epub');
   }
 
   void _showSettingsSheet(BuildContext context) {
@@ -2072,12 +2040,7 @@ enum _OpenFailure {
   other,
 }
 
-class _FlattenedChapter {
-  final String title;
-  final String href;
-
-  const _FlattenedChapter({required this.title, required this.href});
-}
+typedef _ContentsEntry = ({String title, int depth, String href});
 
 // ── Highlight speed-dial FAB ──────────────────────────────────────────
 

@@ -3,7 +3,10 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
+import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/bgra_jpeg.dart';
+import 'package:mekuru/features/manga/data/services/pdf_contents.dart';
 import 'package:mekuru/features/manga/data/services/pdf_text_blocks.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -27,6 +30,17 @@ class PdfPages {
   }
 
   int get pageCount => _document.pages.length;
+
+  /// The PDF's outline as a table of contents: empty when it has none, or
+  /// none PDFium can read, which must not cost the user the book.
+  Future<List<MangaContentsEntry>> contents() async {
+    try {
+      return pdfContents(await _document.loadOutline(), pageCount: pageCount);
+    } catch (e) {
+      logFailure('manga.pdf_contents_failed', e);
+      return const [];
+    }
+  }
 
   /// Renders page [index] (0-based) at most [widthPx] wide and returns its
   /// size and glyphs, boxed in the image's pixels. The JPEG is encoded and

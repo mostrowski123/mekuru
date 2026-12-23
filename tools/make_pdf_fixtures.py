@@ -153,6 +153,15 @@ def scanned_pdf() -> bytes:
     return document.tobytes(garbage=4, deflate=True, no_new_id=True)
 
 
+def contents_pdf() -> bytes:
+    """Three blank pages whose outline nests a chapter, for the contents list."""
+    document = pymupdf.open()
+    for _ in range(3):
+        document.new_page(width=WIDTH, height=HEIGHT)
+    document.set_toc([[1, "第一章", 1], [2, "はじめに", 2], [1, "第二章", 3]])
+    return document.tobytes(garbage=4, deflate=True, no_new_id=True)
+
+
 def dart_constant(name: str, data: bytes, doc: str) -> str:
     encoded = base64.b64encode(data).decode("ascii")
     chunks = [encoded[i:i + 76] for i in range(0, len(encoded), 76)]
@@ -175,7 +184,9 @@ def main() -> None:
             "phrasePdfBase64",
             phrase_pdf(),
             "One row in three phrases spaced an em apart; its first kanji is 𠮟, beyond the BMP.",
-        ),
+        )
+        + "\n"
+        + dart_constant("contentsPdfBase64", contents_pdf(), "Three blank pages with a nested outline."),
         encoding="utf-8",
         newline="\n",
     )

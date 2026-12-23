@@ -37,6 +37,36 @@ class MokuroBookManifest {
   });
 }
 
+/// One line of a manga's table of contents. Only a PDF brings one.
+class MangaContentsEntry {
+  final String title;
+
+  /// 0-based index of the page it opens.
+  final int pageIndex;
+
+  /// How deep it is nested: 0 for a top-level chapter.
+  final int depth;
+
+  const MangaContentsEntry({
+    required this.title,
+    required this.pageIndex,
+    this.depth = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'page': pageIndex,
+    if (depth > 0) 'depth': depth,
+  };
+
+  factory MangaContentsEntry.fromJson(Map<String, dynamic> json) =>
+      MangaContentsEntry(
+        title: json['title'] as String,
+        pageIndex: (json['page'] as num).toInt(),
+        depth: (json['depth'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// A fully parsed mokuro book with all page data.
 class MokuroBook {
   static const int currentAutoCropVersion = 8;
@@ -55,6 +85,9 @@ class MokuroBook {
   /// rewrite, this stays: it gives the book its own page direction.
   final bool fromPdf;
 
+  /// The table of contents, empty for a book without one.
+  final List<MangaContentsEntry> contents;
+
   const MokuroBook({
     required this.title,
     required this.imageDirPath,
@@ -66,6 +99,7 @@ class MokuroBook {
     this.ocrGeneration,
     required this.pages,
     this.fromPdf = false,
+    this.contents = const [],
   });
 
   static const Object _unset = Object();
@@ -103,6 +137,7 @@ class MokuroBook {
     ocrGeneration: ocrGeneration,
     pages: pages ?? this.pages,
     fromPdf: fromPdf,
+    contents: contents,
   );
 
   Map<String, dynamic> toJson() => {
@@ -116,6 +151,8 @@ class MokuroBook {
     'ocrCompleted': ocrCompleted,
     if (ocrGeneration != null) 'ocrGeneration': ocrGeneration,
     if (fromPdf) 'fromPdf': true,
+    if (contents.isNotEmpty)
+      'contents': contents.map((entry) => entry.toJson()).toList(),
     'pages': pages.map((p) => p.toJson()).toList(),
   };
 
@@ -137,6 +174,10 @@ class MokuroBook {
           .map((p) => MokuroPage.fromJson(p as Map<String, dynamic>))
           .toList(),
       fromPdf: json['fromPdf'] == true,
+      contents: [
+        for (final entry in json['contents'] as List? ?? const [])
+          MangaContentsEntry.fromJson(entry as Map<String, dynamic>),
+      ],
     );
   }
 }
