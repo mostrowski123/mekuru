@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
+import 'file_dialog_fakes.dart' show fakeChannel;
 import 'reader_settings_test_helpers.dart';
 import 'test_database.dart';
 
@@ -75,6 +77,9 @@ void main() {
   }
 
   Future<void> pumpApp(WidgetTester tester, Book book) async {
+    // The last-read book opens once Mekuru knows no other app started it with
+    // a file.
+    fakeChannel(const MethodChannel('mekuru/opened_files'), (_) => null);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

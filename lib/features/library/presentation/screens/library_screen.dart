@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' show max;
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -20,10 +19,10 @@ import 'package:mekuru/core/platform/web_link.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/free_books/presentation/screens/free_books_screen.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
-import 'package:mekuru/features/library/data/services/epub_parser.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/features/library/presentation/widgets/book_cover_image.dart';
 import 'package:mekuru/features/library/presentation/widgets/collection_widgets.dart';
+import 'package:mekuru/features/library/presentation/widgets/large_epub_dialog.dart';
 import 'package:mekuru/features/library/presentation/widgets/epub_manga_convert_action.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/manga_cache_store.dart';
@@ -912,71 +911,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final filePaths = await _pickFilePaths(const ['epub']);
     if (filePaths.isEmpty || !context.mounted) return;
 
-    if (!await _confirmLargeImportOnLowRamDevice(context, filePaths)) return;
+    if (!await confirmLargeEpubImport(context, filePaths)) return;
 
     ref
         .read(bookImportProvider.notifier)
         .importFiles(filePaths, format: 'epub');
-  }
-
-  /// True to proceed with the import. Warns once when a selected EPUB
-  /// exceeds [largeEpubWarnBytes] on a device whose RAM makes the reader's
-  /// whole-file JS-heap load likely to fail.
-  Future<bool> _confirmLargeImportOnLowRamDevice(
-    BuildContext context,
-    List<String> filePaths,
-  ) async {
-    var largestBytes = 0;
-    for (final path in filePaths) {
-      try {
-        final len = await File(path).length();
-        if (len > largestBytes) largestBytes = len;
-      } catch (_) {
-        // Unreadable file: let the import flow surface the real error.
-      }
-    }
-    if (largestBytes <= largeEpubWarnBytes || !await _isLowMemoryDevice()) {
-      return true;
-    }
-
-    if (!context.mounted) return false;
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.libraryLargeImportWarnTitle),
-        content: Text(
-          context.l10n.libraryLargeImportWarnBody(
-            sizeMb: largestBytes ~/ (1024 * 1024),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(context.l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(context.l10n.libraryLargeImportWarnAction),
-          ),
-        ],
-      ),
-    );
-    return proceed == true;
-  }
-
-  static Future<bool> _isLowMemoryDevice() async {
-    try {
-      if (Platform.isIOS) {
-        final info = await DeviceInfoPlugin().iosInfo;
-        return info.physicalRamSize < lowRamDeviceThresholdMb;
-      }
-      if (!Platform.isAndroid) return false;
-      final info = await DeviceInfoPlugin().androidInfo;
-      return info.isLowRamDevice ||
-          info.physicalRamSize < lowRamDeviceThresholdMb;
-    } catch (_) {
-      return false; // no device info → don't nag
-    }
   }
 
   /// Scanned PDFs explain themselves after import (showScannedPdfNotice).

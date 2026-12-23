@@ -64,6 +64,11 @@ class Books extends Table {
   /// library copy by it, never by title: hundreds of Aozora works share one.
   TextColumn get sourceId => text().nullable()();
 
+  /// The `fileFingerprint` of the file the book was imported from. The same
+  /// file opened in Mekuru again opens this book. Null for a book from a
+  /// folder, and for one imported before schema 30.
+  TextColumn get sourceFingerprint => text().nullable()();
+
   /// Manga: Spread view pairs pages one page later ("Shift pairs by one
   /// page"), for books whose pages pair up wrongly. Null is off.
   BoolColumn get mangaSpreadShift => boolean().nullable()();

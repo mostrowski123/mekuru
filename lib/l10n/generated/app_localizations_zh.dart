@@ -201,6 +201,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryImportReasonUnsupported => '不支持此文件类型。';
 
   @override
+  String get libraryImportReasonDictionary =>
+      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+
+  @override
+  String get libraryImportReasonBackup =>
+      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+
+  @override
   String get libraryImportReasonUnreadable => '无法读取该文件。';
 
   @override

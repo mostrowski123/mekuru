@@ -5,20 +5,27 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
 import 'package:mekuru/features/backup/presentation/providers/backup_providers.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/library/data/repositories/collection_repository.dart';
+import 'package:mekuru/features/library/data/services/opened_book_file.dart';
+import 'package:mekuru/features/manga/data/services/cbz_parser.dart'
+    show NotABook;
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:mekuru/features/manga/presentation/widgets/scanned_pdf_notice.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/core/platform/icloud_files.dart';
+import 'package:mekuru/core/platform/opened_files.dart';
 import 'package:mekuru/core/services/sentry_helpers.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/utils/file_fingerprint.dart';
 import 'package:mekuru/core/utils/storage_full.dart';
 import 'package:mekuru/main.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfException, PdfPasswordException;
 import 'package:rar_reader/rar_reader.dart'
     show RarEncryptedException, RarSolidUnsupportedException;
@@ -156,17 +163,6 @@ class BookImportState {
   });
 }
 
-/// The import banner's line for a file that failed: its name and why, in the
-/// user's language. Sentry gets the exception itself.
-String _describeImportFailure(
-  AppLocalizations l10n,
-  String filePath,
-  Object error,
-) => l10n.libraryImportFailedFile(
-  file: p.basename(filePath),
-  reason: importFailureReason(l10n, error),
-);
-
 /// Why an import failed, as a short sentence in the user's language.
 String importFailureReason(AppLocalizations l10n, Object error) =>
     switch (error) {
@@ -180,13 +176,25 @@ String importFailureReason(AppLocalizations l10n, Object error) =>
       MangaImagesMissingException(:final folderName) =>
         l10n.libraryImportReasonImagesMissing(folder: folderName),
       NotDownloadedException() => l10n.libraryImportReasonInICloud,
+      NotABook.dictionary => l10n.libraryImportReasonDictionary,
+      NotABook.backup => l10n.libraryImportReasonBackup,
+      NotABook.otherType ||
       UnsupportedError() => l10n.libraryImportReasonUnsupported,
       // The copy, the extraction or the database filled the device.
       _ when isStorageFull(error) => l10n.localOcrStorageFull,
-      FileSystemException(osError: OSError()) =>
-        l10n.libraryImportReasonUnreadable,
+      FileSystemException(osError: OSError()) ||
+      PlatformException(
+        code: 'unreadable',
+      ) => l10n.libraryImportReasonUnreadable,
       _ => l10n.libraryImportReasonUnknown,
     };
+
+/// One file of a batch: the [name] a failure is reported under, and its
+/// import, which reports its progress and returns the book it added, if any.
+typedef _Import = ({
+  String name,
+  Future<Book?> Function(void Function(double? progress) onProgress) run,
+});
 
 /// Notifier for managing book import state.
 class BookImportNotifier extends Notifier<BookImportState> {
@@ -212,14 +220,99 @@ class BookImportNotifier extends Notifier<BookImportState> {
     List<String> filePaths, {
     required String format,
     String? safTreeUri,
+  }) => _importAll([
+    for (final path in filePaths)
+      (
+        name: p.basename(path),
+        run: (onProgress) => importOne(
+          path,
+          format: format,
+          safTreeUri: safTreeUri,
+          onProgress: onProgress,
+        ),
+      ),
+  ]);
+
+  /// Imports the files another app opened in Mekuru, each for what it turns
+  /// out to be. One whose book is in the library already is not added again.
+  /// [confirmEpub] asks about an EPUB that may be too large for the device.
+  ///
+  /// Returns the book to open: the only file's, new or not.
+  Future<Book?> importOpenedFiles(
+    List<OpenedFile> files, {
+    required Future<bool> Function(String epubPath) confirmEpub,
   }) async {
-    if (filePaths.isEmpty) return 0;
+    logUsage('library.files_opened', attrs: {'count': files.length});
+    Book? book;
+    await _importAll([
+      for (final file in files)
+        (
+          name: file.name,
+          run: (onProgress) => _withCopy(file, (copy) async {
+            book = await ref
+                .read(bookRepositoryProvider)
+                .getBookByFingerprint(await fileFingerprint(copy.path));
+            if (book != null) return null;
+            final format = await openedFileFormat(copy.path);
+            final path = (await copy.rename(
+              p.join(copy.parent.path, openedFileName(file.name, format)),
+            )).path;
+            if (format == 'epub' && !await confirmEpub(path)) return null;
+            return book = await importOne(
+              path,
+              format: format,
+              onProgress: onProgress,
+            );
+          }),
+        ),
+    ]);
+    return files.length == 1 ? book : null;
+  }
 
-    final total = filePaths.length;
-    final failures = <({String path, Object error})>[];
-    Book? lastImported;
+  /// Runs [action] on a copy of [file] that is gone afterwards.
+  Future<Book?> _withCopy(
+    OpenedFile file,
+    Future<Book?> Function(File copy) action,
+  ) async {
+    final dir = Directory(
+      p.join((await getTemporaryDirectory()).path, 'opened_files'),
+    );
+    Future<void> clear() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    }
 
-    for (var i = 0; i < total; i++) {
+    await clear(); // What an import that died with the app left.
+    try {
+      await dir.create(recursive: true);
+      final copy = File(p.join(dir.path, 'copy'));
+      await file.copyTo(copy.path);
+      return await action(copy);
+    } finally {
+      await clear();
+    }
+  }
+
+  /// The batch now importing. The next waits for it: files can be opened from
+  /// another app at any moment, and [state] tells of one batch.
+  Future<void> _batch = Future.value();
+
+  /// Runs the imports one after another and says in [state] how it goes. One
+  /// that returns null had nothing to add. Returns the number of books added.
+  Future<int> _importAll(List<_Import> imports) {
+    if (imports.isEmpty) return Future.value(0);
+    final added = BookRepository.asImportInFlight(
+      () => _batch.then((_) => _runBatch(imports)),
+    );
+    _batch = added.then((_) {}, onError: (_) {});
+    return added;
+  }
+
+  Future<int> _runBatch(List<_Import> imports) async {
+    final total = imports.length;
+    final failures = <({String name, Object error})>[];
+    final added = <Book>[];
+
+    for (final (i, import) in imports.indexed) {
       void updateProgress(double? fileProgress) {
         state = BookImportState(
           isImporting: true,
@@ -235,38 +328,41 @@ class BookImportNotifier extends Notifier<BookImportState> {
 
       updateProgress(null);
       try {
-        lastImported = await importOne(
-          filePaths[i],
-          format: format,
-          safTreeUri: safTreeUri,
-          onProgress: updateProgress,
-        );
+        if (await import.run(updateProgress) case final book?) added.add(book);
       } catch (e, st) {
-        Sentry.captureException(e, stackTrace: st);
-        failures.add((path: filePaths[i], error: e));
+        logFailure('library.import_failed', e, stackTrace: st);
+        failures.add((name: import.name, error: e));
       }
     }
 
-    final succeeded = total - failures.length;
-    if (failures.isEmpty) {
-      final book = lastImported!;
-      _showSuccess(
-        (l10n) => total == 1
-            ? l10n.serverBrowseAddedToLibrary(title: book.title)
-            : l10n.libraryImportedBooks(count: total),
-        book,
-      );
-    } else {
+    if (failures.isNotEmpty) {
       state = BookImportState(
         error: (l10n) => [
           if (total > 1)
-            l10n.libraryImportPartial(succeeded: succeeded, total: total),
+            l10n.libraryImportPartial(
+              succeeded: added.length,
+              // Not the files that had nothing to add.
+              total: added.length + failures.length,
+            ),
           for (final failure in failures)
-            _describeImportFailure(l10n, failure.path, failure.error),
+            l10n.libraryImportFailedFile(
+              file: failure.name,
+              reason: importFailureReason(l10n, failure.error),
+            ),
         ].join('\n'),
       );
+    } else if (added.isNotEmpty) {
+      final book = added.last;
+      _showSuccess(
+        (l10n) => added.length == 1
+            ? l10n.serverBrowseAddedToLibrary(title: book.title)
+            : l10n.libraryImportedBooks(count: added.length),
+        book,
+      );
+    } else {
+      clearState();
     }
-    return succeeded;
+    return added.length;
   }
 
   /// One file through the import pipeline: the repository import (a PDF

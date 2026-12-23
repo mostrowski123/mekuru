@@ -77,10 +77,18 @@ class MainActivity : FlutterActivity() {
     private val fullBackupBridge = FullBackupJobBridge(this)
     private var fullBackupRecovered = false
     private val gemmaBridge = GemmaBridge()
+    private val openedFiles = OpenedFilesBridge(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
+        // A recreated activity gets its old intent again.
+        if (savedInstanceState == null) openedFiles.receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openedFiles.receive(intent)
     }
 
     override fun onResume() {
@@ -102,6 +110,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         gemmaBridge.dispose()
+        openedFiles.dispose()
         super.onDestroy()
     }
 
@@ -124,6 +133,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         fullBackupBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         gemmaBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
+        openedFiles.attach(flutterEngine.dartExecutor.binaryMessenger)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SAF_CHANNEL_NAME)
             .setMethodCallHandler { call, result ->

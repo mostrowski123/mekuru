@@ -1,16 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/database/database_provider.dart';
+import 'package:mekuru/core/platform/opened_files.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
+import 'package:mekuru/features/manga/data/services/cbz_parser.dart'
+    show NotABook;
 import 'package:mekuru/features/manga/data/services/mokuro_parser.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/main.dart';
@@ -24,6 +29,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import '../../../../shared/epub_fixtures.dart';
 import '../../../../shared/fake_path_provider.dart';
+import '../../../../shared/file_dialog_fakes.dart' show fakeChannel;
 import '../../../../shared/rar_fixtures.dart';
 import '../../../../shared/test_database.dart';
 import '../../../../test_app.dart';
@@ -231,6 +237,37 @@ void main() {
       );
     });
 
+    test('a full backup or a dictionary picked as manga says so', () async {
+      String zip(String name, Map<String, List<int>> files) {
+        final archive = Archive();
+        files.forEach(
+          (path, bytes) =>
+              archive.addFile(ArchiveFile(path, bytes.length, bytes)),
+        );
+        return (File(
+          p.join(tempDir.path, name),
+        )..writeAsBytesSync(ZipEncoder().encode(archive))).path;
+      }
+
+      await container.read(bookImportProvider.notifier).importFiles([
+        zip('backup.zip', {
+          'manifest.json': [],
+          'Mekuru data/mekuru_db.sqlite': [],
+          'Manga/Vol 1/images/1.jpg': testCoverJpegBytes,
+        }),
+        zip('JMnedict.zip', {'index.json': [], 'term_meta_bank_12.json': []}),
+        zip('comic.zip', {'index.json': [], '1.jpg': testCoverJpegBytes}),
+      ], format: 'cbz');
+
+      expect(
+        container.read(bookImportProvider).error!(en),
+        'Imported 1 of 3.\n'
+        "Couldn't import backup.zip: ${en.libraryImportReasonBackup}\n"
+        "Couldn't import JMnedict.zip: ${en.libraryImportReasonDictionary}",
+      );
+      expect((await db.select(db.books).getSingle()).title, 'comic');
+    });
+
     test('a RAR says why it could not be imported', skip: rarSkip, () async {
       final encrypted = File(p.join(tempDir.path, 'locked.cbr'))
         ..writeAsBytesSync(rar4EncryptedHeaders);
@@ -258,6 +295,215 @@ void main() {
 
       expect(imported, 0);
       expect(container.read(bookImportProvider).isImporting, isFalse);
+    });
+  });
+
+  group('BookImportNotifier.importOpenedFiles', () {
+    /// The other apps' files, by URI.
+    late Map<String, List<int>> shared;
+
+    setUp(() {
+      shared = {};
+      fakeChannel(const MethodChannel('mekuru/opened_files'), (call) {
+        final args = call.arguments as Map;
+        final bytes = shared[args['uri']];
+        if (bytes == null) throw PlatformException(code: 'unreadable');
+        File(args['path'] as String).writeAsBytesSync(bytes);
+        return null;
+      });
+    });
+
+    OpenedFile opened(String name, List<int> bytes) {
+      shared['content://$name'] = bytes;
+      return OpenedFile(uri: 'content://$name', name: name);
+    }
+
+    List<int> comic(String page) {
+      final bytes = [...testCoverJpegBytes, ...utf8.encode(page)];
+      return ZipEncoder().encode(
+        Archive()..addFile(ArchiveFile('$page.jpg', bytes.length, bytes)),
+      );
+    }
+
+    Future<Book?> open(
+      List<OpenedFile> files, {
+      Future<bool> Function(String path)? confirmEpub,
+    }) => container
+        .read(bookImportProvider.notifier)
+        .importOpenedFiles(
+          files,
+          confirmEpub: confirmEpub ?? (_) async => true,
+        );
+
+    Future<List<String>> titles() async => [
+      for (final book in await db.select(db.books).get()) book.title,
+    ];
+
+    test('a file is imported for what it is, under its own name', () async {
+      final book = await open([opened('よつばと! 1.zip', comic('1'))]);
+
+      expect(book!.title, 'よつばと! 1');
+      expect(book.bookType, 'manga');
+      expect(
+        container.read(bookImportProvider).successMessage!(en),
+        '"よつばと! 1" added to library!',
+      );
+      // No copy is left in the cache.
+      expect(
+        Directory(p.join(tempDir.path, 'opened_files')).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('a RAR comic is imported too', skip: rarSkip, () async {
+      final book = await open([
+        opened('Vol 2.cbr', storedRar5({'1.jpg': testCoverJpegBytes})),
+      ]);
+      expect(book!.title, 'Vol 2');
+    });
+
+    test('the same file again is the same book, until it is deleted', () async {
+      final epub = await fixtureEpub(title: '坊っちゃん', fileName: 'a.epub');
+      final bytes = File(epub).readAsBytesSync();
+
+      final first = await open([opened('a.epub', bytes)]);
+      final again = await open([opened('renamed.epub', bytes)]);
+      expect(again!.id, first!.id);
+      expect(await titles(), ['坊っちゃん']);
+      expect(container.read(bookImportProvider).successMessage, isNull);
+      expect(container.read(bookImportProvider).isImporting, isFalse);
+
+      await container.read(bookImportProvider.notifier).deleteBook(first.id);
+      final back = await open([opened('a.epub', bytes)]);
+      expect(back!.id, isNot(first.id));
+    });
+
+    test('a book added with the + button is found by its file', () async {
+      final epub = await fixtureEpub(title: '坊っちゃん', fileName: 'a.epub');
+      final cbz = File(p.join(tempDir.path, 'picked.cbz'))
+        ..writeAsBytesSync(comic('1'));
+      final notifier = container.read(bookImportProvider.notifier);
+      await notifier.importFiles([epub], format: 'epub');
+      await notifier.importFiles([cbz.path], format: 'cbz');
+
+      final book = await open([opened('a.epub', File(epub).readAsBytesSync())]);
+      final manga = await open([opened('b.cbz', cbz.readAsBytesSync())]);
+
+      expect((book!.title, manga!.title), ('坊っちゃん', 'picked'));
+      expect(await titles(), ['坊っちゃん', 'picked']);
+    });
+
+    test('several files import together, and none of them opens', () async {
+      await open([opened('1.cbz', comic('1'))]);
+
+      final book = await open([
+        opened('1.cbz', comic('1')),
+        opened('2.cbz', comic('2')),
+        opened('3.cbz', comic('3')),
+      ]);
+
+      expect(book, isNull);
+      expect(await titles(), ['1', '2', '3']);
+      expect(
+        container.read(bookImportProvider).successMessage!(en),
+        'Imported 2 books',
+      );
+    });
+
+    test('imports count as in flight until the last one is done', () async {
+      final asked = Completer<bool>();
+      final epub = await fixtureEpub(title: '坊っちゃん', fileName: 'a.epub');
+      final done = open([
+        opened('a.epub', File(epub).readAsBytesSync()),
+      ], confirmEpub: (_) => asked.future);
+      final next = open([opened('1.cbz', comic('1'))]);
+
+      // The user is still being asked: a full backup must wait.
+      await pumpEventQueue();
+      expect(BookRepository.hasImportInFlight, isTrue);
+      asked.complete(false);
+      await done;
+      expect(BookRepository.hasImportInFlight, isTrue);
+      await next;
+      expect(BookRepository.hasImportInFlight, isFalse);
+    });
+
+    test('files opened during an import wait for it', () async {
+      final states = <int?>[];
+      container.listen(
+        bookImportProvider,
+        (_, next) => states.add(next.batchTotal),
+      );
+
+      await Future.wait([
+        open([opened('1.cbz', comic('1')), opened('2.cbz', comic('2'))]),
+        open([
+          opened('3.cbz', comic('3')),
+          opened('4.cbz', comic('4')),
+          opened('5.cbz', comic('5')),
+        ]),
+      ]);
+
+      expect(await titles(), ['1', '2', '3', '4', '5']);
+      expect(states.lastIndexOf(2), lessThan(states.indexOf(3)));
+    });
+
+    test('a file already there does not count as one that failed', () async {
+      await open([opened('1.cbz', comic('1'))]);
+
+      await open([
+        opened('1.cbz', comic('1')),
+        opened('2.cbz', comic('2')),
+        opened('notes.pdf', utf8.encode('plain text')),
+      ]);
+
+      expect(
+        container.read(bookImportProvider).error!(en),
+        'Imported 1 of 2.\n'
+        "Couldn't import notes.pdf: ${en.libraryImportReasonUnsupported}",
+      );
+    });
+
+    test('a file that is no book says what it is', () async {
+      final dictionary = ZipEncoder().encode(
+        Archive()
+          ..addFile(ArchiveFile('index.json', 2, utf8.encode('{}')))
+          ..addFile(ArchiveFile('term_bank_1.json', 2, utf8.encode('[]'))),
+      );
+      final book = await open([
+        opened('JMdict.zip', dictionary),
+        opened('notes.pdf', utf8.encode('plain text')),
+        const OpenedFile(uri: 'content://gone', name: 'gone.epub'),
+      ]);
+
+      expect(book, isNull);
+      expect(
+        container.read(bookImportProvider).error!(en),
+        'Imported 0 of 3.\n'
+        "Couldn't import JMdict.zip: ${en.libraryImportReasonDictionary}\n"
+        "Couldn't import notes.pdf: ${en.libraryImportReasonUnsupported}\n"
+        "Couldn't import gone.epub: ${en.libraryImportReasonUnreadable}",
+      );
+      expect(await titles(), isEmpty);
+    });
+
+    test('an EPUB the user declines is not added', () async {
+      final epub = await fixtureEpub(title: '坊っちゃん', fileName: 'a.epub');
+      final asked = <String>[];
+
+      final book = await open(
+        [opened('a.epub', File(epub).readAsBytesSync())],
+        confirmEpub: (path) async {
+          asked.add(p.basename(path));
+          return false;
+        },
+      );
+
+      expect(asked, ['a.epub']);
+      expect(book, isNull);
+      expect(await titles(), isEmpty);
+      final state = container.read(bookImportProvider);
+      expect((state.isImporting, state.error), (false, null));
     });
   });
 
@@ -307,6 +553,17 @@ void main() {
     );
     expect(
       reason(const FileSystemException('write', 'a', OSError('Full', 28))),
+      en.localOcrStorageFull,
+    );
+    expect(reason(NotABook.dictionary), en.libraryImportReasonDictionary);
+    expect(reason(NotABook.backup), en.libraryImportReasonBackup);
+    expect(reason(NotABook.otherType), en.libraryImportReasonUnsupported);
+    expect(
+      reason(PlatformException(code: 'unreadable')),
+      en.libraryImportReasonUnreadable,
+    );
+    expect(
+      reason(PlatformException(code: 'storage_full')),
       en.localOcrStorageFull,
     );
     expect(reason(StateError('bug')), en.libraryImportReasonUnknown);

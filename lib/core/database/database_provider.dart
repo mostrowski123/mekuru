@@ -93,6 +93,9 @@ class AppDatabase extends _$AppDatabase {
     'is_favorite':
         'ALTER TABLE books ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0 '
         'CHECK (is_favorite IN (0, 1))',
+    // The file a book came from (schema 30), repair-only like v27.
+    'source_fingerprint':
+        'ALTER TABLE books ADD COLUMN source_fingerprint TEXT NULL',
   };
 
   /// Favorite folders (schema 27), repair-only. A database older than
@@ -235,8 +238,9 @@ class AppDatabase extends _$AppDatabase {
       }
       // v18 (search_text), v20 (has_vertical_css), v23 (server sync), v24
       // (dictionary revision, dictionary_media), v25 (books.source_id), v26
-      // (books.manga_spread_shift) and v27 (is_favorite on books and
-      // collections) have no migration blocks: the repair
+      // (books.manga_spread_shift), v27 (is_favorite on books and
+      // collections) and v30's books.source_fingerprint have no migration
+      // blocks: the repair
       // pass in beforeOpen adds the columns via the repair-column maps and
       // creates the tables, which also covers databases that missed
       // migrations entirely.

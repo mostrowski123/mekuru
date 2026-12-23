@@ -417,6 +417,18 @@ abstract class AppLocalizations {
   /// **'This file type isn\'t supported.'**
   String get libraryImportReasonUnsupported;
 
+  /// Import failure reason for a Yomitan dictionary opened from another app; "Dictionary Manager" is dictionaryManagerTitle
+  ///
+  /// In en, this message translates to:
+  /// **'This is a dictionary, not a book. Import it in the Dictionary Manager.'**
+  String get libraryImportReasonDictionary;
+
+  /// Import failure reason for a full backup opened from another app; "Backup & Restore" is settingsBackupRestoreTitle
+  ///
+  /// In en, this message translates to:
+  /// **'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.'**
+  String get libraryImportReasonBackup;
+
   /// Why an import failed: the file could not be opened or read.
   ///
   /// In en, this message translates to:

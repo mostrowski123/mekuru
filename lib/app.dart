@@ -7,6 +7,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/platform/device_memory.dart';
+import 'core/platform/opened_files.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/background_work.dart';
 import 'core/services/usage_telemetry.dart';
@@ -18,6 +19,7 @@ import 'features/backup/presentation/screens/full_backup_job_screen.dart';
 import 'features/dictionary/presentation/screens/dictionary_search_screen.dart';
 import 'features/library/data/repositories/book_repository.dart';
 import 'features/library/presentation/providers/library_providers.dart';
+import 'features/library/presentation/widgets/large_epub_dialog.dart';
 import 'features/manga/data/services/ocr_billing_client.dart';
 import 'features/manga/data/services/ocr_store_service.dart';
 import 'features/manga/presentation/providers/pro_access_provider.dart';
@@ -363,6 +365,55 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // restored after the system killed the app. The startup screen is for
     // fresh launches, and must not wait to apply until that reader closes.
     _hasAppliedStartup = Navigator.of(context).canPop();
+    listenForOpenedFiles(_importOpenedFiles);
+    _startedWithFiles = _importOpenedFiles();
+  }
+
+  /// Whether another app started Mekuru to open a file. That file, not the
+  /// last book, is what the user came for.
+  late final Future<bool> _startedWithFiles;
+
+  /// Adds the files another app opened in Mekuru, if any, with the library
+  /// showing how it goes, and opens the book when it was a single one.
+  /// Answers whether there were any, before they are in.
+  Future<bool> _importOpenedFiles() async {
+    // Nothing may reach the library under a full backup or restore: build()
+    // asks again when it is over.
+    if (ref.read(fullBackupJobProvider).blocksApp) return false;
+    final List<OpenedFile> files;
+    try {
+      files = await takeOpenedFiles();
+    } catch (e, st) {
+      logFailure('library.opened_files_failed', e, stackTrace: st);
+      return false;
+    }
+    if (files.isEmpty || !mounted) return false;
+    unawaited(_addOpenedFiles(files));
+    return true;
+  }
+
+  Future<void> _addOpenedFiles(List<OpenedFile> files) async {
+    // The startup screen must not take the library away again.
+    _hasAppliedStartup = true;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (_currentTab != HomeTab.library) _selectTab(HomeTab.library);
+    final book = await ref
+        .read(bookImportProvider.notifier)
+        .importOpenedFiles(
+          files,
+          confirmEpub: (path) async =>
+              mounted && await confirmLargeEpubImport(context, [path]),
+        );
+    // Gone elsewhere meanwhile, or told that a PDF is scanned: the library's
+    // banner offers the book instead.
+    if (book == null ||
+        !mounted ||
+        _currentTab != HomeTab.library ||
+        !ModalRoute.of(context)!.isCurrent) {
+      return;
+    }
+    ref.read(bookImportProvider.notifier).clearState();
+    openBookReader(Navigator.of(context), book);
   }
 
   Widget _buildScreen(HomeTab tab) =>
@@ -396,6 +447,12 @@ class _MainShellState extends ConsumerState<_MainShell> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tabs = ref.watch(homeTabsProvider).visible;
+    ref.listen(fullBackupJobProvider.select((job) => job.blocksApp), (
+      _,
+      blocks,
+    ) {
+      if (!blocks) unawaited(_importOpenedFiles());
+    });
 
     // Apply startup screen once after the provider has finished loading
     // the persisted value from SharedPreferences.
@@ -487,6 +544,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
   }
 
   Future<void> _openLastReadBook() async {
+    if (await _startedWithFiles) return;
+    if (!mounted) return;
     final repo = BookRepository(ref.read(databaseProvider));
     final book = await repo.getMostRecentlyReadBook();
     if (book != null && mounted) {

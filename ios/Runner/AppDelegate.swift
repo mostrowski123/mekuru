@@ -18,6 +18,12 @@ import onnxruntime_objc
 /// conversion per image, a group at a time) hung for good.
 private let imageQueue = DispatchQueue(label: "mekuru.image_convert", qos: .userInitiated)
 
+/// Whether the device ran out of room. That is the user's to fix, not a bug:
+/// Dart's `isStorageFull` knows it by the code `storage_full`.
+private func isStorageFull(_ error: Error) -> Bool {
+  (error as? CocoaError)?.code == .fileWriteOutOfSpace || (error as? POSIXError)?.code == .ENOSPC
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
@@ -40,6 +46,7 @@ private let imageQueue = DispatchQueue(label: "mekuru.image_convert", qos: .user
     FilesBridge.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     BackgroundWorkBridge.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
     TranslationBridge.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
+    OpenedFilesBridge.shared.register(with: engineBridge.pluginRegistry)
   }
 
   /// `decodeRgba`: a page as 8-bit RGBA (`{width, height, rgba}`), decoded on
@@ -160,12 +167,8 @@ private let imageQueue = DispatchQueue(label: "mekuru.image_convert", qos: .user
           }
           result(nil)
         } catch {
-          // A full device is the user's to fix, not a bug: Dart's isStorageFull
-          // knows it by this code.
-          let full = (error as? CocoaError)?.code == .fileWriteOutOfSpace
-            || (error as? POSIXError)?.code == .ENOSPC
           result(FlutterError(
-            code: full ? "storage_full" : "exclude_failed",
+            code: isStorageFull(error) ? "storage_full" : "exclude_failed",
             message: error.localizedDescription, details: nil))
         }
       }
@@ -553,6 +556,108 @@ final class FilesBridge: NSObject, UIDocumentPickerDelegate {
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     pending?(exporting ? false : nil)
     pending = nil
+  }
+}
+
+/// `mekuru/opened_files`: the files other apps opened in Mekuru (a tap in
+/// Files, Share, "Open in"). The same calls as on Android:
+///  - `take()`: those that arrived since the last call, as `{uri, name}`.
+///  - `copy({uri, path})`: copies one to `path`. Fails with `storage_full`,
+///    or with `unreadable`.
+/// Calls Dart's `opened` when files arrive.
+final class OpenedFilesBridge: NSObject, FlutterSceneLifeCycleDelegate {
+  static let shared = OpenedFilesBridge()
+
+  private struct OpenedFile {
+    /// The URL as it came: one made again from its text has no right to read
+    /// a file outside the app.
+    let url: URL
+    let isScoped: Bool
+    /// The system made this copy for Mekuru, and nothing else deletes it.
+    let isCopy: Bool
+  }
+
+  private var channel: FlutterMethodChannel?
+  /// Not taken by Dart yet.
+  private var pending: [OpenedFile] = []
+  /// Taken, not copied yet, by the text of their URL.
+  private var taken: [String: OpenedFile] = [:]
+
+  func register(with registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "OpenedFilesBridge") else { return }
+    registrar.addSceneDelegate(self)
+    let channel = FlutterMethodChannel(
+      name: "mekuru/opened_files", binaryMessenger: registrar.messenger())
+    self.channel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      switch call.method {
+      case "take":
+        let files = self.pending
+        self.pending = []
+        for file in files { self.taken[file.url.absoluteString] = file }
+        result(files.map { ["uri": $0.url.absoluteString, "name": $0.url.lastPathComponent] })
+      case "copy":
+        guard let args = call.arguments as? [String: String], let uri = args["uri"],
+          let path = args["path"]
+        else { return result(FlutterMethodNotImplemented) }
+        guard let file = self.taken.removeValue(forKey: uri) else {
+          return result(FlutterError(code: "unreadable", message: "not taken", details: nil))
+        }
+        Self.copy(file, to: path, result: result)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    receive(connectionOptions?.urlContexts ?? [])
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    receive(URLContexts)
+  }
+
+  /// True when there were files among them: any other URL is for a plugin.
+  private func receive(_ contexts: Set<UIOpenURLContext>) -> Bool {
+    let files = contexts.filter { $0.url.isFileURL }
+    guard !files.isEmpty else { return false }
+    pending += files.map {
+      OpenedFile(
+        url: $0.url, isScoped: $0.url.startAccessingSecurityScopedResource(),
+        isCopy: !$0.options.openInPlace)
+    }
+    channel?.invokeMethod("opened", arguments: nil)
+    return true
+  }
+
+  private static func copy(_ file: OpenedFile, to path: String, result: @escaping FlutterResult) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      var failure: Error?
+      var refusal: NSError?
+      // A coordinated read waits for a file that is still only in iCloud.
+      NSFileCoordinator().coordinate(readingItemAt: file.url, options: [], error: &refusal) { source in
+        do {
+          try FileManager.default.copyItem(at: source, to: URL(fileURLWithPath: path))
+        } catch {
+          failure = error
+        }
+      }
+      if file.isScoped { file.url.stopAccessingSecurityScopedResource() }
+      if file.isCopy { try? FileManager.default.removeItem(at: file.url) }
+      let answer = (failure ?? refusal).map { error -> FlutterError in
+        let nsError = error as NSError
+        // Its code, not its text, which names the file.
+        return FlutterError(
+          code: isStorageFull(error) ? "storage_full" : "unreadable",
+          message: "\(nsError.domain) \(nsError.code)", details: nil)
+      }
+      DispatchQueue.main.async { result(answer) }
+    }
   }
 }
 

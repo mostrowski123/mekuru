@@ -252,6 +252,14 @@
   "@libraryImportReasonUnsupported": {
     "description": "Why an import failed: Mekuru cannot import this type of file."
   },
+  "libraryImportReasonDictionary": "This is a dictionary, not a book. Import it in the Dictionary Manager.",
+  "@libraryImportReasonDictionary": {
+    "description": "Import failure reason for a Yomitan dictionary opened from another app; \"Dictionary Manager\" is dictionaryManagerTitle"
+  },
+  "libraryImportReasonBackup": "This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.",
+  "@libraryImportReasonBackup": {
+    "description": "Import failure reason for a full backup opened from another app; \"Backup & Restore\" is settingsBackupRestoreTitle"
+  },
   "libraryImportReasonUnreadable": "The file couldn't be read.",
   "@libraryImportReasonUnreadable": {
     "description": "Why an import failed: the file could not be opened or read."

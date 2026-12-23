@@ -207,6 +207,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get libraryImportReasonUnsupported => 'Jenis file ini tidak didukung.';
 
   @override
+  String get libraryImportReasonDictionary =>
+      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+
+  @override
+  String get libraryImportReasonBackup =>
+      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+
+  @override
   String get libraryImportReasonUnreadable => 'File tidak dapat dibaca.';
 
   @override

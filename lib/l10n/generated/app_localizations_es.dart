@@ -208,6 +208,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este tipo de archivo no es compatible.';
 
   @override
+  String get libraryImportReasonDictionary =>
+      'This is a dictionary, not a book. Import it in the Dictionary Manager.';
+
+  @override
+  String get libraryImportReasonBackup =>
+      'This is a Mekuru backup, not a book. Restore it from Backup & Restore in Settings.';
+
+  @override
   String get libraryImportReasonUnreadable => 'No se pudo leer el archivo.';
 
   @override

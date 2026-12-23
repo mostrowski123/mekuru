@@ -269,6 +269,18 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceFingerprintMeta = const VerificationMeta(
+    'sourceFingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> sourceFingerprint =
+      GeneratedColumn<String>(
+        'source_fingerprint',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _mangaSpreadShiftMeta = const VerificationMeta(
     'mangaSpreadShift',
   );
@@ -323,6 +335,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     lastReadHref,
     lastReadProgression,
     sourceId,
+    sourceFingerprint,
     mangaSpreadShift,
     isFavorite,
   ];
@@ -519,6 +532,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
       );
     }
+    if (data.containsKey('source_fingerprint')) {
+      context.handle(
+        _sourceFingerprintMeta,
+        sourceFingerprint.isAcceptableOrUnknown(
+          data['source_fingerprint']!,
+          _sourceFingerprintMeta,
+        ),
+      );
+    }
     if (data.containsKey('manga_spread_shift')) {
       context.handle(
         _mangaSpreadShiftMeta,
@@ -635,6 +657,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.string,
         data['${effectivePrefix}source_id'],
       ),
+      sourceFingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_fingerprint'],
+      ),
       mangaSpreadShift: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}manga_spread_shift'],
@@ -709,11 +735,15 @@ class Book extends DataClass implements Insertable<Book> {
   final String? lastReadHref;
   final double? lastReadProgression;
 
-  /// Where the book came from: `aozora:<work id>` or `tadoku:<book id>` for a
-  /// free book, `file:<SHA-256>` for a file opened from another app, else
-  /// null. Each finds its library copy by it, never by title: hundreds of
-  /// Aozora works share one.
+  /// Where a free book was downloaded from: `aozora:<work id>` or
+  /// `tadoku:<book id>`; null for every other book. Free books find their
+  /// library copy by it, never by title: hundreds of Aozora works share one.
   final String? sourceId;
+
+  /// The `fileFingerprint` of the file the book was imported from. The same
+  /// file opened in Mekuru again opens this book. Null for a book from a
+  /// folder, and for one imported before schema 30.
+  final String? sourceFingerprint;
 
   /// Manga: Spread view pairs pages one page later ("Shift pairs by one
   /// page"), for books whose pages pair up wrongly. Null is off.
@@ -746,6 +776,7 @@ class Book extends DataClass implements Insertable<Book> {
     this.lastReadHref,
     this.lastReadProgression,
     this.sourceId,
+    this.sourceFingerprint,
     this.mangaSpreadShift,
     required this.isFavorite,
   });
@@ -811,6 +842,9 @@ class Book extends DataClass implements Insertable<Book> {
     if (!nullToAbsent || sourceId != null) {
       map['source_id'] = Variable<String>(sourceId);
     }
+    if (!nullToAbsent || sourceFingerprint != null) {
+      map['source_fingerprint'] = Variable<String>(sourceFingerprint);
+    }
     if (!nullToAbsent || mangaSpreadShift != null) {
       map['manga_spread_shift'] = Variable<bool>(mangaSpreadShift);
     }
@@ -875,6 +909,9 @@ class Book extends DataClass implements Insertable<Book> {
       sourceId: sourceId == null && nullToAbsent
           ? const Value.absent()
           : Value(sourceId),
+      sourceFingerprint: sourceFingerprint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceFingerprint),
       mangaSpreadShift: mangaSpreadShift == null && nullToAbsent
           ? const Value.absent()
           : Value(mangaSpreadShift),
@@ -921,6 +958,9 @@ class Book extends DataClass implements Insertable<Book> {
         json['lastReadProgression'],
       ),
       sourceId: serializer.fromJson<String?>(json['sourceId']),
+      sourceFingerprint: serializer.fromJson<String?>(
+        json['sourceFingerprint'],
+      ),
       mangaSpreadShift: serializer.fromJson<bool?>(json['mangaSpreadShift']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
     );
@@ -956,6 +996,7 @@ class Book extends DataClass implements Insertable<Book> {
       'lastReadHref': serializer.toJson<String?>(lastReadHref),
       'lastReadProgression': serializer.toJson<double?>(lastReadProgression),
       'sourceId': serializer.toJson<String?>(sourceId),
+      'sourceFingerprint': serializer.toJson<String?>(sourceFingerprint),
       'mangaSpreadShift': serializer.toJson<bool?>(mangaSpreadShift),
       'isFavorite': serializer.toJson<bool>(isFavorite),
     };
@@ -985,6 +1026,7 @@ class Book extends DataClass implements Insertable<Book> {
     Value<String?> lastReadHref = const Value.absent(),
     Value<double?> lastReadProgression = const Value.absent(),
     Value<String?> sourceId = const Value.absent(),
+    Value<String?> sourceFingerprint = const Value.absent(),
     Value<bool?> mangaSpreadShift = const Value.absent(),
     bool? isFavorite,
   }) => Book(
@@ -1027,6 +1069,9 @@ class Book extends DataClass implements Insertable<Book> {
         ? lastReadProgression.value
         : this.lastReadProgression,
     sourceId: sourceId.present ? sourceId.value : this.sourceId,
+    sourceFingerprint: sourceFingerprint.present
+        ? sourceFingerprint.value
+        : this.sourceFingerprint,
     mangaSpreadShift: mangaSpreadShift.present
         ? mangaSpreadShift.value
         : this.mangaSpreadShift,
@@ -1087,6 +1132,9 @@ class Book extends DataClass implements Insertable<Book> {
           ? data.lastReadProgression.value
           : this.lastReadProgression,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      sourceFingerprint: data.sourceFingerprint.present
+          ? data.sourceFingerprint.value
+          : this.sourceFingerprint,
       mangaSpreadShift: data.mangaSpreadShift.present
           ? data.mangaSpreadShift.value
           : this.mangaSpreadShift,
@@ -1122,6 +1170,7 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('lastReadHref: $lastReadHref, ')
           ..write('lastReadProgression: $lastReadProgression, ')
           ..write('sourceId: $sourceId, ')
+          ..write('sourceFingerprint: $sourceFingerprint, ')
           ..write('mangaSpreadShift: $mangaSpreadShift, ')
           ..write('isFavorite: $isFavorite')
           ..write(')'))
@@ -1153,6 +1202,7 @@ class Book extends DataClass implements Insertable<Book> {
     lastReadHref,
     lastReadProgression,
     sourceId,
+    sourceFingerprint,
     mangaSpreadShift,
     isFavorite,
   ]);
@@ -1183,6 +1233,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.lastReadHref == this.lastReadHref &&
           other.lastReadProgression == this.lastReadProgression &&
           other.sourceId == this.sourceId &&
+          other.sourceFingerprint == this.sourceFingerprint &&
           other.mangaSpreadShift == this.mangaSpreadShift &&
           other.isFavorite == this.isFavorite);
 }
@@ -1211,6 +1262,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String?> lastReadHref;
   final Value<double?> lastReadProgression;
   final Value<String?> sourceId;
+  final Value<String?> sourceFingerprint;
   final Value<bool?> mangaSpreadShift;
   final Value<bool> isFavorite;
   const BooksCompanion({
@@ -1237,6 +1289,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.lastReadHref = const Value.absent(),
     this.lastReadProgression = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.sourceFingerprint = const Value.absent(),
     this.mangaSpreadShift = const Value.absent(),
     this.isFavorite = const Value.absent(),
   });
@@ -1264,6 +1317,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.lastReadHref = const Value.absent(),
     this.lastReadProgression = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.sourceFingerprint = const Value.absent(),
     this.mangaSpreadShift = const Value.absent(),
     this.isFavorite = const Value.absent(),
   }) : title = Value(title),
@@ -1292,6 +1346,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? lastReadHref,
     Expression<double>? lastReadProgression,
     Expression<String>? sourceId,
+    Expression<String>? sourceFingerprint,
     Expression<bool>? mangaSpreadShift,
     Expression<bool>? isFavorite,
   }) {
@@ -1325,6 +1380,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (lastReadProgression != null)
         'last_read_progression': lastReadProgression,
       if (sourceId != null) 'source_id': sourceId,
+      if (sourceFingerprint != null) 'source_fingerprint': sourceFingerprint,
       if (mangaSpreadShift != null) 'manga_spread_shift': mangaSpreadShift,
       if (isFavorite != null) 'is_favorite': isFavorite,
     });
@@ -1354,6 +1410,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String?>? lastReadHref,
     Value<double?>? lastReadProgression,
     Value<String?>? sourceId,
+    Value<String?>? sourceFingerprint,
     Value<bool?>? mangaSpreadShift,
     Value<bool>? isFavorite,
   }) {
@@ -1383,6 +1440,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       lastReadHref: lastReadHref ?? this.lastReadHref,
       lastReadProgression: lastReadProgression ?? this.lastReadProgression,
       sourceId: sourceId ?? this.sourceId,
+      sourceFingerprint: sourceFingerprint ?? this.sourceFingerprint,
       mangaSpreadShift: mangaSpreadShift ?? this.mangaSpreadShift,
       isFavorite: isFavorite ?? this.isFavorite,
     );
@@ -1468,6 +1526,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (sourceId.present) {
       map['source_id'] = Variable<String>(sourceId.value);
     }
+    if (sourceFingerprint.present) {
+      map['source_fingerprint'] = Variable<String>(sourceFingerprint.value);
+    }
     if (mangaSpreadShift.present) {
       map['manga_spread_shift'] = Variable<bool>(mangaSpreadShift.value);
     }
@@ -1503,6 +1564,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('lastReadHref: $lastReadHref, ')
           ..write('lastReadProgression: $lastReadProgression, ')
           ..write('sourceId: $sourceId, ')
+          ..write('sourceFingerprint: $sourceFingerprint, ')
           ..write('mangaSpreadShift: $mangaSpreadShift, ')
           ..write('isFavorite: $isFavorite')
           ..write(')'))
@@ -7833,6 +7895,7 @@ typedef $$BooksTableCreateCompanionBuilder =
       Value<String?> lastReadHref,
       Value<double?> lastReadProgression,
       Value<String?> sourceId,
+      Value<String?> sourceFingerprint,
       Value<bool?> mangaSpreadShift,
       Value<bool> isFavorite,
     });
@@ -7861,6 +7924,7 @@ typedef $$BooksTableUpdateCompanionBuilder =
       Value<String?> lastReadHref,
       Value<double?> lastReadProgression,
       Value<String?> sourceId,
+      Value<String?> sourceFingerprint,
       Value<bool?> mangaSpreadShift,
       Value<bool> isFavorite,
     });
@@ -8046,6 +8110,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<String> get sourceId => $composableBuilder(
     column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceFingerprint => $composableBuilder(
+    column: $table.sourceFingerprint,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8259,6 +8328,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourceFingerprint => $composableBuilder(
+    column: $table.sourceFingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get mangaSpreadShift => $composableBuilder(
     column: $table.mangaSpreadShift,
     builder: (column) => ColumnOrderings(column),
@@ -8377,6 +8451,11 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<String> get sourceId =>
       $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceFingerprint => $composableBuilder(
+    column: $table.sourceFingerprint,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get mangaSpreadShift => $composableBuilder(
     column: $table.mangaSpreadShift,
@@ -8519,6 +8598,7 @@ class $$BooksTableTableManager
                 Value<String?> lastReadHref = const Value.absent(),
                 Value<double?> lastReadProgression = const Value.absent(),
                 Value<String?> sourceId = const Value.absent(),
+                Value<String?> sourceFingerprint = const Value.absent(),
                 Value<bool?> mangaSpreadShift = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
               }) => BooksCompanion(
@@ -8545,6 +8625,7 @@ class $$BooksTableTableManager
                 lastReadHref: lastReadHref,
                 lastReadProgression: lastReadProgression,
                 sourceId: sourceId,
+                sourceFingerprint: sourceFingerprint,
                 mangaSpreadShift: mangaSpreadShift,
                 isFavorite: isFavorite,
               ),
@@ -8573,6 +8654,7 @@ class $$BooksTableTableManager
                 Value<String?> lastReadHref = const Value.absent(),
                 Value<double?> lastReadProgression = const Value.absent(),
                 Value<String?> sourceId = const Value.absent(),
+                Value<String?> sourceFingerprint = const Value.absent(),
                 Value<bool?> mangaSpreadShift = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
               }) => BooksCompanion.insert(
@@ -8599,6 +8681,7 @@ class $$BooksTableTableManager
                 lastReadHref: lastReadHref,
                 lastReadProgression: lastReadProgression,
                 sourceId: sourceId,
+                sourceFingerprint: sourceFingerprint,
                 mangaSpreadShift: mangaSpreadShift,
                 isFavorite: isFavorite,
               ),

@@ -14,6 +14,7 @@ import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/atomic_file.dart';
+import 'package:mekuru/core/utils/file_fingerprint.dart';
 import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/library/data/services/epub_manga_converter.dart';
 import 'package:mekuru/features/library/data/services/epub_parser.dart';
@@ -101,13 +102,25 @@ class BookRepository {
   /// [inFlightImportDirNames]); a full backup taken now would ship a
   /// half-written directory.
   static bool get hasImportInFlight =>
-      inFlightImportDirNames.isNotEmpty || _pdfImportsPending > 0;
+      inFlightImportDirNames.isNotEmpty || _importsPending > 0;
+
+  static var _importsPending = 0;
+
+  /// Runs [imports], which count as in flight until they are done: also while
+  /// they wait for another, copy their file or ask the user something.
+  static Future<T> asImportInFlight<T>(Future<T> Function() imports) async {
+    _importsPending++;
+    try {
+      return await imports();
+    } finally {
+      _importsPending--;
+    }
+  }
 
   /// PDF imports run one at a time. Each encodes a few pages in isolates, and
   /// the UI isolate can't run while the Dart VM's isolate slots (8 on a phone)
   /// are all encoding: three books added together froze the app (MEKURU-2P).
   static Future<void> _pdfImports = Future.value();
-  static var _pdfImportsPending = 0;
 
   static const booksSegment = 'books';
 
@@ -145,6 +158,16 @@ class BookRepository {
   /// Get a single book by id.
   Future<Book?> getBookById(int id) =>
       (_db.select(_db.books)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  /// The book imported from the file with [fingerprint]
+  /// ([Books.sourceFingerprint]), if it is still in the library: the one read
+  /// last when the user added it twice.
+  Future<Book?> getBookByFingerprint(String fingerprint) =>
+      (_db.select(_db.books)
+            ..where((t) => t.sourceFingerprint.equals(fingerprint))
+            ..orderBy([(t) => OrderingTerm.desc(t.lastReadAt)])
+            ..limit(1))
+          .getSingleOrNull();
 
   /// Get the most recently read book (by [lastReadAt]).
   /// Returns `null` if no book has been opened yet.
@@ -253,6 +276,7 @@ class BookRepository {
                   : const Value.absent(),
               hasVerticalCss: Value(metadata.hasVerticalCss),
               sourceId: Value.absentIfNull(sourceId),
+              sourceFingerprint: Value(await fileFingerprint(sourcePath)),
             ),
           );
 
@@ -482,6 +506,7 @@ class BookRepository {
         ),
         coverImagePath: cbzMeta.coverImagePath,
         pageProgressionDirection: comicInfo?.direction,
+        sourceFingerprint: await fileFingerprint(sourcePath),
       );
       return (book: book, hasOcr: ocrPages != null);
     });
@@ -501,17 +526,16 @@ class BookRepository {
     String? sourceId,
     void Function(double progress)? onProgress,
   }) {
-    _pdfImportsPending++;
-    final imported = _pdfImports
-        .then(
-          (_) => _importPdf(
-            sourcePath,
-            title: title,
-            sourceId: sourceId,
-            onProgress: onProgress,
-          ),
-        )
-        .whenComplete(() => _pdfImportsPending--);
+    final imported = asImportInFlight(
+      () => _pdfImports.then(
+        (_) => _importPdf(
+          sourcePath,
+          title: title,
+          sourceId: sourceId,
+          onProgress: onProgress,
+        ),
+      ),
+    );
     _pdfImports = imported.then((_) {}, onError: (_) {});
     return imported;
   }
@@ -581,6 +605,7 @@ class BookRepository {
               ? 'rtl'
               : 'ltr',
           sourceId: sourceId,
+          sourceFingerprint: await fileFingerprint(sourcePath),
         );
         return (book: book, scanned: pdfLooksScanned(pagesWithText));
       } finally {
@@ -605,6 +630,7 @@ class BookRepository {
     String? coverImagePath,
     String? pageProgressionDirection,
     String? sourceId,
+    String? sourceFingerprint,
   }) async {
     var book = mokuroBook;
     String? cacheJson;
@@ -644,6 +670,7 @@ class BookRepository {
               pageProgressionDirection,
             ),
             sourceId: Value.absentIfNull(sourceId),
+            sourceFingerprint: Value.absentIfNull(sourceFingerprint),
           ),
         );
     return (await getBookById(bookId))!;

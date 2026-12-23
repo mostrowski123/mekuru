@@ -5,9 +5,23 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/platform/image_convert.dart';
+import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/manga/data/services/comic_info.dart';
 import 'package:path/path.dart' as p;
 import 'package:rar_reader/rar_reader.dart';
+
+/// What a file is that was imported or opened as a book and is none.
+enum NotABook implements UserSideFailure {
+  /// A Yomitan dictionary, which is a zip too.
+  dictionary,
+
+  /// A Mekuru full backup, a zip too.
+  backup,
+
+  /// Nothing Mekuru reads.
+  otherType,
+}
 
 /// Metadata extracted from a CBZ archive.
 class CbzMetadata {
@@ -245,7 +259,8 @@ class CbzParser {
   /// Non-image files (e.g., metadata XML, thumbs.db) are skipped. A RAR
   /// archive throws [RarException] (a [FormatException]) when it can't be
   /// read, including the [RarEncryptedException] and
-  /// [RarSolidUnsupportedException] cases.
+  /// [RarSolidUnsupportedException] cases. A ZIP that is something else of
+  /// Mekuru's throws [NotABook].
   static Future<CbzMetadata> extract(
     String cbzPath,
     String outputDir, {
@@ -386,6 +401,7 @@ class CbzParser {
     final input = InputFileStream(path);
     try {
       final files = ZipDecoder().decodeStream(input).where((f) => f.isFile);
+      _refuseOtherZips({for (final file in files) file.name});
       final total = files.length;
       var done = 0;
       for (final file in files) {
@@ -401,6 +417,21 @@ class CbzParser {
       await input.close();
     }
   }
+
+  /// Throws [NotABook] for the other zips a Mekuru user has. A full backup
+  /// holds the pages of every manga, which would import as one endless book.
+  static void _refuseOtherZips(Set<String> names) {
+    if (names.contains(FullBackupManifest.databaseEntry)) {
+      throw NotABook.backup;
+    }
+    if (names.contains('index.json') && names.any(_dictionaryBank.hasMatch)) {
+      throw NotABook.dictionary;
+    }
+  }
+
+  /// A Yomitan dictionary's data files: term_bank_1.json, kanji_bank_1.json,
+  /// term_meta_bank_1.json.
+  static final _dictionaryBank = RegExp(r'^\w+_bank_\d+\.json$');
 
   /// One pass in archive order: a solid RAR decompresses as one stream, so
   /// entries can't be revisited or counted up front.

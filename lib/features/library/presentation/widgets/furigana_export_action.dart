@@ -1,5 +1,4 @@
 // ignore_for_file: unawaited_futures
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/platform/file_pick.dart';
 import 'package:mekuru/core/services/sentry_helpers.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/utils/cut_to_bytes.dart';
 import 'package:mekuru/features/library/data/services/epub_furigana_export.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/epub_file_resolver.dart';
@@ -212,14 +212,10 @@ Future<(FuriganaMode, int)?> showFuriganaCoverageDialog(
 /// " (furigana).epub" did not fit.
 String sanitizedExportBaseName(String title) {
   final cleaned = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-  final kept = StringBuffer();
-  var bytes = 0;
-  for (final rune in cleaned.runes.take(80)) {
-    bytes += utf8.encode(String.fromCharCode(rune)).length;
-    if (bytes > 200) break;
-    kept.writeCharCode(rune);
-  }
-  final sanitized = kept.toString().trim();
+  final sanitized = cutToBytes(
+    String.fromCharCodes(cleaned.runes.take(80)),
+    200,
+  ).trim();
   return sanitized.isEmpty ? 'book' : sanitized;
 }
 

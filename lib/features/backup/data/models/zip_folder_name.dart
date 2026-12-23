@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:mekuru/core/utils/cut_to_bytes.dart';
 
 /// Turns a book title into a folder name that unzips cleanly on every
 /// desktop: no path separators or characters Windows refuses, no leading
@@ -10,14 +10,10 @@ String zipFolderName(String title, {required String fallback}) {
   name = _trimEdges(name);
   if (_reserved.hasMatch(name)) name = '_$name';
 
-  final runes = name.runes.toList();
-  if (runes.length > _maxChars) {
-    name = String.fromCharCodes(runes.take(_maxChars));
-  }
-  while (utf8.encode(name).length > _maxBytes) {
-    final kept = name.runes.toList();
-    name = String.fromCharCodes(kept.take(kept.length - 1));
-  }
+  name = cutToBytes(
+    String.fromCharCodes(name.runes.take(_maxChars)),
+    _maxBytes,
+  );
   name = _trimEdges(name);
   return name.isEmpty ? fallback : name;
 }

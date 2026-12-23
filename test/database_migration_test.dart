@@ -1012,6 +1012,7 @@ void main() {
 
       final legacyDb = sqlite.sqlite3.open(dbFile.path);
       legacyDb.execute('DROP TABLE looked_up_words');
+      legacyDb.execute('ALTER TABLE books DROP COLUMN source_fingerprint');
       legacyDb.execute('PRAGMA user_version = 29');
       legacyDb.close();
       expect(schema(), isEmpty);
@@ -1023,6 +1024,7 @@ void main() {
         (await migratedDb.select(migratedDb.savedWords).getSingle()).expression,
         '猫',
       );
+      expect(await migratedDb.select(migratedDb.books).get(), isEmpty);
       expect(schema(), fresh);
       expect(fresh, contains('idx_looked_up_recent'));
     },
