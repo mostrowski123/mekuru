@@ -139,9 +139,9 @@ Integration tests live in `integration_test/` and run in CI on an Android emulat
 Runtime localization uses Flutter's native `gen_l10n` pipeline with ARB files in `lib/l10n/`.
 
 - Source strings live in `lib/l10n/app_en.arb`
-- Translated strings live directly in `lib/l10n/app_es.arb`, `lib/l10n/app_id.arb`, and `lib/l10n/app_zh_Hans.arb`
+- Translated strings live directly in `lib/l10n/app_es.arb`, `lib/l10n/app_id.arb`, `lib/l10n/app_ja.arb`, `lib/l10n/app_ru.arb`, and `lib/l10n/app_zh_Hans.arb`
 - Generated localizations are produced with `flutter gen-l10n`
-- Target locales are currently `es`, `id`, and Simplified Chinese (`zh_Hans`)
+- Target locales are currently `es`, `id`, `ja`, `ru`, and Simplified Chinese (`zh_Hans`)
 - Flutter also keeps a matching `app_zh.arb` base fallback because script-code locales require a base `zh` ARB
 - Update translations directly in the ARB files, either manually or with the coding agent
 - Regenerate Flutter localization output with `flutter gen-l10n`
