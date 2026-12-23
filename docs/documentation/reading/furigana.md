@@ -16,12 +16,12 @@ Choose which kanji show furigana (small kana above kanji that show how to read t
 3. Under **This book**, tap **Furigana**.
 4. Pick a mode.
 
-Mekuru remembers the mode for each book.
+Mekuru remembers the mode you pick for each book. A book where you have not picked one uses the mode you picked last.
 
 | Mode | What you see |
 |-|-|
 | **Off** | No furigana at all, not even the furigana printed in the book |
-| **Book** | Only the furigana that came with the book. This is the default. |
+| **Book** | Only the furigana that came with the book. This is the default until you pick another mode. |
 | **All kanji** | The book's furigana, plus furigana that Mekuru adds to every other word with kanji |
 | **JLPT** | Furigana only on words with kanji above the JLPT level you pick |
 | **WaniKani** | Furigana only on words with kanji you have not learned on WaniKani yet |
@@ -40,6 +40,8 @@ The level you pick applies to all books.
 ## Use WaniKani mode
 
 ### Connect your WaniKani account
+
+Until you link an account, this mode works like **All kanji**.
 
 1. Go to **You › Settings › WaniKani**. In the reader you can also pick **WaniKani** and tap **Link your WaniKani account**.
 2. Tap **Get an API token**. The WaniKani website opens.
@@ -62,7 +64,7 @@ A word keeps its furigana if any of its kanji is below that stage or is not in y
 
 ### Disconnect WaniKani
 
-On the **WaniKani** screen, tap **Unlink**. Mekuru forgets the token and the kanji list.
+On the **WaniKani** screen, tap **Unlink**, then **Unlink** again to confirm. Mekuru forgets the token and the kanji list.
 
 ## Furigana that the book already has
 
@@ -81,7 +83,7 @@ Mekuru then makes those kana small wherever its own reading of the word agrees w
 
 Mekuru works out the readings with its built-in word analyzer. For better readings, install the **Enhanced Furigana Dictionary** from **You › Settings › Downloads**. It is a 45 MB download and takes about 250 MB on your device.
 
-It also helps Mekuru find the right word when you tap. It does not turn furigana on or off. See [Install the Enhanced Furigana Dictionary](../getting-started/dictionaries.md#install-the-enhanced-furigana-dictionary-optional).
+It also helps Mekuru find the right word when you tap. It does not turn furigana on or off. On Android, Mekuru does not use it while [Low RAM mode](../settings/app-settings.md#low-ram-mode) is on. See [Install the Enhanced Furigana Dictionary](../getting-started/dictionaries.md#install-the-enhanced-furigana-dictionary-optional).
 
 ## Export a book with furigana
 
@@ -90,8 +92,8 @@ You can make a copy of a book with furigana built in, to read in other apps. See
 ## If something goes wrong
 
 - **"WaniKani rejected this token. Create a new one and try again."** Make a new token on the WaniKani website and paste it again.
-- **"Couldn't reach WaniKani. Check your connection."** Check that you are online, then tap **Sync now**.
-- **"WaniKani is rate limiting requests. Try again in a minute."** Wait a minute, then tap **Sync now**.
+- **"Couldn't reach WaniKani. Check your connection."** Check that you are online, then tap **Sync now**, or **Link account** if you were linking.
+- **"WaniKani is rate limiting requests. Try again in a minute."** Wait a minute, then tap **Sync now**, or **Link account** if you were linking.
 - **"Kanji list restored from a backup. Link again to keep it updated."** A backup brings back the kanji list but not the token. Paste your token again.
 - **Tapping words stops working after you install the Enhanced Furigana Dictionary.** In **You › Settings › Downloads**, turn off **Use enhanced dictionary** and restart Mekuru. The download is kept, so you can turn it on again later.
 

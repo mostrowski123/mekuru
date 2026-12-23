@@ -31,6 +31,8 @@ manga_title/
   002.jpg
 ```
 
+The pages of a `.mokuro` file can also be in a manga archive with the same name, for example `manga_title.cbz` next to `manga_title.mokuro`.
+
 Older `.html` output also has an `_ocr` folder:
 
 ```text
@@ -49,7 +51,7 @@ To import:
 2. Tap **+**.
 3. Tap **Import Manga**.
 4. Tap **Mokuro folder**.
-5. Choose the folder that holds the `.mokuro` or `.html` file. Don't choose the images folder.
+5. Choose the folder that holds the `.mokuro` or `.html` file. Mekuru also looks in its subfolders, so you can choose the folder of a whole series. Don't choose the images folder.
 6. Mekuru lists the manga files it found, with one file for each volume already ticked. Tick the volumes you want, then tap **Import**.
 
 Each volume appears in your library, and its words are ready to tap. To learn how to make mokuro files, tap **What is Mokuro?** under **Mokuro folder**.
@@ -57,7 +59,7 @@ Each volume appears in your library, and its words are ready to tap. To learn ho
 !!! note "On iPhone and iPad"
     Mekuru copies the pages into the app, so the manga uses storage space on your device. You can move or delete the original folder afterwards.
 
-On Android, Mekuru reads the pages from the folder you chose. Keep that folder where it is. If you move, rename or delete it, the pages go missing in Mekuru.
+On Android, Mekuru reads the pages from the images folder. Keep that folder where it is. If you move, rename or delete it, the pages go missing in Mekuru. Pages that were in an archive are copied into the app, so you can move or delete that archive afterwards.
 
 ## Import a manga archive
 
@@ -67,7 +69,7 @@ On Android, Mekuru reads the pages from the folder you chose. Keep that folder w
 4. Tap **Manga archive**.
 5. Choose one or more `.cbz`, `.cbr`, `.zip` or `.rar` files.
 
-Each manga appears in your library. Mekuru names it after its file.
+Each manga appears in your library. Mekuru names it after its file. If the archive holds a `ComicInfo.xml` file (book details that some comic apps add), Mekuru takes the title, the reading direction and the two-page pictures from it.
 
 You can also open an archive in Mekuru from your file manager or another app. See [Open a file from another app](importing-books.md#open-a-file-from-another-app).
 
@@ -84,7 +86,7 @@ To import one of these, extract the pages on a computer and put them in a `.zip`
 A manga without text needs OCR before you can tap its words. OCR needs Pro. You can run it on your device, or on your own OCR server.
 
 - **From the library:** press and hold the manga, then tap **Recognize text**.
-- **In the manga reader:** tap the scan icon at the top to read the page you see. Press and hold the icon for more options.
+- **In the manga reader:** tap the scan icon at the top to read the page you see. The first time, Mekuru asks how to scan. Press and hold the icon for more options.
 
 See [On-device OCR](../manga/on-device-ocr.md) and [Custom OCR Server](../manga/custom-server.md).
 
@@ -100,7 +102,7 @@ The book now opens in the manga reader, and its reading position starts over. Me
 
 To tap words afterwards, run OCR, or export the book as CBZ and process it with mokuro.
 
-If the pages are not all single pictures, Mekuru says **This EPUB doesn't look like a manga — its pages aren't single images** and leaves the book as it is.
+If more than one page in ten is not a single picture, Mekuru says **This EPUB doesn't look like a manga — its pages aren't single images** and leaves the book as it is. If it converts a book that has a few text pages, those pages are left out.
 
 ## Export manga as CBZ
 
@@ -110,14 +112,17 @@ If the pages are not all single pictures, Mekuru says **This EPUB doesn't look l
 
 If the manga has text from mokuro or OCR, the CBZ also holds that text as mokuro data. Import the CBZ into Mekuru again, for example on a new phone, and its words are tappable without new OCR.
 
-On Android, you can't export manga imported from a mokuro folder. Mekuru says **This book's images are stored outside the app, so it can't be exported**. You already have its pages in that folder.
+On Android, you can't export manga whose pages Mekuru reads from a mokuro images folder. Mekuru says **This book's images are stored outside the app, so it can't be exported**. You already have its pages in that folder.
 
 ## If something goes wrong
 
-- **No .mokuro or .html files found in the selected folder:** you chose the wrong folder. Choose the folder that holds the `.mokuro` or `.html` file, not the images folder inside it.
+- **No .mokuro or .html files found in the selected folder or its subfolders:** you chose the wrong folder. Choose the folder that holds the `.mokuro` or `.html` file, or a folder above it. Don't choose the images folder.
+- **The page images weren't found:** put the page images in a folder with the name Mekuru shows, next to the `.mokuro` or `.html` file. Then import again.
+- **Some of its files are still in iCloud and couldn't be downloaded (iPhone and iPad):** Mekuru downloads files from iCloud by itself, but it needs a connection. In the Files app, touch and hold the folder and tap **Download Now**, then import again.
 - **Pages are missing (Android):** the mokuro folder was moved, renamed or deleted. Import the manga again from its new place.
 - **This file is password-protected:** Mekuru can't open the archive. Extract the pages with the password, then import them as a `.zip` file.
 - **This RAR file uses solid compression from an older version of RAR, which Mekuru can't open:** extract the pages on a computer, put them in a `.zip` or `.cbz` file, and import that.
+- **There is no Recognize text and no scan icon (Android):** [Low RAM mode](../settings/app-settings.md#low-ram-mode) is on. Turn it off in **You › Settings**.
 
 ## Related pages
 

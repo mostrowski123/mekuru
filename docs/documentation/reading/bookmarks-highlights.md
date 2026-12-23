@@ -23,7 +23,7 @@ The icon fills in and "Page bookmarked" appears.
 2. Tap **View Bookmarks** (the icon next to the bookmark icon).
 3. Tap a bookmark.
 
-Each bookmark shows how far into the book it is, as a percentage, and the date you added it.
+Each bookmark shows how far into the book it is, as a percentage, the date you added it, and its chapter if the book has chapter names.
 
 To see a book's bookmarks from the library, press and hold the book and tap **Bookmarks**. Tap one to open the book at that page.
 

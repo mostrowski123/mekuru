@@ -15,7 +15,7 @@ Find free Japanese books in Mekuru and download them straight into your library:
 - Go to **You › Free books**.
 - Or, while your library is empty, tap **Browse free books**.
 
-The screen has two tabs: **Graded readers** and **Aozora Bunko**. It reopens on the tab you used last.
+The screen has two tabs: **Graded readers** and **Aozora Bunko**. Until you close Mekuru, it reopens on the tab you used last.
 
 ## Download a graded reader
 
@@ -86,7 +86,7 @@ Above the list, Mekuru shows how many books match. When filters are on, tap **Cl
 
 - **Couldn't download the book. The site may be busy or your connection dropped; try again.** Check your connection. The book's site (aozora.gr.jp or tadoku.org) may also be down for a while.
 - **Mekuru couldn't add this book to your library.** Try again. If it keeps happening, report it with **You › Settings › Send Feedback**.
-- **No books match. Try clearing some filters.** Tap **Clear filters**, or change your search.
+- **No books match. Try clearing some filters.** On the **Aozora Bunko** tab, tap **Clear filters**. On the **Graded readers** tab, tap the levels you chose again to turn them off. Or change your search.
 
 ## Credits
 

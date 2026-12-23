@@ -7,8 +7,9 @@ Mekuru (めくる, "to turn a page") is a free app for reading Japanese books an
 ## What Mekuru does
 
 - **Manga you can tap.** Import manga that mokuro has processed and tap any word. Mokuro is a free tool that adds the text to manga pages. For other manga, OCR (reading the text in an image) adds the text in the app. OCR is part of Pro. See [Importing Manga](getting-started/importing-manga.md).
+- **PDF books.** Import a PDF and read it page by page. If the PDF was made from text, you can tap its words right away. See [Import a PDF](getting-started/importing-books.md#import-a-pdf).
 - **Vertical novels with furigana.** EPUB books written in tategaki (vertical writing) open that way. Furigana are small kana over kanji that show the reading. Show them for all kanji, only for kanji above your JLPT level, or only for kanji you haven't learned on WaniKani. The JLPT (Japanese-Language Proficiency Test) goes from N5, the easiest, to N1, the hardest. See [Furigana](reading/furigana.md).
-- **An offline dictionary.** Mekuru keeps your dictionaries on your device, so lookups work without a connection. See [Looking Up Words](dictionary/lookups.md).
+- **An offline dictionary.** Mekuru keeps your dictionaries on your device, so lookups work without a connection. You can also hear a word read aloud. See [Looking Up Words](dictionary/lookups.md).
 - **Sentence translation.** The **Sentence** tab of the lookup sheet translates the whole sentence on your device. See [Sentence Translation](dictionary/sentence-translation.md).
 - **Vocabulary and Anki.** Save words together with the sentence you found them in, then send them to Anki as flashcards. See [Saving & Managing Words](vocabulary/saving-words.md) and [Exporting to Anki](vocabulary/anki-export.md).
 - **Free books.** Download graded readers for learners and classic literature from Aozora Bunko, right in the app. See [Free Books](getting-started/free-books.md).
@@ -17,7 +18,7 @@ Mekuru (めくる, "to turn a page") is a free app for reading Japanese books an
 
 ## Where Mekuru runs
 
-- **Android:** install Mekuru from [Google Play](https://play.google.com/store/apps/details?id=moe.matthew.mekuru).
+- **Android:** install Mekuru from [Google Play](https://play.google.com/store/apps/details?id=moe.matthew.mekuru). It needs Android 7 or newer.
 - **iPhone and iPad:** install Mekuru from the [App Store](https://apps.apple.com/us/app/mekuru-japanese-manga-reader/id6814013845). It needs iOS 26 or newer.
 
 [Installing Mekuru](getting-started/installing-mekuru.md) has the details.

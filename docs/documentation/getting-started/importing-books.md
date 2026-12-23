@@ -40,7 +40,7 @@ You can also start from the file, for example in your file manager, your browser
 - **On Android:** tap the file and choose **Mekuru**, or share it and choose **Mekuru**. You can share several files at once.
 - **On iPhone and iPad:** share the file and choose **Mekuru**.
 
-Mekuru adds the book to your library and opens it. If you open the same file again, Mekuru opens the book you already have. If you share several files, Mekuru adds them all and stays in the library.
+Mekuru adds the book to your library and opens it. If you open the same file again, Mekuru opens the book you already have. (A book you imported before Mekuru 1.82 is added a second time.) If you share several files, Mekuru adds them all and stays in the library.
 
 ## Import manga sold as EPUB
 
@@ -53,18 +53,28 @@ Some manga are sold as EPUB files where every page is one picture. Import them w
 
 ## After you import
 
-Press and hold a book in the library to see its options:
+Press and hold a book in the library to see its options. Every book has these:
+
+- **Add to favorites** puts the book first in the library. See [Favorites](../library/collections.md#favorites).
+- **Add to collection** puts the book in a folder. See [Collections & Folders](../library/collections.md).
+- **Rename**, **Change Cover** and **Delete Book**.
+
+An EPUB also has these:
 
 - **Bookmarks** and **Highlights** (Highlights needs Pro). See [Bookmarks & Highlights](../reading/bookmarks-highlights.md).
 - **Export as EPUB** saves a copy of the book with the furigana you choose. See [Furigana EPUB Export](../library/furigana-export.md).
 - **Convert to manga** is for image-only EPUBs (see above).
-- **Add to collection** puts the book in a folder. See [Collections & Folders](../library/collections.md).
-- **Rename**, **Change Cover** and **Delete Book**.
+
+A PDF also has these:
+
+- **Recognize text** reads the text of scanned pages with OCR (Pro). See [On-device OCR](../manga/on-device-ocr.md).
+- **Export as CBZ** saves the pages as a manga archive. See [Export manga as CBZ](importing-manga.md#export-manga-as-cbz).
 
 ## If something goes wrong
 
-- **Large Book:** on a phone with less than 4 GB of memory, Mekuru warns you before it imports an EPUB over 200 MB. Very large books may not open on that phone. Tap **Import Anyway** to continue, or **Cancel**.
+- **Large Book:** on a phone with 4 GB of memory or less, Mekuru warns you before it imports an EPUB over 200 MB. Very large books may not open on that phone. Tap **Import Anyway** to continue, or **Cancel**.
 - **An import fails:** Mekuru names each file that failed. Check that the EPUB is under 400 MB and has no DRM, and that the PDF has no password.
+- **This is a dictionary, not a book** or **This is a Mekuru backup, not a book:** the `.zip` file you opened is not a book. Import a dictionary in the Dictionary Manager (see [Import a Yomitan dictionary](dictionaries.md#import-a-yomitan-dictionary)). Restore a backup in **You › Settings › Backup & Restore**.
 
 !!! note "On iPhone and iPad"
     Mekuru opens the Files picker. Choose files saved on your device, in iCloud Drive, or in any other place Files shows.

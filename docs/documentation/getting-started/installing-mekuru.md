@@ -4,6 +4,8 @@ Install Mekuru from Google Play on Android, or from the App Store on iPhone and 
 
 ## On Android
 
+You need Android 7 or newer.
+
 ### Google Play
 
 1. Open [Mekuru on Google Play](https://play.google.com/store/apps/details?id=moe.matthew.mekuru).
@@ -44,6 +46,8 @@ Mekuru opens on the **Library** tab. Your library is empty and shows these butto
 - **Get Dictionaries** installs the starter pack. Do this first, so you can look up words. See [Setting Up Dictionaries](dictionaries.md).
 - **Restore Backup** brings back your data from a Mekuru backup, for example one made on your old phone. See [Backup & Restore](../settings/backup-restore.md).
 - **Browse free books** opens a catalog of free Japanese books. See [Free Books](free-books.md).
+
+On an Android device with 4 GB of memory or less, Mekuru asks **Turn on Low RAM mode?**. This mode uses less memory, but turns some features off. See [Low RAM mode](../settings/app-settings.md#low-ram-mode).
 
 You don't need an account.
 

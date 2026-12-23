@@ -33,6 +33,7 @@ A tap on a word opens the lookup sheet instead. See [Looking Up Words](../dictio
 The top bar has these buttons, from left to right:
 
 - The back arrow closes the book.
+- **Search in book** (magnifier icon) finds a word or phrase in the book. See [Search in the book](#search-in-the-book).
 - **Table of Contents** (list icon) shows the book's chapters.
 - **Bookmark Page** (bookmark icon) saves this page.
 - **View Bookmarks** shows your bookmarks.
@@ -94,9 +95,26 @@ In a **Right to Left** book, the slider runs from right to left.
 
 If the book has no table of contents, the button does not appear.
 
+### Search in the book
+
+1. Show the controls.
+2. Tap **Search in book** (magnifier icon).
+3. Type a word or phrase, then tap the search key on the keyboard.
+4. Tap a result to go to it. The match is marked for a moment.
+
+Each result shows the text around the match and its chapter. Mekuru shows the first 500 matches. It does not search furigana.
+
+The results stay until you close the book, so you can open the search again and try the next one.
+
 ### Use a bookmark
 
 Tap **Bookmark Page** to save a page, and **View Bookmarks** to go back to it. See [Bookmarks & Highlights](bookmarks-highlights.md).
+
+## Look closer at a picture
+
+1. Press and hold a picture in the book until it opens full screen. You can also double-tap it, if it is not at the edge of the screen.
+2. Pinch with two fingers to zoom in.
+3. Tap the picture to close it.
 
 ## Read in Scroll View
 
@@ -111,9 +129,9 @@ To turn it on:
 
 - Vertical text slides sideways. Horizontal text slides up and down.
 - At the end of a chapter, swipe once more in the same direction to go to the next chapter.
-- Edge taps do not turn pages. Tap an empty spot to show or hide the controls.
+- Edge taps do not turn pages, and swiping up or down does not show the controls. Tap an empty spot to show or hide them.
 - Keys and volume buttons move one screen at a time.
-- **Split Vertical Text** is not available.
+- **Split Vertical Text** and **Two pages on wide screens** are not available.
 
 ## Use a screen reader
 
@@ -124,6 +142,8 @@ With TalkBack or VoiceOver, the page has **Next page** and **Previous page** act
 - **A tap opens the lookup sheet instead of turning the page.** You tapped on a character. Tap the empty margin at the screen edge, or swipe.
 - **The volume buttons change the volume.** Check that **Volume buttons turn pages** is not set to **Off**. The buttons do not turn pages while a sheet is open.
 - **"Reader took too long to load. Tap retry to try again."** Tap **Retry**. If the book still does not open, tap **Back** and try again later.
+- **"This book's file is missing or can't be read. Import the book again."** The book's file is gone or damaged. Import it again.
+- **"This device is out of storage, so Mekuru can't save your place in this book until you free up some space."** Free up some space on your device.
 
 ## Related pages
 

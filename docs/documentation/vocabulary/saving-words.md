@@ -12,7 +12,7 @@ Mekuru confirms that the word is saved, and the button turns into a check mark.
 Mekuru saves:
 
 - the word and its reading
-- its definitions
+- its definitions, from the first dictionary in the result
 - the sentence you found it in
 - the date you saved it
 
@@ -30,6 +30,8 @@ OCR can misread a line. In the manga reader you can correct the sentence before 
 
 The corrected sentence is saved with the word.
 
+If there is no **Sentence** tab, see [Sentence Translation](../dictionary/sentence-translation.md#if-something-goes-wrong).
+
 ## Review your words
 
 ![Vocabulary list with an expanded entry](../screenshots/vocabulary-expanded-entry.jpg)
@@ -38,7 +40,7 @@ Open the **Vocabulary** tab and tap **Saved**. Your newest words are at the top.
 
 Tap an entry to expand it. You see:
 
-- the other definitions
+- all its definitions, in full
 - the saved sentence, under **Context:**
 - the date you saved it, after **Added:**
 
@@ -60,7 +62,9 @@ Every word you look up in a book or manga is listed under **Looked up** in the *
 - Tap **Save to Vocabulary** (the bookmark icon) next to a word to save it with that sentence.
 - To see the words you look up most, tap **Sort by**, then **Most looked up**.
 - To find a word, type in **Search looked-up words**.
-- To remove a word, swipe it from right to left. To empty the list, tap **Clear history**. Your saved words stay.
+- To remove a word, swipe it from right to left. Tap **Undo** to bring it back. To empty the list, tap **Clear history**, then **Clear**. Your saved words stay.
+
+The list shows up to 500 words. **Search looked-up words** searches all of them.
 
 The list stays on your device. A full backup includes it, but a reading data backup does not. Searches in the **Dictionary** tab are not listed here.
 

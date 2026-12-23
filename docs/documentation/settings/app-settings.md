@@ -27,12 +27,27 @@ Shown only when a page has no tab in the navigation bar. Tap a page to open it. 
     - Tabs you can add: **Recent** (every book you have opened, newest first), **Stats**, **Free books** and **Settings**.
     - A hidden tab's page opens from **Hidden tabs**, at the top of **Settings**. **Reading stats** and **Free books** are listed there only when the **You** tab is hidden too.
     - With only **Library** left, the bar disappears.
+- **Low RAM mode** (Android only): makes Mekuru use less memory. See [Low RAM mode](#low-ram-mode).
+
+### Low RAM mode
+
+Low RAM mode is for e-ink readers and Android devices with 4 GB of memory or less. On such a device, Android is then less likely to close Mekuru when you switch apps. Mekuru may ask you to turn it on.
+
+While it is on, these are turned off:
+
+- sentence translation, with its settings;
+- on-device and remote OCR;
+- the **Enhanced Furigana Dictionary**;
+- animations.
+
+Turn Low RAM mode off to use them again.
 
 ## Appearance
 
 - **Theme**: **Light**, **Dark** or **System default**.
+- **Pure black dark theme**: makes the background black in dark mode and on the reader's dark pages. It is made for AMOLED screens.
 - **Color Theme**: the app's accent color. **Mekuru Red** is the default. Others include **Indigo**, **Teal** and **Blue**.
-- **Library columns**: how many columns of covers the **Library** tab shows. **Auto** is the default: Mekuru picks the number for your screen. You can also choose **2** to **6**. The books inside a collection use the same number.
+- **Library columns**: how many columns of covers the **Library** tab shows. **Auto** is the default: 3 columns on Android, and a number that fits your screen on iPhone and iPad. You can also choose **2** to **6**. The books inside a collection use the same number.
 
 ## Reading
 
@@ -87,7 +102,7 @@ See [On-device OCR](../manga/on-device-ocr.md) and [Remote OCR (Pro)](../manga/c
 **Downloads** installs and removes extra data:
 
 - **Dictionaries**: the starter pack (Jitendex and word frequency), **KANJIDIC** and **More Dictionaries**.
-- **Assets**: **Kanji Stroke Order**, **Word Frequency** and the **Enhanced Furigana Dictionary**.
+- **Assets**: **Kanji Stroke Order**, **Handwriting Recognition**, **Word Frequency**, the **Enhanced Furigana Dictionary**, **Word audio** and the **Word audio offline pack**.
 - **Japanese translation** and **High-quality translation (Gemma 4)**, the translation models. Android only.
 - **Japanese manga OCR — manga-ocr**: the manga OCR model pack.
 - **Scanned-book reader — NDLOCR-Lite**: the NDL text model for scanned free books and the PDFs you import.

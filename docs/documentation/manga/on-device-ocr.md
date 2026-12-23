@@ -71,12 +71,12 @@ You can keep reading while Mekuru scans. Words become tappable as each page is f
 
 You can follow the scan in several places:
 
-- A dark panel over the page you are on, while that page is being scanned. It shows the progress and the time left, with **Cancel**.
+- A dark panel in the reader. It is over the page while Mekuru scans the page you are on, and at the bottom of the screen while it scans other pages. It shows the progress and the time left, with **Cancel**.
 - The **Recognize text** sheet, with the number of pages saved, skipped and failed.
 - The manga's cover in the **Library**.
 - A notification, with **Pause** and **Cancel**. Mekuru may ask to show notifications. The scan runs either way.
 
-![Library screen showing OCR progress on a manga cover](../screenshots/library-ocr-progress-overlay.jpg)
+![Manga reader with a panel that shows the progress of the scan](../screenshots/library-ocr-progress-overlay.jpg)
 
 The scan keeps running in the background when you leave Mekuru.
 
@@ -91,7 +91,7 @@ Mekuru pauses a scan by itself when:
 - the battery is below 15% and the phone is not charging.
 - you chose **Only while charging** and unplugged the phone.
 
-Android can also stop long background work, and a restart stops it too. Your progress is saved: open the **Recognize text** sheet and tap **Resume**.
+Android can also stop long background work for a while. The scan then shows **Queued** and goes on by itself later. If the phone restarts, or Android closes Mekuru, the scan is paused. Your progress is saved: open the **Recognize text** sheet and tap **Resume**.
 
 ### On iPhone and iPad
 
@@ -124,6 +124,7 @@ A scanned PDF that you import yourself is scanned like a manga. When you import 
 
 ## If something goes wrong
 
+- **There is no scan icon, and no Recognize text in the library (Android).** [Low RAM mode](../settings/app-settings.md#low-ram-mode) is on. Turn it off in **You › Settings**.
 - **"On-device OCR requires a supported 64-bit ARM Android device."** Your device cannot run on-device OCR. Use [remote OCR](cloud-ocr.md) instead.
 - **The Recognize button is grayed out.** Every page you chose already has text. Turn on **Replace existing OCR**.
 - **"The model files failed verification."** Remove the manga OCR model pack in **Downloads** and download it again.

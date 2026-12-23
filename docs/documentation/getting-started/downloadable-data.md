@@ -1,6 +1,6 @@
 # Downloads
 
-The **Downloads** screen is where you add dictionaries, kanji data, translation models and OCR models. Everything on it is free to download.
+The **Downloads** screen is where you add dictionaries, kanji data, word audio, translation models and OCR models. Everything on it is free to download.
 
 ![The Downloads screen with the starter pack and dictionaries](../screenshots/downloads.jpg)
 
@@ -56,9 +56,12 @@ Jitendex is built on JMdict. If you install both, you see most definitions twice
 
 | Item | Size | What it is for |
 |-|-|-|
-| **Kanji Stroke Order** | Not shown in the app | Shows how to write a kanji, stroke by stroke, when you search for a single kanji in the **Dictionary** tab |
+| **Kanji Stroke Order** | about 22 MB download | Shows how to write a kanji, stroke by stroke, when you search for a single kanji in the **Dictionary** tab |
+| **Handwriting Recognition** | about 20 MB download | Lets you [draw a kanji](../dictionary/lookups.md#find-a-kanji-you-cant-type) to look it up |
 | **Word Frequency** | about 6 MB download | Shows how common each word is, and lists common words first in search results |
 | **Enhanced Furigana Dictionary** | 45 MB download, about 250 MB on device | More accurate furigana readings and word lookups |
+| **Word audio** | 25.9 MB download | The word list behind the speaker button in lookups. Each word's sound then downloads when you tap its speaker. See [Hear a word](../dictionary/lookups.md#hear-a-word) |
+| **Word audio offline pack** | 2.4 GB download | Optional. Every word's audio on your device, so the speaker and Anki cards work without a connection |
 
 Furigana are small kana over kanji that show the reading. The **Enhanced Furigana Dictionary** does not turn them on or off. Once it is installed, a **Use enhanced dictionary** switch appears below it. For how to install it, and what to do if tapping words stops working, see [Install the Enhanced Furigana Dictionary](dictionaries.md#install-the-enhanced-furigana-dictionary-optional). To choose which kanji get furigana, see [Furigana](../reading/furigana.md).
 
@@ -92,21 +95,25 @@ OCR means reading the text in an image. These models let Mekuru read manga and s
 
 On Android, on-device OCR needs a phone with a 64-bit ARM processor. On other phones, the manga OCR row says so, and the **Scanned-book reader — NDLOCR-Lite** row doesn't appear.
 
+!!! note "Android only"
+    While [Low RAM mode](../settings/app-settings.md#low-ram-mode) is on, the translation and OCR rows are hidden and the **Enhanced Furigana Dictionary** is off.
+
 ## Wi-Fi and mobile data
 
 - On Wi-Fi, a download starts right away.
 - On mobile data or a hotspot, Mekuru first asks **Download over mobile data?** and shows the size. Tap **Download** to go ahead, or **Cancel**. On Android, a Wi-Fi network set as metered counts as mobile data.
 - On Android, a VPN hides which network you use, so Mekuru asks **Download through your VPN?** instead.
-- A download that started on Wi-Fi stops if Wi-Fi drops. It doesn't continue over mobile data. Tap **Download** (or **Resume**) to try again. OCR models continue from where they stopped.
+- A download that started on Wi-Fi doesn't continue over mobile data. If Wi-Fi drops, most downloads stop. Tap **Download** (or **Resume**) to try again. Word audio, translation models and OCR models continue from where they stopped.
+- On Android, the manga OCR model pack, High-quality translation and the **Word audio offline pack** don't stop when Wi-Fi drops. They wait for Wi-Fi and then go on.
 
 !!! note "On iPhone and iPad"
-    Low Data Mode counts like mobile data, so Mekuru asks first. Dictionary downloads keep going after you leave Mekuru, with their progress in a Live Activity. If you stop the Live Activity, or iOS ends it, the download stops.
+    Low Data Mode counts like mobile data, so Mekuru asks first. Dictionary downloads and the **Word audio offline pack** keep going after you leave Mekuru, with their progress in a Live Activity. If you stop the Live Activity, or iOS ends it, the download stops.
 
-On Android, the manga OCR model pack and High-quality translation keep downloading in the background. Other downloads can stop while Mekuru is in the background. You then see **The download stopped because Mekuru was in the background. Tap Download to resume.**
+On Android, the manga OCR model pack, High-quality translation and the **Word audio offline pack** keep downloading in the background. Other downloads can stop while Mekuru is in the background. You then see **The download stopped because Mekuru was in the background. Tap Download to resume.**
 
 ## Remove a download
 
-Tap the trash can icon next to an installed item. Dictionaries, **Kanji Stroke Order**, **Word Frequency** and the **Enhanced Furigana Dictionary** ask you to confirm first. Translation and OCR models are removed right away. You can download any item again later.
+Tap the trash can icon next to an installed item. Dictionaries, **Kanji Stroke Order**, **Handwriting Recognition**, **Word Frequency** and the **Enhanced Furigana Dictionary** ask you to confirm first. Word audio, translation models and OCR models are removed right away. You can download any item again later.
 
 Removing the OCR models doesn't remove text that OCR has already added to your books.
 
@@ -118,8 +125,10 @@ You can also delete dictionaries in the Dictionary Manager. See [Managing Dictio
 - **Jitendex:** [jitendex.org](https://jitendex.org), built on JMdict.
 - **Wiktionary dictionaries:** built from Wiktionary.
 - **Kanji Stroke Order:** [KanjiVG](https://kanjivg.tagaini.net/) by Ulrich Apel, CC BY-SA 3.0.
+- **Handwriting Recognition:** Google ML Kit.
 - **Word Frequency:** JPDB (jpdb.io), distributed by Kuuuube.
 - **Enhanced Furigana Dictionary:** [UniDic](https://clrd.ninjal.ac.jp/unidic/) by NINJAL.
+- **Word audio:** made by AI with Google Cloud Text-to-Speech. For the credits of its pitch accents and word list, see **You › Settings › About Mekuru › Attributions**.
 - **Japanese translation:** Mozilla's Firefox Translations engine and models.
 - **High-quality translation:** Google's Gemma 4.
 - **Japanese manga OCR:** manga-ocr by kha-white, Apache-2.0.

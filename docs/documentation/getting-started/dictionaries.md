@@ -68,7 +68,7 @@ To import one:
 
 To find more dictionaries, open **More Dictionaries** and scroll to **Find More Dictionaries**. It links to sites that list many Yomitan dictionaries, including ones Mekuru can't download for you.
 
-![The Dictionary Manager with several imported dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
+![The Dictionary Manager with two dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
 
 ## Install the Enhanced Furigana Dictionary (optional)
 
@@ -78,7 +78,7 @@ It is a 45 MB download and uses about 250 MB on your device.
 
 1. Open **You › Settings › Downloads**.
 2. Find **Enhanced Furigana Dictionary** and tap **Download**. On mobile data, Mekuru asks first.
-3. If you don't see a change, restart Mekuru.
+3. When the download finishes, close Mekuru completely and open it again. Mekuru uses the new dictionary after the restart.
 
 If tapping words stops working after you install it, turn off **Use enhanced dictionary** on the same screen and restart Mekuru. The download is kept, so you can turn it back on later.
 

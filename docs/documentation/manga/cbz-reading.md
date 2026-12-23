@@ -30,22 +30,24 @@ Most Japanese manga read **Right to Left**, which is the default. The next page 
 
 In a right-to-left manga the slider also runs from right to left.
 
+A PDF with a table of contents also has a **Table of Contents** button (list icon) at the top. Tap a chapter to go to its page.
+
 ## Choose a view mode
 
 1. Tap the middle of the page to show the controls.
 2. Tap the gear icon (**Settings**) at the top of the screen.
 3. Under **View Mode**, choose one:
     - **Single**: one page at a time.
-    - **Spread**: two pages side by side, like an open book. The cover is shown on its own.
+    - **Spread**: two pages side by side, like an open book. The cover and wide two-page pictures are shown on their own.
     - **Scroll**: all pages in one long vertical strip. Scroll up and down to read. In this mode, tapping the page only shows or hides the controls.
 
-![Manga reader in Spread view with Reader Settings open](../screenshots/manga-reader-spread-settings.jpg)
+![Manga reader with Reader Settings open](../screenshots/manga-reader-spread-settings.jpg)
 
 ## Change the reading direction
 
-In the reader settings, under **Reading Direction**, choose **Right to Left** or **Left to Right**.
+In the reader settings, under **This book**, choose **Right to Left** or **Left to Right**.
 
-This choice applies to all your manga. A PDF is the exception: the direction you choose in a PDF applies to that PDF only.
+This choice applies only to the manga you are reading. Until you choose, Mekuru uses the direction that the file gives. If the file gives none, Mekuru uses **Reading Direction** in the **Manga** section of **You › Settings › Reader Settings**.
 
 ## Zoom in
 
@@ -65,20 +67,28 @@ A page has text when:
 - the PDF was made from text, like most ebooks;
 - you added the text with on-device OCR or remote OCR (Pro).
 
+To fix a word that OCR read wrong, tap the word at the top of the sheet (it has a pencil icon), correct it, and confirm. Mekuru looks up the new word, and remembers your correction for this manga.
+
 To learn more about the lookup sheet, see [Looking Up Words](../dictionary/lookups.md).
 
 ## Reader settings
 
-Tap the gear icon at the top of the reader to open **Reader Settings**. It has four groups.
+Tap the gear icon at the top of the reader to open **Reader Settings**. It has five groups.
+
+**This book** (saved for this manga only)
+
+- **Reading Direction**: **Right to Left** or **Left to Right**.
+- **Shift pairs by one page**: for a manga whose pages pair up wrongly in **Spread** view. It moves every pair by one page. You see it only in **Spread** view.
 
 **Display**
 
 - **Brightness**: the screen brightness while you read. Tap the button next to the slider to **Follow system brightness** again.
 - **View Mode**: **Single**, **Spread** or **Scroll**.
+- **Detect two-page spreads**: in **Spread** view, shows a wide page (one picture across two pages) on its own. It is on by default.
+- **Background**: what you see around the page. Choose **Black** (the default), **Gray**, **White**, **Auto** (the color of the page's edge) or **Blur** (a blurred copy of the page). **Scroll** view has no background.
 
 **Reading**
 
-- **Reading Direction**: **Right to Left** or **Left to Right**.
 - **Page Turn Edge Zone**: how much of each side of the screen turns the page when you tap it, from 5% to 25%. The default is 15%.
 
 **Image**
@@ -88,9 +98,10 @@ Tap the gear icon at the top of the reader to open **Reader Settings**. It has f
 **Lookup**
 
 - **Transparent Lookup**: makes the lookup sheet see-through, so you can still see the page behind it. It is on by default.
+- **Lookup Font Size**: the text size in the lookup sheet.
 - **Debug Word Overlay**: draws a box around every word Mekuru found on the page. Use it to check where the text is when a tap picks the wrong word.
 
-The **All settings** button at the top of the sheet opens **Reader Settings** in **You › Settings**. The manga settings there are the same ones.
+The **All settings** button at the top of the sheet opens **Reader Settings** in **You › Settings**. Its **Manga** section has most of the same settings. **Reading Direction** there is for every manga that has no direction of its own.
 
 ## Trim empty margins with Auto-Crop (Pro)
 
@@ -126,6 +137,7 @@ Without Pro, the **Auto-Crop** row shows **Unlock**, which opens the Pro screen.
 ## If something goes wrong
 
 - **Tapping a word does nothing.** The page has no text yet. Add it with [on-device OCR](on-device-ocr.md) or [remote OCR](cloud-ocr.md).
+- **In Spread view, the wrong pages are side by side.** Turn on **Shift pairs by one page** in the reader settings.
 - **Tapping the edge does not turn the page.** You are zoomed in, or the manga is in **Scroll** view. Pinch to zoom out, or scroll instead.
 - **Page turns feel slow on an e-ink screen.** Turn off **Animations** in **You › Settings › Reader Settings**. Pages then change instantly.
 

@@ -11,7 +11,7 @@ When you tap a word in a book or in manga, the lookup sheet has a **Sentence** t
 
 Use the **Copy** buttons to copy the sentence or the translation. In the manga reader, you can also tap **Edit sentence**. Use it to fix text that OCR (reading the text in an image) got wrong, before the sentence is translated.
 
-The translation runs on your device. The sentence is not sent anywhere, and after the first download you can translate offline.
+The translation runs on your device. Mekuru does not send the sentence anywhere, and after the first download you can translate offline.
 
 ![Lookup sheet on the Sentence tab, showing a sentence and its translation](../screenshots/lookup-sentence.jpg)
 
@@ -34,6 +34,18 @@ If you are on mobile data or a hotspot, Mekuru asks "Download over mobile data?"
 
 !!! note "On iPhone and iPad"
     Mekuru uses Apple's Translation. The tab says "Translating needs Apple's Japanese language pack." Tap **Download**, then accept iOS's prompt to download the language pack.
+
+## Use another translation app
+
+You can also send the sentence to an app such as Google Translate.
+
+1. In the **Sentence** tab, tap **Translate in another app**, next to **Copy**.
+2. If you have several translation apps, choose one.
+
+The other app may send the sentence to its own server.
+
+!!! note "On iPhone and iPad"
+    The button is called **Share**. It opens the share sheet, where you choose the app.
 
 ## Show or hide translations
 
@@ -77,7 +89,9 @@ So keep Standard downloaded too. It is the backup whenever High quality is still
 
 ### Go back to Standard
 
-Go to **You › Settings › Translation model** and tap **Standard**. If a High quality download is still running, this stops it. Mekuru keeps the part already downloaded, so choosing High quality again picks up where it stopped.
+Go to **You › Settings › Translation model** and tap **Standard**. The High quality model stays on your phone, so you can switch back without a new download.
+
+To stop a High quality download that is still running, go to **You › Settings › Downloads** and tap **Cancel** next to **High-quality translation (Gemma 4)**. Mekuru keeps the part already downloaded, so the next download picks up where it stopped.
 
 ## Remove the translation download
 
@@ -103,7 +117,8 @@ When you send a word to Anki, Mekuru fills that field with the translation. If t
 - **"High quality couldn't load. Download Standard to translate this sentence."** Tap **Download** to get Standard as a backup.
 - **"High quality download failed"** Mekuru sends this notification when the download fails. Start it again from **You › Settings › Downloads**.
 - **"Sentence translation isn't available on this device."** This device cannot run translation.
-- **There is no Sentence tab.** **Sentence translation** is set to **Off**, or Mekuru found no sentence around the word.
+- **There is no Sentence tab.** **Sentence translation** is set to **Off**, or Mekuru found no sentence around the word. On Android, [Low RAM mode](../settings/app-settings.md#low-ram-mode) also hides it.
+- **"No app on this device can translate text"** Install a translation app, then tap **Translate in another app** again.
 
 ## Related pages
 

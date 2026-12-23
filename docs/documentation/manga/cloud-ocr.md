@@ -29,14 +29,16 @@ Mekuru remembers your choice. The next time you tap the scan icon in the reader,
 
 If no server is set up yet, Mekuru shows "Custom OCR Server Required". Tap **Open Settings**, enter your server, and go back. The scan then starts.
 
+If the server's key is missing, for example after you restored a backup on a new phone, Mekuru shows "Custom Server Setup Required". Tap **Open Settings** and enter the key.
+
+On Android, [Low RAM mode](../settings/app-settings.md#low-ram-mode) hides remote OCR too. Turn it off to scan.
+
 ## Follow, pause and continue a scan
 
 While a scan runs:
 
 - the manga's cover in the **Library** shows the pages done and the time left;
 - the **Recognize text** sheet shows the pages processed, with **Pause**.
-
-![Library screen showing OCR progress on a manga cover](../screenshots/library-ocr-progress-overlay.jpg)
 
 **Pause** stops the scan and keeps the pages that are done. To continue, open the **Recognize text** sheet and tap **Recognize** again. Pages that already have text are skipped.
 

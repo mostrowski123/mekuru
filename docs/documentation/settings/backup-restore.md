@@ -26,13 +26,13 @@ A reading data backup contains:
 - your app and reader settings;
 - reading progress, and each book's own settings;
 - bookmarks and highlights;
-- your vocabulary;
+- your vocabulary, and the definitions you wrote yourself;
 - collections, and which books and folders are favorites;
 - reading stats;
 - the order of your dictionaries, and which ones are turned on;
 - your book server connections (names and addresses, never keys or passwords).
 
-It does not contain your EPUB, manga or dictionary files.
+It does not contain your EPUB, manga or dictionary files, the text that OCR added to your manga, the fonts you added, or the **Looked up** list in the **Vocabulary** tab. A full backup has all of these.
 
 ### Make a reading data backup
 
@@ -51,15 +51,15 @@ Mekuru makes the backup when you open the app and one is due. It keeps the last 
 ### Restore reading data
 
 1. Tap **Import reading data (.mekuru)** and pick the file. To use a backup from the history instead, tap the menu next to it, then tap **Restore**.
-2. Mekuru asks **Import reading data?**. To bring back your dictionary order too, tick **Queue dictionary settings from this backup**.
+2. Mekuru asks **Import reading data?**. **Queue dictionary settings from this backup** is ticked, so your dictionary order comes back too. Clear the box to keep the order you have now.
 3. Tap **Restore**.
-4. If some books already have reading data on this device, Mekuru lists them under **Conflicting Books**. Select the ones the backup should overwrite and tap **Overwrite**, or tap **Skip All** to keep what is on this device.
+4. If some books already have reading data on this device, Mekuru lists them under **Conflicting Books**. Select the ones the backup should overwrite and tap **Overwrite**. The button shows how many you selected. Or tap **Skip All** to keep what is on this device.
 
 What happens to your data:
 
-- The settings in the backup replace your current settings.
+- The settings in the backup replace your current settings. **Low RAM mode** is not in a backup, so it stays as it is on this device.
 - Everything else merges with what is already in Mekuru.
-- Books come back as entries that wait for their files. Import the same EPUB or manga again, and its progress, bookmarks and highlights come back.
+- Books do not appear in your library by themselves. Mekuru keeps their data and waits. Import the same EPUB or manga again, and its progress, bookmarks and highlights come back.
 - Reading-time history is only restored if this device has none yet. Vocabulary stats are merged.
 - Book server connections that are not on this device yet come back turned off. Enter their keys or passwords again to use them.
 - To apply the dictionary order you queued, first install the same dictionaries. Then open **You › Settings › Manage Dictionaries** and tap **Apply Backup Settings**.
@@ -72,6 +72,7 @@ Not included:
 
 - the **Kanji Stroke Order** data;
 - the reading data backup history;
+- **Handwriting Recognition**, **Word audio** and the **Word audio offline pack**;
 - the manga OCR model pack, the NDL text model and the translation models from **You › Settings › Downloads**.
 
 Download them again after you restore.
@@ -85,8 +86,8 @@ The steps differ on Android and on iPhone and iPad. See the sections below.
 **Make a full backup**
 
 1. Tap **Export full backup (.zip)…**.
-2. Mekuru may ask to show notifications. The backup runs either way. Notifications only let you follow it from outside the app.
-3. Choose a folder: your phone's storage, an SD card, or a cloud folder that can save files.
+2. Choose a folder: your phone's storage, an SD card, or a cloud folder that can save files.
+3. Mekuru may ask to show notifications. The backup runs either way. Notifications only let you follow it from outside the app.
 4. Wait on the **Backing up** page, or leave Mekuru and come back later. The backup keeps running in the background, and a notification shows its progress.
 5. Tap **Done** when it finishes.
 

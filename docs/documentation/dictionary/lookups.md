@@ -15,7 +15,7 @@ The sheet opens at the bottom of the screen. If the word is in the lower half of
 
 The same sheet opens in the manga reader. There you tap text found by mokuro (a tool that adds OCR text to manga) or by on-device OCR. See [Reading Manga](../manga/cbz-reading.md) and [On-device OCR](../manga/on-device-ocr.md).
 
-![Lookup sheet with results grouped by dictionary](../screenshots/dictionary-lookup-grouped-results.jpg)
+![Lookup sheet with a word and its definitions](../screenshots/dictionary-lookup-grouped-results.jpg)
 
 ## What the lookup sheet shows
 
@@ -59,6 +59,7 @@ If **You › Settings › Sentence translation** is **Off**, the sheet shows onl
 
 Each word has these buttons:
 
+- **Play word audio** (speaker icon) reads the word aloud. See [Hear a word](#hear-a-word).
 - **Copy** copies the word.
 - **Send to AnkiDroid** (lightning icon) makes an Anki card. The first time, it opens the Anki settings. A check mark means the word is already in your default deck. Press and hold the check mark to add the word again. See [Exporting to Anki](../vocabulary/anki-export.md).
 - **Save to Vocabulary** saves the word, with the sentence you found it in, to the **Vocabulary** tab. A check mark means the word is already saved. See [Saving & Managing Words](../vocabulary/saving-words.md).
@@ -66,10 +67,31 @@ Each word has these buttons:
 !!! note "On iPhone and iPad"
     The Anki button is called **Send to Anki**. It sends the card to AnkiMobile or, through AnkiConnect, to Anki on a computer. AnkiMobile cannot tell Mekuru which words you already have, so it shows no check mark.
 
+## Hear a word
+
+Tap **Play word audio** (speaker icon) next to a word. An AI voice reads it aloud.
+
+- The first time, Mekuru downloads a word list (25.9 MB). After that, each word's sound downloads when you tap its speaker, so you need a connection.
+- Once the word list is installed, words that have no audio show no speaker.
+- To hear words without a connection, download the **Word audio offline pack** (2.4 GB) in **You › Settings › Downloads**.
+- The pitch accents are Tokyo dialect. They can be wrong for rare words.
+
+You can also put the audio on your Anki cards. See [Exporting to Anki](../vocabulary/anki-export.md).
+
+## Add your own definition
+
+If your dictionaries don't have a word, or you want to add something to an entry, write your own definition.
+
+1. Under the results, tap **Add my definition**.
+2. Check the **Word**, add a **Reading (optional)**, and type the **Definition**.
+3. Tap **Save**.
+
+Your definition then shows with the other results, under **My definitions**. To change it, tap **Edit my definition** (pencil icon) next to it. To remove it, tap **Delete** (trash icon).
+
 ## Search your dictionaries
 
 1. Open the **Dictionary** tab at the bottom of the screen.
-2. Type a word in the search box. You can use kanji, hiragana, katakana, romaji (like taberu) or English (like eat).
+2. Type a word in the search box. You can use kanji, hiragana, katakana, romaji (like taberu) or English (like eat). Other forms of a word work too: 食べたい and tabetai both find 食べる.
 
 The results update as you type. Exact matches come first, and common words come before rare ones.
 
@@ -93,6 +115,15 @@ With **Hide English Headwords** on, the search lists only Japanese words. A sear
 - It is off by default.
 - It changes only the search in the **Dictionary** tab. Words you tap in a book or manga are never filtered.
 - Japanese words written with English letters still show, such as **Ｔシャツ**, or **ＣＤ**, which is read シーディー.
+
+## Find a kanji you can't type
+
+Two buttons in the search box help you enter a kanji:
+
+- **Search by radical** (部) opens a chart of kanji parts. Tap the parts you can see in the kanji. Mekuru lists the kanji that have all of them.
+- **Draw a kanji** (pen icon) opens a drawing area. Write one kanji with your finger, in stroke order if you can. The first time, tap **Download** to get the handwriting model (about 20 MB).
+
+Tap the kanji you want, and it goes into the search box.
 
 ## If something goes wrong
 

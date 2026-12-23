@@ -8,12 +8,12 @@ Open **You › Reading stats**. The **Reading stats** card on the **You** tab al
 
 ## Choose what to show
 
-Below the three totals at the top are two rows of buttons:
+Below the three totals at the top is a row with two groups of buttons. Swipe the row sideways to see all of them:
 
 - **All**, **EPUB** or **Manga**: which books count.
 - **Week**, **Month**, **Year** or **All**: the time window. **Week** is the last 7 days, **Month** the last 30 days, **Year** the last 12 months, and **All** everything since your first reading session.
 
-The totals and the charts follow both choices. The **Reading activity** card is the exception: it always shows the last 12 months.
+The totals and the charts follow both choices. The **Reading activity** card follows only the first one: it always shows the last 12 months.
 
 ## The totals
 
@@ -25,11 +25,11 @@ The totals and the charts follow both choices. The **Reading activity** card is 
 
 ### Reading activity
 
-One square for each day of the last 12 months. The darker the square, the longer you read that day. Tap a square to see that day's **Reading time**, **Characters read** and **Lookups**.
+One square for each day of the last 12 months. The stronger the color, the longer you read that day. Swipe sideways to see earlier months. Tap a square to see that day's **Reading time**, **Characters read** and **Lookups**.
 
 ### Reading time
 
-A bar for each day (**Week**, **Month**) or each month (**Year**, **All**). With **All** books selected, EPUB and manga have their own colors. **Best day** marks your longest reading day ever, when it falls inside the window.
+A bar for each day (**Week**, **Month**) or each month (**Year**, **All**). With **All** books selected, EPUB and manga have their own colors. With **Week** or **Month**, **Best day** marks your longest reading day ever, if it is in that time.
 
 ### Characters read
 

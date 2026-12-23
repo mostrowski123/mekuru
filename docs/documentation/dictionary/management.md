@@ -9,9 +9,11 @@ Do one of these:
 - In the **Dictionary** tab, tap **Manage Dictionaries** (books icon) at the top right.
 - Go to **You › Settings › Manage Dictionaries**.
 
-Each row shows the dictionary's name, the date you imported it and, if it has one, its version.
+Each row shows the dictionary's name, the date you imported it and, if it has one, its version. A dictionary that only ranks words by how common they are says **Word Frequency**.
 
-![Dictionary Manager with several imported dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
+If you wrote your own definitions, they are in a row called **My definitions**. You can move it or turn it off like any dictionary. If you delete it, you lose every definition you wrote. See [Add your own definition](lookups.md#add-your-own-definition).
+
+![Dictionary Manager with two dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
 
 ## Turn a dictionary on or off
 
@@ -22,6 +24,8 @@ Use the switch on the dictionary's row. A dictionary that is off stays on your d
 Drag a dictionary up or down by the handle on the left of its row.
 
 The order decides whose definitions come first when you look up a word. Put the dictionary you trust most at the top.
+
+If you have more than one word frequency dictionary, the frequency badge comes from the highest one that is turned on.
 
 ## Add a dictionary
 

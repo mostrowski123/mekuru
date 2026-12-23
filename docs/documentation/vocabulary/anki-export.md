@@ -4,6 +4,8 @@ Send a word from the lookup sheet straight to Anki as a flashcard, filled with t
 
 On Android, Mekuru sends cards to the AnkiDroid app. On iPhone and iPad, it sends them to the AnkiMobile app or to Anki on a computer. Set up the one you use below, then send cards the same way on both.
 
+You can also send a word from the search results in the **Dictionary** tab. Those cards have no sentence.
+
 ## What a card can contain
 
 Each field of your Anki note type gets one of these sources. You choose them in the **Field Mapping** settings.
@@ -13,18 +15,20 @@ Each field of your Anki note type gets one of these sources. You choose them in 
 | **Expression** | The word as written |
 | **Reading** | Its reading in kana |
 | **Furigana (Anki format)** | The word with its reading in Anki's furigana format, for example `食[た]べる` |
-| **Glossary / Meaning** | The definitions |
+| **Glossary / Meaning** | The definitions, from the first dictionary in the result |
 | **Sentence Context** | The sentence you found the word in |
 | **Sentence Translation** | That sentence translated into the app's language |
 | **Frequency Rank** | How common the word is, from your frequency dictionary |
 | **Dictionary Name** | The dictionary the definitions come from |
 | **Pitch Accent** | A graph of the word's pitch accent (its pattern of high and low pitch): a dot above each mora, high or low, with the mora before the drop in red. A word with more than one accent gets one graph for each |
+| **Word Audio** | The word, read aloud by an AI voice |
 | **(Empty)** | Nothing |
 
 Notes on the sources:
 
 - **Sentence Translation** is filled only when sentence translation is already installed on your device. Otherwise the field stays empty. The translation is in the app's language: English, Spanish, Indonesian, Russian or Simplified Chinese (English when the app is in Japanese). See [Sentence Translation](../dictionary/sentence-translation.md).
 - **Frequency Rank** needs a frequency dictionary, such as the JPDB word frequency in the starter pack. **Pitch Accent** needs a pitch accent dictionary.
+- **Word Audio** needs a word list (25.9 MB). If you don't have it yet, Mekuru downloads it when you send a card. Not every word has audio. If the audio can't be added, Mekuru sends the card without it and tells you. AnkiMobile downloads the audio itself, so it needs a connection.
 - The card also gets your default tags. The default tag is `mekuru`.
 
 ## Set up and send cards
@@ -48,7 +52,7 @@ You need the [AnkiDroid](https://play.google.com/store/apps/details?id=com.ichi2
 
 1. In the reader, tap a word.
 2. In the lookup sheet, tap **Send to AnkiDroid** (the lightning icon) next to the word.
-3. Check the card. You can change the **Deck**, edit any field, and change the **Tags**.
+3. Check the card. You can change the **Deck** and the **Tags**, and edit any field except a pitch accent graph.
 4. Tap **Add to Anki**.
 
 If you have not set up AnkiDroid yet, step 2 opens the settings, with your word in the previews.
@@ -91,6 +95,8 @@ AnkiMobile does not tell other apps its note types, decks or fields, so you type
 When you tap **Add to Anki**, AnkiMobile opens, adds the card and returns you to Mekuru.
 
 Mekuru cannot check AnkiMobile for duplicates. AnkiMobile refuses a duplicate card itself, and it also refuses a card whose note type, deck or field name is misspelled. It shows its own message when it does. Mekuru cannot see that message, so it says the card was **sent** to AnkiMobile, not added. If a card is missing, check AnkiMobile.
+
+If you see **Could not open AnkiMobile. Make sure it is installed on this device.**, install AnkiMobile, then tap **Retry**.
 
 #### Anki on a computer (AnkiConnect)
 

@@ -77,7 +77,7 @@ On Android, a download keeps going after you leave or close Mekuru. It waits for
 
 The books you downloaded from a server, or linked to it, sync their reading position both ways:
 
-- When you open a linked book, Mekuru sends your position if you have read since the last sync. Then it checks the server. If the server's position is newer, for example because you read further on another device, Mekuru moves to it.
+- When you open a linked book, Mekuru checks the server first. If the server's position is newer, for example because you read further on another device, Mekuru moves to it. If not, Mekuru sends your position, if you have read since the last sync.
 - While you read, Mekuru sends your position a couple of seconds after each page turn.
 - When you finish a book, Mekuru marks it as read on the server.
 - To send every changed position now, tap **Sync now** (the sync icon) at the top of **Book servers**.
@@ -98,7 +98,7 @@ With Kavita, EPUB positions are less exact. Kavita stores an EPUB position by it
 In **You › Settings › Book servers**, tap **Edit** (the pencil icon) next to the server.
 
 - To change the details, edit them and tap **Save**. Leave the key field empty to keep the current key.
-- To pause a server, turn off **Enabled**. Its books stop syncing, and it is no longer listed under **+** in the library.
+- To pause a server, turn off **Enabled** and tap **Save**. Its books stop syncing, and it is no longer listed under **+** in the library.
 - To remove a server, tap **Remove**, then **Remove** again. Downloaded books and their reading positions stay on this device.
 
 ## If something goes wrong
