@@ -1135,10 +1135,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLookupFontSizeTitle => '查词字体大小';
 
   @override
-  String get settingsFilterRomanLetterEntriesTitle => '过滤西文词条';
+  String get settingsFilterRomanLetterEntriesTitle => '隐藏英文词头';
 
   @override
-  String get settingsFilterRomanLetterEntriesSubtitle => '隐藏使用英文字符作为词头的词条';
+  String get settingsFilterRomanLetterEntriesSubtitle =>
+      '搜索“dog”时显示“犬”，而不是英文单词“dog”';
 
   @override
   String get settingsAutoFocusSearchTitle => '自动聚焦搜索框';
@@ -5816,10 +5817,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsLookupFontSizeTitle => '查词字体大小';
 
   @override
-  String get settingsFilterRomanLetterEntriesTitle => '过滤西文词条';
+  String get settingsFilterRomanLetterEntriesTitle => '隐藏英文词头';
 
   @override
-  String get settingsFilterRomanLetterEntriesSubtitle => '隐藏使用英文字符作为词头的词条';
+  String get settingsFilterRomanLetterEntriesSubtitle =>
+      '搜索“dog”时显示“犬”，而不是英文单词“dog”';
 
   @override
   String get settingsAutoFocusSearchTitle => '自动聚焦搜索框';

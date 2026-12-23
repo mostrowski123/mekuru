@@ -1192,11 +1192,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsFilterRomanLetterEntriesTitle =>
-      'Скрывать слова латиницей';
+      'Скрывать английские заголовки';
 
   @override
   String get settingsFilterRomanLetterEntriesSubtitle =>
-      'Не показывать статьи, где заголовок содержит латинские буквы';
+      'По запросу «dog» показывать 犬, а не английское слово «dog»';
 
   @override
   String get settingsAutoFocusSearchTitle => 'Сразу открывать поиск';

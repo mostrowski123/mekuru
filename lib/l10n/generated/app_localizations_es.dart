@@ -1196,11 +1196,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsFilterRomanLetterEntriesTitle =>
-      'Filtrar entradas con letras romanas';
+      'Ocultar palabras inglesas como entrada';
 
   @override
   String get settingsFilterRomanLetterEntriesSubtitle =>
-      'Ocultar entradas que usan letras inglesas en la cabecera';
+      'Busca \"dog\" y verás 犬, no la palabra inglesa \"dog\"';
 
   @override
   String get settingsAutoFocusSearchTitle => 'Búsqueda con autoenfoque';

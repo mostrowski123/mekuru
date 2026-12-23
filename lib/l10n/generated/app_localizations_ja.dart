@@ -1153,10 +1153,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLookupFontSizeTitle => '辞書検索の文字サイズ';
 
   @override
-  String get settingsFilterRomanLetterEntriesTitle => 'アルファベットの項目を除外';
+  String get settingsFilterRomanLetterEntriesTitle => '英語の見出し語を隠す';
 
   @override
-  String get settingsFilterRomanLetterEntriesSubtitle => '見出し語にアルファベットを含む項目を隠す';
+  String get settingsFilterRomanLetterEntriesSubtitle =>
+      '「dog」で検索すると、英単語の「dog」ではなく「犬」を表示します';
 
   @override
   String get settingsAutoFocusSearchTitle => '検索欄に自動フォーカス';

@@ -1187,11 +1187,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsFilterRomanLetterEntriesTitle =>
-      'Saring Entri Huruf Romawi';
+      'Sembunyikan Entri Kata Bahasa Inggris';
 
   @override
   String get settingsFilterRomanLetterEntriesSubtitle =>
-      'Sembunyikan entri yang menggunakan huruf Inggris di judul';
+      'Cari \"dog\" dan lihat 犬, bukan kata bahasa Inggris \"dog\"';
 
   @override
   String get settingsAutoFocusSearchTitle => 'Pencarian Autofokus';

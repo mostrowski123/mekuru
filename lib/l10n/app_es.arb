@@ -1165,11 +1165,11 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
-  "settingsFilterRomanLetterEntriesTitle": "Filtrar entradas con letras romanas",
+  "settingsFilterRomanLetterEntriesTitle": "Ocultar palabras inglesas como entrada",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
   },
-  "settingsFilterRomanLetterEntriesSubtitle": "Ocultar entradas que usan letras inglesas en la cabecera",
+  "settingsFilterRomanLetterEntriesSubtitle": "Busca \"dog\" y verás 犬, no la palabra inglesa \"dog\"",
   "@settingsFilterRomanLetterEntriesSubtitle": {
     "description": "Subtitle for the roman-letter dictionary filter setting."
   },

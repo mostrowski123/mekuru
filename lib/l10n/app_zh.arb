@@ -1165,11 +1165,11 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
-  "settingsFilterRomanLetterEntriesTitle": "过滤西文词条",
+  "settingsFilterRomanLetterEntriesTitle": "隐藏英文词头",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
   },
-  "settingsFilterRomanLetterEntriesSubtitle": "隐藏使用英文字符作为词头的词条",
+  "settingsFilterRomanLetterEntriesSubtitle": "搜索“dog”时显示“犬”，而不是英文单词“dog”",
   "@settingsFilterRomanLetterEntriesSubtitle": {
     "description": "Subtitle for the roman-letter dictionary filter setting."
   },

@@ -1165,11 +1165,11 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
-  "settingsFilterRomanLetterEntriesTitle": "Saring Entri Huruf Romawi",
+  "settingsFilterRomanLetterEntriesTitle": "Sembunyikan Entri Kata Bahasa Inggris",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
   },
-  "settingsFilterRomanLetterEntriesSubtitle": "Sembunyikan entri yang menggunakan huruf Inggris di judul",
+  "settingsFilterRomanLetterEntriesSubtitle": "Cari \"dog\" dan lihat 犬, bukan kata bahasa Inggris \"dog\"",
   "@settingsFilterRomanLetterEntriesSubtitle": {
     "description": "Subtitle for the roman-letter dictionary filter setting."
   },
