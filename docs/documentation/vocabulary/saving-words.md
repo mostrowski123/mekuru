@@ -1,6 +1,6 @@
 # Saving & Managing Words
 
-Save the words you look up, together with the sentence you found them in, and review, search or export them in the **Vocabulary** tab.
+Save the words you look up, together with the sentence you found them in, and review, search or export them in the **Vocabulary** tab. Mekuru also keeps a list of the words you look up, so you can save one later.
 
 ## Save a word
 
@@ -34,7 +34,7 @@ The corrected sentence is saved with the word.
 
 ![Vocabulary list with an expanded entry](../screenshots/vocabulary-expanded-entry.jpg)
 
-Open the **Vocabulary** tab. Your newest words are at the top. Each entry shows the word, its reading and its first definition.
+Open the **Vocabulary** tab and tap **Saved**. Your newest words are at the top. Each entry shows the word, its reading and its first definition.
 
 Tap an entry to expand it. You see:
 
@@ -52,11 +52,23 @@ To see every word again, tap **Clear search** (the X in the search field).
 
 Swipe the entry from right to left. To bring it back, tap **Undo** in the message that appears.
 
+## Words you looked up
+
+Every word you look up in a book or manga is listed under **Looked up** in the **Vocabulary** tab, with its reading, its first definition and how often you looked it up. If you have not saved any words yet, the tab opens on this list.
+
+- Tap a word to open it again, with the sentence you last found it in.
+- Tap **Save to Vocabulary** (the bookmark icon) next to a word to save it with that sentence.
+- To see the words you look up most, tap **Sort by**, then **Most looked up**.
+- To find a word, type in **Search looked-up words**.
+- To remove a word, swipe it from right to left. To empty the list, tap **Clear history**. Your saved words stay.
+
+The list stays on your device. A full backup includes it, but a reading data backup does not. Searches in the **Dictionary** tab are not listed here.
+
 ## Export as CSV
 
 A CSV file is a plain text table. Anki and spreadsheet apps can import it.
 
-1. In the **Vocabulary** tab, tap **Export CSV** (the download icon at the top).
+1. In the **Vocabulary** tab, under **Saved**, tap **Export CSV** (the download icon at the top).
 2. Tap the words you want, or tap **Select all**. After a search, **Select all** selects only the words you found.
 3. Tap **Export selected**.
 4. Choose a folder and save the file. Its name is `vocabulary_export_` followed by the date.

@@ -69,6 +69,8 @@ On Android, Mekuru reads the pages from the folder you chose. Keep that folder w
 
 Each manga appears in your library. Mekuru names it after its file.
 
+You can also open an archive in Mekuru from your file manager or another app. See [Open a file from another app](importing-books.md#open-a-file-from-another-app).
+
 Mekuru can't import:
 
 - Password-protected archives.

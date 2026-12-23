@@ -31,6 +31,17 @@ Mekuru turns each page into an image and keeps those images, not the PDF file. Y
 - **PDFs made from text**, like most ebooks, work right away. You can tap their words.
 - **Scanned PDFs** are pictures of pages. Mekuru tells you **This PDF looks like a scan**. You can still read the book, but you can't tap its words yet. OCR (reading the text in an image) can make them tappable. OCR is a Pro feature. Tap **Run OCR** to start, or **OK** to read without it. See [On-device OCR](../manga/on-device-ocr.md).
 
+If the PDF has a table of contents, the reader shows a **Table of Contents** button (list icon) at the top. Tap a chapter to go to its page. PDFs you imported before Mekuru 1.82 don't have the button, because Mekuru doesn't keep the PDF. Import the file again to get it.
+
+## Open a file from another app
+
+You can also start from the file, for example in your file manager, your browser's downloads or an email. This works for EPUB, PDF, CBZ, CBR, ZIP and RAR files.
+
+- **On Android:** tap the file and choose **Mekuru**, or share it and choose **Mekuru**. You can share several files at once.
+- **On iPhone and iPad:** share the file and choose **Mekuru**.
+
+Mekuru adds the book to your library and opens it. If you open the same file again, Mekuru opens the book you already have. If you share several files, Mekuru adds them all and stays in the library.
+
 ## Import manga sold as EPUB
 
 Some manga are sold as EPUB files where every page is one picture. Import them with **Import EPUB**, then convert them to manga so they open in the manga reader. See [Convert an image-only EPUB](importing-manga.md#convert-an-image-only-epub).
