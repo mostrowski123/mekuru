@@ -6,8 +6,11 @@ import 'package:mekuru/core/platform/file_pick.dart';
 import 'package:mekuru/features/dictionary/data/services/glossary_parser.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
+import 'package:mekuru/features/vocabulary/presentation/providers/lookup_history_providers.dart';
 import 'package:mekuru/features/vocabulary/presentation/providers/vocabulary_providers.dart';
 import 'package:mekuru/features/vocabulary/presentation/utils/vocabulary_search.dart';
+import 'package:mekuru/features/vocabulary/presentation/widgets/lookup_history_tab.dart';
+import 'package:mekuru/features/vocabulary/presentation/widgets/vocabulary_list_parts.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
@@ -20,7 +23,16 @@ class VocabularyScreen extends ConsumerStatefulWidget {
   ConsumerState<VocabularyScreen> createState() => _VocabularyScreenState();
 }
 
-class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
+class _VocabularyScreenState extends ConsumerState<VocabularyScreen>
+    with SingleTickerProviderStateMixin {
+  static const _savedTab = 0;
+  static const _historyTab = 1;
+
+  late final _tabs = TabController(length: 2, vsync: this)
+    ..addListener(() => setState(() {}));
+
+  /// The user picked a tab, so none is picked for them any more.
+  bool _tabChosen = false;
   bool _isSelectionMode = false;
   final Set<int> _selectedIds = {};
   late final TextEditingController _searchController;
@@ -34,6 +46,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
 
   @override
   void dispose() {
+    _tabs.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -109,192 +122,114 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final wordsAsync = ref.watch(vocabularyListProvider);
     final visibleWords = wordsAsync.maybeWhen(
       data: (words) => filterVocabularyWords(words, _searchQuery),
       orElse: () => const <SavedWord>[],
     );
+    // A user who saved nothing gets the tab with something in it. Watched,
+    // not listened to: a listener keeps the queries running under a reader.
+    final hasHistory = ref.watch(hasLookupHistoryProvider).value ?? false;
+    if (!_tabChosen && hasHistory && (wordsAsync.value?.isEmpty ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_tabChosen) _tabs.index = _historyTab;
+      });
+    }
 
     return Scaffold(
       appBar: _isSelectionMode
           ? _buildSelectionAppBar(visibleWords)
           : _buildNormalAppBar(),
-      body: wordsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: LoadFailedText(err, event: 'vocabulary.list_load_failed'),
-        ),
-        data: (words) {
-          if (words.isEmpty) {
-            return _buildEmptyState(context);
-          }
-          final filteredWords = filterVocabularyWords(words, _searchQuery);
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  decoration: InputDecoration(
-                    hintText: l10n.vocabularySearchSavedWordsHint,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: l10n.commonClearSearch,
-                            onPressed: () {
-                              _searchController.clear();
-                              _setSearchQuery('');
-                            },
-                          ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    filled: true,
-                  ),
-                  onChanged: _setSearchQuery,
-                ),
-              ),
-              Expanded(
-                child: filteredWords.isEmpty
-                    ? _buildNoMatchesState(context)
-                    : ListView.separated(
-                        itemCount: filteredWords.length,
-                        separatorBuilder: (context, index) =>
-                            const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final word = filteredWords[index];
-                          return _VocabularyItem(
-                            word: word,
-                            isSelectionMode: _isSelectionMode,
-                            isSelected: _selectedIds.contains(word.id),
-                            onToggleSelection: () => _toggleSelection(word.id),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+      body: TabBarView(
+        controller: _tabs,
+        // A sideways swipe deletes a word.
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          _buildSavedWords(wordsAsync, visibleWords),
+          const LookupHistoryTab(),
+        ],
       ),
     );
   }
 
+  /// The saved words, of which [visibleWords] match the search.
+  Widget _buildSavedWords(
+    AsyncValue<List<SavedWord>> wordsAsync,
+    List<SavedWord> visibleWords,
+  ) => wordsAsync.when(
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (err, _) => Center(
+      child: LoadFailedText(err, event: 'vocabulary.list_load_failed'),
+    ),
+    data: (words) => words.isEmpty
+        ? _buildEmptyState(context)
+        : SearchableWordList(
+            controller: _searchController,
+            hint: context.l10n.vocabularySearchSavedWordsHint,
+            onSearch: _setSearchQuery,
+            words: visibleWords,
+            rowBuilder: (word) => _VocabularyItem(
+              word: word,
+              isSelectionMode: _isSelectionMode,
+              isSelected: _selectedIds.contains(word.id),
+              onToggleSelection: () => _toggleSelection(word.id),
+            ),
+          ),
+  );
   AppBar _buildNormalAppBar() {
+    final l10n = context.l10n;
     return AppBar(
-      title: Text(context.l10n.navVocabulary),
+      title: Text(l10n.navVocabulary),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.save_alt),
-          tooltip: context.l10n.vocabularyExportCsvTooltip,
-          onPressed: _enterSelectionMode,
-        ),
+        if (_tabs.index == _savedTab)
+          IconButton(
+            icon: const Icon(Icons.save_alt),
+            tooltip: l10n.vocabularyExportCsvTooltip,
+            onPressed: _enterSelectionMode,
+          )
+        else
+          const LookupHistoryActions(),
       ],
+      bottom: TabBar(
+        controller: _tabs,
+        onTap: (_) => _tabChosen = true,
+        tabs: [
+          Tab(text: l10n.vocabularyTabSaved),
+          Tab(text: l10n.vocabularyTabLookedUp),
+        ],
+      ),
     );
   }
 
   Widget _buildEmptyState(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.bookmark_outline,
-              size: 64,
-              color: theme.colorScheme.onSurfaceVariant.withAlpha(100),
-            ),
-            const SizedBox(height: 16),
-            Text(l10n.vocabularyEmptyTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              l10n.vocabularyEmptySubtitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    return VocabularyMessage(
+      icon: Icons.bookmark_outline,
+      title: l10n.vocabularyEmptyTitle,
+      subtitle: l10n.vocabularyEmptySubtitle,
+      actions: [
+        FilledButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              namedRoute(
+                'dictionary_search',
+                (_) => const DictionarySearchScreen(),
               ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      namedRoute(
-                        'dictionary_search',
-                        (_) => const DictionarySearchScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.search),
-                  label: Text(l10n.commonOpenDictionary),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      namedRoute('downloads', (_) => const DownloadsScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.download_outlined),
-                  label: Text(l10n.libraryGetDictionaries),
-                ),
-              ],
-            ),
-          ],
+            );
+          },
+          icon: const Icon(Icons.search),
+          label: Text(l10n.commonOpenDictionary),
         ),
-      ),
-    );
-  }
-
-  Widget _buildNoMatchesState(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.search_off_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurfaceVariant.withAlpha(110),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.vocabularyNoMatches(query: _searchQuery),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.vocabularyNoMatchesSubtitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () {
-                _searchController.clear();
-                _setSearchQuery('');
-              },
-              child: Text(l10n.commonClearSearch),
-            ),
-          ],
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(
+              context,
+            ).push(namedRoute('downloads', (_) => const DownloadsScreen()));
+          },
+          icon: const Icon(Icons.download_outlined),
+          label: Text(l10n.libraryGetDictionaries),
         ),
-      ),
+      ],
     );
   }
 
@@ -365,9 +300,11 @@ class _VocabularyItem extends ConsumerWidget {
           : null,
       title: Text(word.expression),
       subtitle: Text(
-        word.reading.isNotEmpty && word.reading != word.expression
-            ? '${word.reading} - $firstDefinition'
-            : firstDefinition,
+        wordPreview(
+          expression: word.expression,
+          reading: word.reading,
+          definition: firstDefinition,
+        ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -407,7 +344,7 @@ class _VocabularyItem extends ConsumerWidget {
                 ),
               const SizedBox(height: 4),
               Text(
-                l10n.vocabularyAddedOn(date: _formatDate(word.dateAdded)),
+                l10n.vocabularyAddedOn(date: vocabularyDate(word.dateAdded)),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -424,40 +361,15 @@ class _VocabularyItem extends ConsumerWidget {
       return InkWell(onTap: onToggleSelection, child: tile);
     }
 
-    return Dismissible(
+    return SwipeToDeleteWord(
       key: Key('vocab_${word.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 16),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      onDismissed: (_) async {
+      expression: word.expression,
+      onDelete: () async {
         final repository = ref.read(vocabularyRepositoryProvider);
         await repository.deleteWord(word.id);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.vocabularyDeletedWord(expression: word.expression),
-              ),
-              action: SnackBarAction(
-                label: l10n.commonUndo,
-                onPressed: () async {
-                  await repository.restoreWord(word);
-                },
-              ),
-            ),
-          );
+        return () => repository.restoreWord(word);
       },
       child: tile,
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 }

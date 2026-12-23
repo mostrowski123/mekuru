@@ -18,6 +18,7 @@ import '../../features/reader/data/models/highlight.dart';
 import '../../features/backup/data/models/pending_book_data.dart';
 import '../../features/stats/data/models/stats_tables.dart';
 import '../../features/sync/data/models/server_connection.dart';
+import '../../features/vocabulary/data/models/looked_up_word.dart';
 
 part 'database_provider.g.dart';
 
@@ -38,6 +39,7 @@ part 'database_provider.g.dart';
     BookCollections,
     ServerConnections,
     DictionaryMedia,
+    LookedUpWords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -117,7 +119,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The schema this build writes. Static so code that must not open a
   /// database (the boot-time full restore) can still compare versions.
-  static const int latestSchemaVersion = 29;
+  static const int latestSchemaVersion = 30;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -285,6 +287,13 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX IF NOT EXISTS idx_freq_very_common ON frequencies '
           '(expression, reading, frequency_rank, dictionary_id) '
           'WHERE frequency_rank <= 5000',
+        );
+      }
+      if (from < 30) {
+        await migrator.createTable(lookedUpWords);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_looked_up_recent ON looked_up_words '
+          '(last_looked_up_at)',
         );
       }
     },

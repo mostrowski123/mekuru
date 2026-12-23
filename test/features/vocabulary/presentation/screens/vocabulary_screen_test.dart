@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/platform/file_pick.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/features/vocabulary/presentation/providers/lookup_history_providers.dart';
 import 'package:mekuru/features/vocabulary/presentation/providers/vocabulary_providers.dart';
 import 'package:mekuru/features/vocabulary/presentation/screens/vocabulary_screen.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
@@ -20,6 +21,7 @@ Widget _app(
 }) => ProviderScope(
   overrides: [
     vocabularyListProvider.overrideWith((ref) => Stream.value(words)),
+    hasLookupHistoryProvider.overrideWith((ref) => Stream.value(false)),
     ...overrides,
   ],
   child: buildLocalizedTestApp(locale: locale, home: const VocabularyScreen()),
@@ -219,6 +221,7 @@ void main() {
             (ref) =>
                 Stream.error(Exception('database disk image is malformed')),
           ),
+          hasLookupHistoryProvider.overrideWith((ref) => Stream.value(false)),
         ],
         child: buildLocalizedTestApp(
           locale: const Locale('ja'),

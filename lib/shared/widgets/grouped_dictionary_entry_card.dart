@@ -233,16 +233,11 @@ class _GroupedDictionaryEntryHeaderState
     }
   }
 
-  /// What Save and Anki carry: a Jitendex redirect ("⟶ 労働相") has no
-  /// definitions of its own, so it takes those of the word it points to.
-  Future<String> _exportGlossaries() =>
-      ref.read(dictionaryRepositoryProvider).exportGlossaries(_primaryEntry);
-
   Future<void> _toggleSave() async {
     if (_isSaved) return;
     final repo = ref.read(vocabularyRepositoryProvider);
     await repo.addWord(
-      entry: _primaryEntry.copyWith(glossaries: await _exportGlossaries()),
+      entry: _primaryEntry,
       sentenceContext: widget.sentenceContext ?? '',
       source: widget.saveSource,
     );
@@ -433,10 +428,12 @@ class _GroupedDictionaryEntryHeaderState
     // The sheet, and this header with it, can close while the card screen is
     // open, so the result is read through the container, not [ref].
     final container = ProviderScope.containerOf(context, listen: false);
+    final dictionaries = ref.read(dictionaryRepositoryProvider);
     setState(() => _preparingAnkiNote = true);
     final (glossaries, sentenceTranslation, wordAudioClipId) =
         await (
-          _exportGlossaries(),
+          // With a redirect's definitions, as addWord saves them.
+          dictionaries.exportGlossaries(_primaryEntry),
           _ankiSentenceTranslation(config.fieldMapping, target),
           _ankiWordAudio(config.fieldMapping, messenger, l10n),
         ).wait.whenComplete(() {

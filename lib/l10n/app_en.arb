@@ -690,6 +690,47 @@
       }
     }
   },
+  "vocabularyTabSaved": "Saved",
+  "@vocabularyTabSaved": {
+    "description": "Vocabulary tab: the list of words the user saved"
+  },
+  "vocabularyTabLookedUp": "Looked up",
+  "@vocabularyTabLookedUp": {
+    "description": "Vocabulary tab: the list of words the user looked up while reading"
+  },
+  "vocabularySearchLookedUpHint": "Search looked-up words",
+  "@vocabularySearchLookedUpHint": {
+    "description": "Hint of the search field above the looked-up words"
+  },
+  "vocabularyLookedUpTimes": "{count, plural, one {Looked up once} other {Looked up {count} times}}",
+  "@vocabularyLookedUpTimes": {
+    "description": "Under a looked-up word: how often it was looked up, before a middle dot and the date",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularySortMostLookedUp": "Most looked up",
+  "@vocabularySortMostLookedUp": {
+    "description": "Sort option of the looked-up words, next to Recent"
+  },
+  "vocabularyHistoryEmptyTitle": "No lookups yet",
+  "@vocabularyHistoryEmptyTitle": {
+    "description": "Title of the empty list of looked-up words"
+  },
+  "vocabularyHistoryEmptySubtitle": "Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.",
+  "@vocabularyHistoryEmptySubtitle": {
+    "description": "Under vocabularyHistoryEmptyTitle"
+  },
+  "vocabularyClearHistory": "Clear history",
+  "@vocabularyClearHistory": {
+    "description": "Button and dialog title: remove every looked-up word from the list"
+  },
+  "vocabularyClearHistoryBody": "This removes every looked-up word from the list. Your saved words stay.",
+  "@vocabularyClearHistoryBody": {
+    "description": "Dialog text for vocabularyClearHistory"
+  },
   "vocabularyDeletedWord": "Deleted \"{expression}\"",
   "@vocabularyDeletedWord": {
     "description": "Snackbar shown after deleting a vocabulary entry.",

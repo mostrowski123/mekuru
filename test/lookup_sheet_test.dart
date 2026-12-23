@@ -250,6 +250,69 @@ void main() {
     expect(find.text('Transitive verb'), findsOneWidget);
   });
 
+  testWidgets('a lookup joins the history, and so does a corrected one', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    DictionaryEntryWithSource result(int id, String word, String reading) =>
+        DictionaryEntryWithSource(
+          entry: _buildEntry(
+            id: id,
+            expression: word,
+            reading: reading,
+            glossaries: '["$reading"]',
+          ),
+          dictionaryName: 'JMdict',
+        );
+    final service = _FakeDictionaryQueryService(
+      db,
+      lookupResultsByTerm: {
+        // The word shown first is the one looked up.
+        '食べる': [result(1, '食べる', 'たべる'), result(2, '食', 'しょく')],
+        '飲む': [result(3, '飲む', 'のむ')],
+      },
+    );
+    Future<List<(String, int)>> history() async => [
+      for (final word in await db.select(db.lookedUpWords).get())
+        (word.expression, word.lookupCount),
+    ];
+    Future<void> open(LookupSheet sheet) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            dictionaryQueryServiceProvider.overrideWithValue(service),
+            dictionariesProvider.overrideWith((ref) => Stream.value([_jmdict])),
+          ],
+          child: buildLocalizedTestApp(
+            home: Scaffold(body: SizedBox.expand(child: sheet)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(const LookupSheet(selectedText: '食べる', editable: true));
+    expect(await history(), [('食べる', 1)]);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '飲む');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(await history(), [('食べる', 1), ('飲む', 1)]);
+
+    // Nothing found, or opened from the history itself: nothing to count.
+    await open(const LookupSheet(selectedText: 'ぬぬぬ'));
+    await open(const LookupSheet(selectedText: '食べる', recordInHistory: false));
+    expect(await history(), [('食べる', 1), ('飲む', 1)]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a message from inside the sheet shows on the sheet', (
     tester,
   ) async {

@@ -4,6 +4,7 @@ import 'package:csv/csv.dart' as csv;
 import 'package:drift/drift.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/ankidroid/data/services/anki_field_mapper.dart';
+import 'package:mekuru/features/dictionary/data/repositories/dictionary_repository.dart';
 import 'package:mekuru/features/dictionary/data/services/glossary_parser.dart';
 import 'package:mekuru/features/stats/data/repositories/stats_repository.dart';
 import 'package:path_provider/path_provider.dart';
@@ -43,19 +44,22 @@ class VocabularyRepository {
 
   // ──────────────── CRUD ────────────────
 
-  /// Save a dictionary entry as a vocabulary word.
+  /// Save a dictionary entry as a vocabulary word. A Jitendex redirect
+  /// ("⟶ 労働相") has no definitions of its own, so it takes those of the word
+  /// it points to.
   Future<int> addWord({
     required DictionaryEntry entry,
     String sentenceContext = '',
     String source = 'other',
   }) async {
+    final glossaries = await DictionaryRepository(_db).exportGlossaries(entry);
     final id = await _db
         .into(_db.savedWords)
         .insert(
           SavedWordsCompanion.insert(
             expression: entry.expression,
             reading: Value(entry.reading),
-            glossaries: entry.glossaries,
+            glossaries: glossaries,
             sentenceContext: Value(sentenceContext),
           ),
         );

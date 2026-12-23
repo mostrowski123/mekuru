@@ -969,6 +969,60 @@ abstract class AppLocalizations {
   /// **'Added: {date}'**
   String vocabularyAddedOn({required String date});
 
+  /// Vocabulary tab: the list of words the user saved
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get vocabularyTabSaved;
+
+  /// Vocabulary tab: the list of words the user looked up while reading
+  ///
+  /// In en, this message translates to:
+  /// **'Looked up'**
+  String get vocabularyTabLookedUp;
+
+  /// Hint of the search field above the looked-up words
+  ///
+  /// In en, this message translates to:
+  /// **'Search looked-up words'**
+  String get vocabularySearchLookedUpHint;
+
+  /// Under a looked-up word: how often it was looked up, before a middle dot and the date
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {Looked up once} other {Looked up {count} times}}'**
+  String vocabularyLookedUpTimes({required int count});
+
+  /// Sort option of the looked-up words, next to Recent
+  ///
+  /// In en, this message translates to:
+  /// **'Most looked up'**
+  String get vocabularySortMostLookedUp;
+
+  /// Title of the empty list of looked-up words
+  ///
+  /// In en, this message translates to:
+  /// **'No lookups yet'**
+  String get vocabularyHistoryEmptyTitle;
+
+  /// Under vocabularyHistoryEmptyTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.'**
+  String get vocabularyHistoryEmptySubtitle;
+
+  /// Button and dialog title: remove every looked-up word from the list
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get vocabularyClearHistory;
+
+  /// Dialog text for vocabularyClearHistory
+  ///
+  /// In en, this message translates to:
+  /// **'This removes every looked-up word from the list. Your saved words stay.'**
+  String get vocabularyClearHistoryBody;
+
   /// Snackbar shown after deleting a vocabulary entry.
   ///
   /// In en, this message translates to:

@@ -550,6 +550,43 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get vocabularyTabSaved => 'Saved';
+
+  @override
+  String get vocabularyTabLookedUp => 'Looked up';
+
+  @override
+  String get vocabularySearchLookedUpHint => 'Search looked-up words';
+
+  @override
+  String vocabularyLookedUpTimes({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looked up $count times',
+      one: 'Looked up once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabularySortMostLookedUp => 'Most looked up';
+
+  @override
+  String get vocabularyHistoryEmptyTitle => 'No lookups yet';
+
+  @override
+  String get vocabularyHistoryEmptySubtitle =>
+      'Words you tap while reading are listed here, so you can find them again and save the ones you want to learn.';
+
+  @override
+  String get vocabularyClearHistory => 'Clear history';
+
+  @override
+  String get vocabularyClearHistoryBody =>
+      'This removes every looked-up word from the list. Your saved words stay.';
+
+  @override
   String vocabularyDeletedWord({required String expression}) {
     return '\"$expression\" eliminado';
   }

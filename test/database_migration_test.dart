@@ -983,6 +983,52 @@ void main() {
   );
 
   test(
+    'adds the lookup history at schema 30, as a fresh install has it',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('mekuru_history_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final dbFile = File('${tempDir.path}/mekuru.sqlite');
+
+      Set<String> schema() {
+        final raw = sqlite.sqlite3.open(dbFile.path);
+        final found = {
+          for (final row in raw.select(
+            "SELECT name FROM sqlite_master WHERE tbl_name = 'looked_up_words'",
+          ))
+            row['name'] as String,
+        };
+        raw.close();
+        return found;
+      }
+
+      final seedDb = AppDatabase(NativeDatabase(dbFile));
+      await seedDb
+          .into(seedDb.savedWords)
+          .insert(
+            SavedWordsCompanion.insert(expression: '猫', glossaries: '[]'),
+          );
+      await seedDb.close();
+      final fresh = schema();
+
+      final legacyDb = sqlite.sqlite3.open(dbFile.path);
+      legacyDb.execute('DROP TABLE looked_up_words');
+      legacyDb.execute('PRAGMA user_version = 29');
+      legacyDb.close();
+      expect(schema(), isEmpty);
+
+      final migratedDb = AppDatabase(NativeDatabase(dbFile));
+      addTearDown(migratedDb.close);
+      expect(await migratedDb.select(migratedDb.lookedUpWords).get(), isEmpty);
+      expect(
+        (await migratedDb.select(migratedDb.savedWords).getSingle()).expression,
+        '猫',
+      );
+      expect(schema(), fresh);
+      expect(fresh, contains('idx_looked_up_recent'));
+    },
+  );
+
+  test(
     'swaps the duplicate dictionary indexes for ones on frequency',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('mekuru_indexes_');

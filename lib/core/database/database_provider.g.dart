@@ -709,9 +709,10 @@ class Book extends DataClass implements Insertable<Book> {
   final String? lastReadHref;
   final double? lastReadProgression;
 
-  /// Where a free book was downloaded from: `aozora:<work id>` or
-  /// `tadoku:<book id>`; null for every other book. Free books find their
-  /// library copy by it, never by title: hundreds of Aozora works share one.
+  /// Where the book came from: `aozora:<work id>` or `tadoku:<book id>` for a
+  /// free book, `file:<SHA-256>` for a file opened from another app, else
+  /// null. Each finds its library copy by it, never by title: hundreds of
+  /// Aozora works share one.
   final String? sourceId;
 
   /// Manga: Spread view pairs pages one page later ("Shift pairs by one
@@ -7188,6 +7189,525 @@ class DictionaryMediaCompanion extends UpdateCompanion<DictionaryMediaFile> {
   }
 }
 
+class $LookedUpWordsTable extends LookedUpWords
+    with TableInfo<$LookedUpWordsTable, LookedUpWord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LookedUpWordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _expressionMeta = const VerificationMeta(
+    'expression',
+  );
+  @override
+  late final GeneratedColumn<String> expression = GeneratedColumn<String>(
+    'expression',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readingMeta = const VerificationMeta(
+    'reading',
+  );
+  @override
+  late final GeneratedColumn<String> reading = GeneratedColumn<String>(
+    'reading',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _definitionMeta = const VerificationMeta(
+    'definition',
+  );
+  @override
+  late final GeneratedColumn<String> definition = GeneratedColumn<String>(
+    'definition',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sentenceContextMeta = const VerificationMeta(
+    'sentenceContext',
+  );
+  @override
+  late final GeneratedColumn<String> sentenceContext = GeneratedColumn<String>(
+    'sentence_context',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('other'),
+  );
+  static const VerificationMeta _lookupCountMeta = const VerificationMeta(
+    'lookupCount',
+  );
+  @override
+  late final GeneratedColumn<int> lookupCount = GeneratedColumn<int>(
+    'lookup_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _lastLookedUpAtMeta = const VerificationMeta(
+    'lastLookedUpAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastLookedUpAt =
+      GeneratedColumn<DateTime>(
+        'last_looked_up_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    expression,
+    reading,
+    definition,
+    sentenceContext,
+    source,
+    lookupCount,
+    lastLookedUpAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'looked_up_words';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LookedUpWord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('expression')) {
+      context.handle(
+        _expressionMeta,
+        expression.isAcceptableOrUnknown(data['expression']!, _expressionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expressionMeta);
+    }
+    if (data.containsKey('reading')) {
+      context.handle(
+        _readingMeta,
+        reading.isAcceptableOrUnknown(data['reading']!, _readingMeta),
+      );
+    }
+    if (data.containsKey('definition')) {
+      context.handle(
+        _definitionMeta,
+        definition.isAcceptableOrUnknown(data['definition']!, _definitionMeta),
+      );
+    }
+    if (data.containsKey('sentence_context')) {
+      context.handle(
+        _sentenceContextMeta,
+        sentenceContext.isAcceptableOrUnknown(
+          data['sentence_context']!,
+          _sentenceContextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('lookup_count')) {
+      context.handle(
+        _lookupCountMeta,
+        lookupCount.isAcceptableOrUnknown(
+          data['lookup_count']!,
+          _lookupCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_looked_up_at')) {
+      context.handle(
+        _lastLookedUpAtMeta,
+        lastLookedUpAt.isAcceptableOrUnknown(
+          data['last_looked_up_at']!,
+          _lastLookedUpAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {expression, reading},
+  ];
+  @override
+  LookedUpWord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LookedUpWord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      expression: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expression'],
+      )!,
+      reading: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reading'],
+      )!,
+      definition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}definition'],
+      )!,
+      sentenceContext: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sentence_context'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      lookupCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lookup_count'],
+      )!,
+      lastLookedUpAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_looked_up_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LookedUpWordsTable createAlias(String alias) {
+    return $LookedUpWordsTable(attachedDatabase, alias);
+  }
+}
+
+class LookedUpWord extends DataClass implements Insertable<LookedUpWord> {
+  final int id;
+  final String expression;
+  final String reading;
+
+  /// The first definition on one line, cut to a preview. Saving the word and
+  /// opening it read the dictionaries again.
+  final String definition;
+
+  /// The sentence of the latest lookup that had one.
+  final String sentenceContext;
+
+  /// Where the latest lookup was: 'epub' or 'manga', as WordEvents.source.
+  final String source;
+  final int lookupCount;
+  final DateTime lastLookedUpAt;
+  const LookedUpWord({
+    required this.id,
+    required this.expression,
+    required this.reading,
+    required this.definition,
+    required this.sentenceContext,
+    required this.source,
+    required this.lookupCount,
+    required this.lastLookedUpAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['expression'] = Variable<String>(expression);
+    map['reading'] = Variable<String>(reading);
+    map['definition'] = Variable<String>(definition);
+    map['sentence_context'] = Variable<String>(sentenceContext);
+    map['source'] = Variable<String>(source);
+    map['lookup_count'] = Variable<int>(lookupCount);
+    map['last_looked_up_at'] = Variable<DateTime>(lastLookedUpAt);
+    return map;
+  }
+
+  LookedUpWordsCompanion toCompanion(bool nullToAbsent) {
+    return LookedUpWordsCompanion(
+      id: Value(id),
+      expression: Value(expression),
+      reading: Value(reading),
+      definition: Value(definition),
+      sentenceContext: Value(sentenceContext),
+      source: Value(source),
+      lookupCount: Value(lookupCount),
+      lastLookedUpAt: Value(lastLookedUpAt),
+    );
+  }
+
+  factory LookedUpWord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LookedUpWord(
+      id: serializer.fromJson<int>(json['id']),
+      expression: serializer.fromJson<String>(json['expression']),
+      reading: serializer.fromJson<String>(json['reading']),
+      definition: serializer.fromJson<String>(json['definition']),
+      sentenceContext: serializer.fromJson<String>(json['sentenceContext']),
+      source: serializer.fromJson<String>(json['source']),
+      lookupCount: serializer.fromJson<int>(json['lookupCount']),
+      lastLookedUpAt: serializer.fromJson<DateTime>(json['lastLookedUpAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'expression': serializer.toJson<String>(expression),
+      'reading': serializer.toJson<String>(reading),
+      'definition': serializer.toJson<String>(definition),
+      'sentenceContext': serializer.toJson<String>(sentenceContext),
+      'source': serializer.toJson<String>(source),
+      'lookupCount': serializer.toJson<int>(lookupCount),
+      'lastLookedUpAt': serializer.toJson<DateTime>(lastLookedUpAt),
+    };
+  }
+
+  LookedUpWord copyWith({
+    int? id,
+    String? expression,
+    String? reading,
+    String? definition,
+    String? sentenceContext,
+    String? source,
+    int? lookupCount,
+    DateTime? lastLookedUpAt,
+  }) => LookedUpWord(
+    id: id ?? this.id,
+    expression: expression ?? this.expression,
+    reading: reading ?? this.reading,
+    definition: definition ?? this.definition,
+    sentenceContext: sentenceContext ?? this.sentenceContext,
+    source: source ?? this.source,
+    lookupCount: lookupCount ?? this.lookupCount,
+    lastLookedUpAt: lastLookedUpAt ?? this.lastLookedUpAt,
+  );
+  LookedUpWord copyWithCompanion(LookedUpWordsCompanion data) {
+    return LookedUpWord(
+      id: data.id.present ? data.id.value : this.id,
+      expression: data.expression.present
+          ? data.expression.value
+          : this.expression,
+      reading: data.reading.present ? data.reading.value : this.reading,
+      definition: data.definition.present
+          ? data.definition.value
+          : this.definition,
+      sentenceContext: data.sentenceContext.present
+          ? data.sentenceContext.value
+          : this.sentenceContext,
+      source: data.source.present ? data.source.value : this.source,
+      lookupCount: data.lookupCount.present
+          ? data.lookupCount.value
+          : this.lookupCount,
+      lastLookedUpAt: data.lastLookedUpAt.present
+          ? data.lastLookedUpAt.value
+          : this.lastLookedUpAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LookedUpWord(')
+          ..write('id: $id, ')
+          ..write('expression: $expression, ')
+          ..write('reading: $reading, ')
+          ..write('definition: $definition, ')
+          ..write('sentenceContext: $sentenceContext, ')
+          ..write('source: $source, ')
+          ..write('lookupCount: $lookupCount, ')
+          ..write('lastLookedUpAt: $lastLookedUpAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    expression,
+    reading,
+    definition,
+    sentenceContext,
+    source,
+    lookupCount,
+    lastLookedUpAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LookedUpWord &&
+          other.id == this.id &&
+          other.expression == this.expression &&
+          other.reading == this.reading &&
+          other.definition == this.definition &&
+          other.sentenceContext == this.sentenceContext &&
+          other.source == this.source &&
+          other.lookupCount == this.lookupCount &&
+          other.lastLookedUpAt == this.lastLookedUpAt);
+}
+
+class LookedUpWordsCompanion extends UpdateCompanion<LookedUpWord> {
+  final Value<int> id;
+  final Value<String> expression;
+  final Value<String> reading;
+  final Value<String> definition;
+  final Value<String> sentenceContext;
+  final Value<String> source;
+  final Value<int> lookupCount;
+  final Value<DateTime> lastLookedUpAt;
+  const LookedUpWordsCompanion({
+    this.id = const Value.absent(),
+    this.expression = const Value.absent(),
+    this.reading = const Value.absent(),
+    this.definition = const Value.absent(),
+    this.sentenceContext = const Value.absent(),
+    this.source = const Value.absent(),
+    this.lookupCount = const Value.absent(),
+    this.lastLookedUpAt = const Value.absent(),
+  });
+  LookedUpWordsCompanion.insert({
+    this.id = const Value.absent(),
+    required String expression,
+    this.reading = const Value.absent(),
+    this.definition = const Value.absent(),
+    this.sentenceContext = const Value.absent(),
+    this.source = const Value.absent(),
+    this.lookupCount = const Value.absent(),
+    this.lastLookedUpAt = const Value.absent(),
+  }) : expression = Value(expression);
+  static Insertable<LookedUpWord> custom({
+    Expression<int>? id,
+    Expression<String>? expression,
+    Expression<String>? reading,
+    Expression<String>? definition,
+    Expression<String>? sentenceContext,
+    Expression<String>? source,
+    Expression<int>? lookupCount,
+    Expression<DateTime>? lastLookedUpAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (expression != null) 'expression': expression,
+      if (reading != null) 'reading': reading,
+      if (definition != null) 'definition': definition,
+      if (sentenceContext != null) 'sentence_context': sentenceContext,
+      if (source != null) 'source': source,
+      if (lookupCount != null) 'lookup_count': lookupCount,
+      if (lastLookedUpAt != null) 'last_looked_up_at': lastLookedUpAt,
+    });
+  }
+
+  LookedUpWordsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? expression,
+    Value<String>? reading,
+    Value<String>? definition,
+    Value<String>? sentenceContext,
+    Value<String>? source,
+    Value<int>? lookupCount,
+    Value<DateTime>? lastLookedUpAt,
+  }) {
+    return LookedUpWordsCompanion(
+      id: id ?? this.id,
+      expression: expression ?? this.expression,
+      reading: reading ?? this.reading,
+      definition: definition ?? this.definition,
+      sentenceContext: sentenceContext ?? this.sentenceContext,
+      source: source ?? this.source,
+      lookupCount: lookupCount ?? this.lookupCount,
+      lastLookedUpAt: lastLookedUpAt ?? this.lastLookedUpAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (expression.present) {
+      map['expression'] = Variable<String>(expression.value);
+    }
+    if (reading.present) {
+      map['reading'] = Variable<String>(reading.value);
+    }
+    if (definition.present) {
+      map['definition'] = Variable<String>(definition.value);
+    }
+    if (sentenceContext.present) {
+      map['sentence_context'] = Variable<String>(sentenceContext.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (lookupCount.present) {
+      map['lookup_count'] = Variable<int>(lookupCount.value);
+    }
+    if (lastLookedUpAt.present) {
+      map['last_looked_up_at'] = Variable<DateTime>(lastLookedUpAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LookedUpWordsCompanion(')
+          ..write('id: $id, ')
+          ..write('expression: $expression, ')
+          ..write('reading: $reading, ')
+          ..write('definition: $definition, ')
+          ..write('sentenceContext: $sentenceContext, ')
+          ..write('source: $source, ')
+          ..write('lookupCount: $lookupCount, ')
+          ..write('lastLookedUpAt: $lastLookedUpAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7218,6 +7738,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DictionaryMediaTable dictionaryMedia = $DictionaryMediaTable(
     this,
   );
+  late final $LookedUpWordsTable lookedUpWords = $LookedUpWordsTable(this);
   late final Index idxExprDictid = Index(
     'idx_expr_dictid',
     'CREATE INDEX idx_expr_dictid ON dictionary_entries (expression, dictionary_id)',
@@ -7250,6 +7771,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_freq_very_common',
     'CREATE INDEX idx_freq_very_common ON frequencies (expression, reading, frequency_rank, dictionary_id) WHERE frequency_rank <= 5000',
   );
+  late final Index idxLookedUpRecent = Index(
+    'idx_looked_up_recent',
+    'CREATE INDEX idx_looked_up_recent ON looked_up_words (last_looked_up_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7270,6 +7795,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bookCollections,
     serverConnections,
     dictionaryMedia,
+    lookedUpWords,
     idxExprDictid,
     idxReadDictid,
     idxPitchExpression,
@@ -7278,6 +7804,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxFreqExprRank,
     idxFreqReadRank,
     idxFreqVeryCommon,
+    idxLookedUpRecent,
   ];
 }
 
@@ -11818,6 +12345,267 @@ typedef $$DictionaryMediaTableProcessedTableManager =
       DictionaryMediaFile,
       PrefetchHooks Function()
     >;
+typedef $$LookedUpWordsTableCreateCompanionBuilder =
+    LookedUpWordsCompanion Function({
+      Value<int> id,
+      required String expression,
+      Value<String> reading,
+      Value<String> definition,
+      Value<String> sentenceContext,
+      Value<String> source,
+      Value<int> lookupCount,
+      Value<DateTime> lastLookedUpAt,
+    });
+typedef $$LookedUpWordsTableUpdateCompanionBuilder =
+    LookedUpWordsCompanion Function({
+      Value<int> id,
+      Value<String> expression,
+      Value<String> reading,
+      Value<String> definition,
+      Value<String> sentenceContext,
+      Value<String> source,
+      Value<int> lookupCount,
+      Value<DateTime> lastLookedUpAt,
+    });
+
+class $$LookedUpWordsTableFilterComposer
+    extends Composer<_$AppDatabase, $LookedUpWordsTable> {
+  $$LookedUpWordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expression => $composableBuilder(
+    column: $table.expression,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reading => $composableBuilder(
+    column: $table.reading,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sentenceContext => $composableBuilder(
+    column: $table.sentenceContext,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lookupCount => $composableBuilder(
+    column: $table.lookupCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastLookedUpAt => $composableBuilder(
+    column: $table.lastLookedUpAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LookedUpWordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LookedUpWordsTable> {
+  $$LookedUpWordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expression => $composableBuilder(
+    column: $table.expression,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reading => $composableBuilder(
+    column: $table.reading,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sentenceContext => $composableBuilder(
+    column: $table.sentenceContext,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lookupCount => $composableBuilder(
+    column: $table.lookupCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastLookedUpAt => $composableBuilder(
+    column: $table.lastLookedUpAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LookedUpWordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LookedUpWordsTable> {
+  $$LookedUpWordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get expression => $composableBuilder(
+    column: $table.expression,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reading =>
+      $composableBuilder(column: $table.reading, builder: (column) => column);
+
+  GeneratedColumn<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sentenceContext => $composableBuilder(
+    column: $table.sentenceContext,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<int> get lookupCount => $composableBuilder(
+    column: $table.lookupCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastLookedUpAt => $composableBuilder(
+    column: $table.lastLookedUpAt,
+    builder: (column) => column,
+  );
+}
+
+class $$LookedUpWordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LookedUpWordsTable,
+          LookedUpWord,
+          $$LookedUpWordsTableFilterComposer,
+          $$LookedUpWordsTableOrderingComposer,
+          $$LookedUpWordsTableAnnotationComposer,
+          $$LookedUpWordsTableCreateCompanionBuilder,
+          $$LookedUpWordsTableUpdateCompanionBuilder,
+          (
+            LookedUpWord,
+            BaseReferences<_$AppDatabase, $LookedUpWordsTable, LookedUpWord>,
+          ),
+          LookedUpWord,
+          PrefetchHooks Function()
+        > {
+  $$LookedUpWordsTableTableManager(_$AppDatabase db, $LookedUpWordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LookedUpWordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LookedUpWordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LookedUpWordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> expression = const Value.absent(),
+                Value<String> reading = const Value.absent(),
+                Value<String> definition = const Value.absent(),
+                Value<String> sentenceContext = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int> lookupCount = const Value.absent(),
+                Value<DateTime> lastLookedUpAt = const Value.absent(),
+              }) => LookedUpWordsCompanion(
+                id: id,
+                expression: expression,
+                reading: reading,
+                definition: definition,
+                sentenceContext: sentenceContext,
+                source: source,
+                lookupCount: lookupCount,
+                lastLookedUpAt: lastLookedUpAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String expression,
+                Value<String> reading = const Value.absent(),
+                Value<String> definition = const Value.absent(),
+                Value<String> sentenceContext = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int> lookupCount = const Value.absent(),
+                Value<DateTime> lastLookedUpAt = const Value.absent(),
+              }) => LookedUpWordsCompanion.insert(
+                id: id,
+                expression: expression,
+                reading: reading,
+                definition: definition,
+                sentenceContext: sentenceContext,
+                source: source,
+                lookupCount: lookupCount,
+                lastLookedUpAt: lastLookedUpAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LookedUpWordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LookedUpWordsTable,
+      LookedUpWord,
+      $$LookedUpWordsTableFilterComposer,
+      $$LookedUpWordsTableOrderingComposer,
+      $$LookedUpWordsTableAnnotationComposer,
+      $$LookedUpWordsTableCreateCompanionBuilder,
+      $$LookedUpWordsTableUpdateCompanionBuilder,
+      (
+        LookedUpWord,
+        BaseReferences<_$AppDatabase, $LookedUpWordsTable, LookedUpWord>,
+      ),
+      LookedUpWord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11852,4 +12640,6 @@ class $AppDatabaseManager {
       $$ServerConnectionsTableTableManager(_db, _db.serverConnections);
   $$DictionaryMediaTableTableManager get dictionaryMedia =>
       $$DictionaryMediaTableTableManager(_db, _db.dictionaryMedia);
+  $$LookedUpWordsTableTableManager get lookedUpWords =>
+      $$LookedUpWordsTableTableManager(_db, _db.lookedUpWords);
 }

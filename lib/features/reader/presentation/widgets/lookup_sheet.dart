@@ -14,6 +14,7 @@ import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/widgets/sentence_translation_view.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.dart';
+import 'package:mekuru/features/vocabulary/presentation/providers/lookup_history_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
@@ -35,6 +36,7 @@ class LookupSheet extends ConsumerStatefulWidget {
     this.onEditingEnded,
     this.onLookupResolved,
     this.onWordSaved,
+    this.recordInHistory = true,
   });
 
   /// The dictionary/base form to look up (primary search term).
@@ -80,6 +82,10 @@ class LookupSheet extends ConsumerStatefulWidget {
 
   /// Called when a word is saved to vocabulary from this sheet.
   final VoidCallback? onWordSaved;
+
+  /// Whether the word found joins the Vocabulary tab's lookup history. False
+  /// when it is opened from there.
+  final bool recordInHistory;
 
   @override
   ConsumerState<LookupSheet> createState() => _LookupSheetState();
@@ -146,6 +152,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
     _editController = TextEditingController();
     _editedText = _normalizeEditedText(widget.initialEditedText);
     _refreshLookupFutures();
+    unawaited(_recordInHistory());
 
     final onLookupResolved = widget.onLookupResolved;
     if (onLookupResolved != null) {
@@ -229,6 +236,31 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
     }
   }
 
+  /// Counts the lookup just started as one of the word it finds, whose entry
+  /// comes first.
+  Future<void> _recordInHistory() async {
+    if (!widget.recordInHistory) return;
+    final history = ref.read(lookupHistoryRepositoryProvider);
+    final sentence = _sentence ?? '';
+    final source = widget.saveSource;
+    final List<DictionaryEntryWithSource> results;
+    try {
+      results = await _searchResultsFuture;
+      if (results.isEmpty) return;
+      // The write uses the one database connection the results' own queries
+      // need, so it goes after them.
+      await _pitchAccentsFuture;
+    } catch (_) {
+      return; // Shown and logged as the lookup's own failure.
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    await history.record(
+      results.first.entry,
+      sentenceContext: sentence,
+      source: source,
+    );
+  }
+
   /// Search pitch accents for the given terms.
   Future<List<PitchAccentResult>> _searchPitchAccents(
     String primary, [
@@ -272,6 +304,7 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
       _editedText = trimmedValue;
       _refreshLookupFutures();
     });
+    unawaited(_recordInHistory());
     widget.onTermSubmitted?.call(trimmedValue);
     widget.onEditingEnded?.call();
   }
