@@ -29,6 +29,19 @@ class _FakePathProvider extends PathProviderPlatform {
 }
 
 void main() {
+  test('setupNativeConnection reads the file through a memory map', () {
+    final dir = Directory.systemTemp.createTempSync('mekuru_mmap');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final raw = sqlite.sqlite3.open('${dir.path}/test.sqlite');
+    addTearDown(raw.close);
+
+    AppDatabase.setupNativeConnection(raw);
+
+    // Dictionary searches with a cold disk cache are 2 to 3 times slower
+    // without it, and SQLite ignores the request where it was built without.
+    expect(raw.select('PRAGMA mmap_size').single.values.single, 1 << 30);
+  });
+
   test('setupNativeConnection applies a 5s busy_timeout', () {
     final raw = sqlite.sqlite3.openInMemory();
     addTearDown(raw.close);

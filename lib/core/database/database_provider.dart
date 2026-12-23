@@ -1,3 +1,5 @@
+import 'dart:ffi' show IntPtr, sizeOf;
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -543,9 +545,18 @@ class AppDatabase extends _$AppDatabase {
   /// `PRAGMA user_version` read during the very first open, whose failure
   /// drift caches for the rest of the session (MEKURU-1C). Waiting up to 5s
   /// absorbs transient contention.
+  ///
+  /// The file is read through a memory map. A dictionary search reads rows
+  /// from all over a file of hundreds of megabytes; with nothing in the disk
+  /// cache the broadest ones took 5 s without the map and 2 s with it (JMdict
+  /// on an emulator). SQLite still writes with ordinary calls. A 32-bit
+  /// process has too little address space for it.
   @visibleForTesting
   static void setupNativeConnection(CommonDatabase database) {
     database.execute('PRAGMA busy_timeout = 5000;');
+    if (sizeOf<IntPtr>() == 8) {
+      database.execute('PRAGMA mmap_size = ${1 << 30};');
+    }
   }
 
   /// The on-disk file drift_flutter creates for [_databaseName] under the
