@@ -12,11 +12,11 @@
 <body>
   <div class="container policy">
     <h1>Privacy Policy</h1>
-    <p class="effective">Effective: November 3, 2026</p>
+    <p class="effective">Effective: December 23, 2026</p>
 
     <h2>Data Stored on Your Device</h2>
     <p>
-      Your books, dictionaries, saved words, reading progress, and reading statistics are stored on your device.
+      Your books, dictionaries, saved words, the words you look up, reading progress, and reading statistics are stored on your device.
       Mekuru does not upload them to any server run by Mekuru.
     </p>
     <p>
@@ -67,7 +67,19 @@
     <h2>Translation</h2>
     <p>
       Sentence translation runs on your device: Mozilla's Firefox Translations engine or the optional Gemma model on Android, and Apple's Translation framework on iOS.
-      The sentences you translate are not sent to a server.
+      Mekuru does not send the sentences you translate to a server.
+    </p>
+    <p>
+      You can also send a sentence to another app yourself, with <strong>Translate in another app</strong> on Android or <strong>Share</strong> on iOS.
+      That app then handles the sentence under its own privacy policy.
+    </p>
+
+    <h2>Handwriting Recognition</h2>
+    <p>
+      When you draw a kanji to look it up, Google's ML Kit recognizes it on your device. The drawing is not sent to a server.
+      ML Kit downloads its handwriting model from Google the first time.
+      It also sends Google diagnostics and usage data, such as device and app information, performance metrics, and an installation identifier.
+      Google describes this data for <a href="https://developers.google.com/ml-kit/android-data-disclosure">Android</a> and <a href="https://developers.google.com/ml-kit/ios-data-disclosure">iOS</a>.
     </p>
 
     <h2>Downloads</h2>
@@ -88,6 +100,7 @@
     <p>
       Mekuru uses Sentry for crash reports, feedback, and usage statistics, and Firebase Analytics for usage statistics.
       It contacts Google Play billing (Android) or the App Store (iOS) for Pro purchases, and Firebase App Check to protect requests to Mekuru's own services.
+      Google ML Kit recognizes the kanji you draw (see Handwriting Recognition above).
     </p>
 
     <h2>No Advertising or Data Sale</h2>
