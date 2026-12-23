@@ -53,16 +53,18 @@ Every GitHub release also includes a second installable APK, `app-parallel-relea
 
 ## Features
 
-- **EPUB Reader**: Vertical or horizontal text, paged or scroll view, RTL or LTR page flow, Mincho or Gothic fonts, automatic progress restore, bookmarks, and per-book reader settings
-- **Manga Reader**: Mokuro, CBZ/ZIP and CBR/RAR support with single-page, spread, and scroll modes; archives that carry `.mokuro` data get tap-to-lookup on import
+- **EPUB Reader**: Vertical or horizontal text, paged or scroll view, two pages side by side on wide screens, RTL or LTR page flow, Mincho or Gothic fonts, search inside the book, full-screen pictures, automatic progress restore, bookmarks, and per-book reader settings
+- **Manga Reader**: Mokuro, CBZ/ZIP and CBR/RAR support with single-page, spread, and scroll modes, two-page spread detection, and a choice of page backgrounds; archives with `.mokuro` data inside or next to them get tap-to-lookup on import
 - **Manga OCR**: On-device recognition that runs offline (Android: manga-ocr and Comic Text Detector, models downloaded separately; iOS: Apple's text recognition, plus an optional manga-ocr model pack) or a self-hosted OCR server — scan the visible page from the reader or a whole manga from the library (Pro)
 - **Manga Tools**: Convert image-only EPUBs into manga, and export any manga as a CBZ with its OCR data embedded
 - **PDF Import**: Text PDFs keep tappable text, and any PDF its table of contents; scanned PDFs open as page images that on-device OCR can read, with the NDL text-line model for the long lines of scanned graded readers
 - **Open From Other Apps**: Open or share EPUB, PDF, CBZ/ZIP and CBR/RAR files into Mekuru from a file manager, browser or chat
 - **Free Books**: Browse and download over 17,000 Aozora Bunko classics and 140 Tadoku graded readers inside the app, sorted and filtered by estimated JLPT level, length and genre
 - **Offline Dictionaries**: A one-tap starter pack (Jitendex plus JPDB frequency data), built-in downloads such as JMdict, KANJIDIC, and KanjiVG, a catalog of more (Wiktionary, JMnedict names, JMdict and KANJIDIC in other languages), and import of Yomitan ZIPs or Yomitan collection JSON backups, with structured-content definitions and images
-- **Smart Japanese Lookups**: MeCab-powered tokenization, compound-word matching, pitch accents, stroke-order diagrams, and frequency data
-- **Sentence Translation**: Translate the sentence around a looked-up word on the device, into the app's language: Mozilla's Firefox Translations engine on Android (plus an optional High quality Gemma model), Apple's Translation framework on iOS
+- **Smart Japanese Lookups**: MeCab-powered tokenization, compound-word matching, pitch accents, stroke-order diagrams, frequency data, and your own definitions next to the dictionary's
+- **Word Audio**: Hear a looked-up word read aloud by an AI voice, one word at a time or from an optional offline pack
+- **Kanji Search**: Find a kanji you can't type by its radicals, or by drawing it
+- **Sentence Translation**: Translate the sentence around a looked-up word on the device, into the app's language: Mozilla's Firefox Translations engine on Android (plus an optional High quality Gemma model), Apple's Translation framework on iOS; or send the sentence to another translation app
 - **Vocabulary Workflow**: Save words with sentence context, browse saved terms and every word you looked up, export CSV for Anki, or send cards directly to AnkiDroid on Android, or to AnkiMobile or Anki on a computer (AnkiConnect) on iOS
 - **Furigana**: Per-book display modes — off, book default, all kanji, only kanji above a chosen JLPT level, or only kanji you have not yet learned on WaniKani (applies to publisher-authored ruby too) — plus EPUB export with generated furigana baked in
 - **WaniKani Integration**: Link your account with an API token and hide furigana for kanji at or above the SRS stage you choose
@@ -70,7 +72,8 @@ Every GitHub release also includes a second installable APK, `app-parallel-relea
 - **Library Collections**: iOS-style folder tiles with drag-to-reorder, folder edit mode, and multi-select batch add
 - **Reading Stats**: A Reading stats screen in the You tab with an activity heatmap, reading time, characters read, lookup rate, and vocabulary growth
 - **Backup & Restore**: Small reading-data backups (settings, vocabulary, bookmarks, collections, per-book settings, reading history) with optional auto-backup, plus a full backup that packs the whole library into one zip for moving to a new phone
-- **Reader Customization**: Themes, color modes, margins, swipe sensitivity, an animations switch for e-ink displays, and other reader controls
+- **Reader Customization**: Themes, a pure black dark theme, color modes, margins, swipe sensitivity, an animations switch for e-ink displays, and other reader controls
+- **Low RAM Mode** (Android): Uses less memory on e-ink readers and devices with 4 GB of RAM or less
 - **Optional Pro Upgrade**: A one-time purchase through Google Play or the App Store that unlocks book highlights, manga auto-crop, on-device manga OCR, and custom-server OCR support for remote manga OCR
 
 ## Pro Features
@@ -91,7 +94,7 @@ Remote OCR requires your own OCR endpoint. See the [custom server guide](docs/do
 ## Technology Stack
 
 - **Framework**: [Flutter](https://flutter.dev/) with Dart
-- **State Management**: [Riverpod](https://riverpod.dev/) with code generation
+- **State Management**: [Riverpod](https://riverpod.dev/)
 - **Database**: [Drift](https://drift.simonbinder.eu/) over SQLite
 - **Reader Rendering**: [epub.js](https://github.com/futurepress/epub.js) bridged through [InAppWebView](https://pub.dev/packages/flutter_inappwebview)
 - **Japanese Analysis**: [mecab_for_flutter](https://pub.dev/packages/mecab_for_flutter) for tokenization and word boundary detection
@@ -102,12 +105,12 @@ Remote OCR requires your own OCR endpoint. See the [custom server guide](docs/do
 
 ### Prerequisites
 
-- Flutter stable with Dart SDK 3.10.8 or newer
+- Flutter 3.50.2, the version CI builds with (Dart 3.13 or newer)
 - Android SDK plus a connected Android device or emulator
 - For iOS: a Mac with Xcode 26 and CocoaPods, plus an iOS 26 simulator or device
 - Node.js 22 if you plan to work on the optional `functions/` backend
 
-Android is the main platform; iOS is in beta. Platform integrations differ: Android uses Google Play billing and AnkiDroid, iOS uses StoreKit and AnkiMobile or AnkiConnect.
+Mekuru is on Google Play and the App Store. Platform integrations differ: Android uses Google Play billing and AnkiDroid, iOS uses StoreKit and AnkiMobile or AnkiConnect.
 
 ### Installation
 
@@ -117,7 +120,10 @@ cd mekuru
 
 flutter pub get
 
-# Generates Drift, Riverpod, and environment config code
+# Generates lib/config/environment_config.dart, which a fresh clone lacks
+dart run environment_config:generate
+
+# Generates the Drift database code
 dart run build_runner build --delete-conflicting-outputs
 
 flutter run
@@ -188,10 +194,11 @@ lib/
 |   |-- sync/
 |   |-- vocabulary/
 |   |-- wanikani/
+|   |-- word_audio/
 |   `-- you/
 `-- shared/
 
-packages/    # local_manga_ocr Android plugin (on-device OCR)
+packages/    # local_manga_ocr (on-device OCR), rar_reader (CBR files), vendored mecab_for_dart
 ios/         # iOS app; native code is in Runner/AppDelegate.swift
 functions/   # Optional TypeScript Firebase Functions
 docs/        # Documentation site content and landing page
