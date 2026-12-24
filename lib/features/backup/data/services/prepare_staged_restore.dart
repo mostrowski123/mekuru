@@ -5,6 +5,7 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/core/utils/atomic_file.dart';
 import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
+import 'package:mekuru/features/backup/data/services/page_cache_reader.dart';
 import 'package:mekuru/features/backup/data/services/staged_full_restore.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
@@ -255,8 +256,8 @@ Future<int> _rewriteMangaCaches(
     ]) {
       final file = File(p.join(entity.path, name));
       if (!file.existsSync()) continue;
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map<String, dynamic>) continue;
+      final decoded = readPageCache(file);
+      if (decoded == null) continue;
       final String? next;
       if (decoded.containsKey('safTreeUri') &&
           (_firstPageIn(entity.path) != null || !keepFolderLinks)) {

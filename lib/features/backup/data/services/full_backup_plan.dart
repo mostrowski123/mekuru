@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/backup/data/models/zip_folder_name.dart';
+import 'package:mekuru/features/backup/data/services/page_cache_reader.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/settings/data/services/enhanced_furigana_dict_download_service.dart';
@@ -258,13 +259,8 @@ int _byPath(FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path);
   File cache,
 ) {
   if (!cache.existsSync()) return null;
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(cache.readAsStringSync());
-  } on FormatException {
-    return null;
-  }
-  if (decoded is! Map) return null;
+  final decoded = readPageCache(cache);
+  if (decoded == null) return null;
   final treeUri = decoded['safTreeUri'];
   final imageDir = decoded['safImageDirRelativePath'];
   if (treeUri is! String || imageDir is! String) return null;

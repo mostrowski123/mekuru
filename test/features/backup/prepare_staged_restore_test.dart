@@ -466,4 +466,38 @@ void main() {
       expect(File(dbPath).existsSync(), isFalse);
     });
   });
+
+  test('page data that cannot be read costs that manga only', () async {
+    await seedDatabase();
+    seedSettings();
+    seedCaches();
+    // Cut short, as versions before June 2026 could leave it, and not UTF-8.
+    final broken = [
+      write(
+        p.join(staging.path, 'books', 'a_cut', mangaPagesCacheFileName),
+        '{"tit',
+      ),
+      write(
+        p.join(staging.path, 'books', 'b_bytes', mangaPagesCacheFileName),
+        '',
+      )..writeAsBytesSync([0xff, 0xfe, 0x00]),
+    ];
+    final before = [for (final file in broken) file.readAsBytesSync()];
+
+    await run();
+
+    expect(
+      File(
+        p.join(staging.path, StagedFullRestore.readyMarkerName),
+      ).existsSync(),
+      isTrue,
+    );
+    expect(
+      readJson(
+        p.join(staging.path, 'books', 'book_1', mangaPagesCacheFileName),
+      )['imageDirPath'],
+      '$newRoot/books/book_1/images',
+    );
+    expect([for (final file in broken) file.readAsBytesSync()], before);
+  });
 }
