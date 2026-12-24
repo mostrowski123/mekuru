@@ -184,7 +184,7 @@ void main() {
       find.text(reader.l.localOcrQuickStartedOnDevice(count: 1, pages: '8')),
       findsOneWidget,
     );
-    await tester.tap(find.text(reader.l.localOcrOptions));
+    await tapWhenOnScreen(tester, find.text(reader.l.localOcrOptions));
     await pumpUntilVisible(tester, find.byType(OcrActionSheet));
     Navigator.of(tester.element(find.byType(OcrActionSheet))).pop();
     await pumpUntilGone(tester, find.byType(OcrActionSheet));

@@ -144,8 +144,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await pumpUntilVisible(tester, find.text(_title));
     await tester.tap(find.text(_title));
-    await pumpUntilVisible(tester, find.text(l10n.commonDownload));
-    await tester.tap(find.text(l10n.commonDownload));
+    await tapWhenOnScreen(tester, find.text(l10n.commonDownload));
 
     // Once the library has the book, the sheet offers Read instead.
     await pumpUntilVisible(
@@ -202,8 +201,7 @@ void main() {
     // Graded readers is the first tab.
     await pumpUntilVisible(tester, find.text('がっこう'));
     await tester.tap(find.text('がっこう'));
-    await pumpUntilVisible(tester, find.text(l10n.commonDownload));
-    await tester.tap(find.text(l10n.commonDownload));
+    await tapWhenOnScreen(tester, find.text(l10n.commonDownload));
     await pumpUntilVisible(
       tester,
       find.text(l10n.freeBooksRead),

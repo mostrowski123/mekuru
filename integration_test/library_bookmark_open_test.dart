@@ -71,10 +71,8 @@ void main() {
     await pumpUntilVisible(tester, find.text(_title));
 
     await tester.longPress(find.text(_title).first);
-    await pumpUntilVisible(tester, find.text(l10n.libraryBookmarksTitle));
-    await tester.tap(find.text(l10n.libraryBookmarksTitle));
-    await pumpUntilVisible(tester, find.text('c2'));
-    await tester.tap(find.text('c2'));
+    await tapWhenOnScreen(tester, find.text(l10n.libraryBookmarksTitle));
+    await tapWhenOnScreen(tester, find.text('c2'));
 
     await pumpUntilVisible(tester, find.byType(CustomEpubViewer));
     await pumpUntilGone(

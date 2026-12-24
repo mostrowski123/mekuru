@@ -117,6 +117,13 @@ Future<void> longPressTile(WidgetTester tester, Finder tile) async {
   await tester.pump(const Duration(milliseconds: 400)); // sheet slides in
 }
 
+/// Waits until [finder] is on screen, not only built, and taps it: a button in
+/// a sheet that is still sliding up is below the screen, and a tap there misses.
+Future<void> tapWhenOnScreen(WidgetTester tester, Finder finder) async {
+  await pumpUntilVisible(tester, finder.hitTestable());
+  await tester.tap(finder);
+}
+
 /// Taps a labelled row in the currently open bottom sheet.
 ///
 /// The library options sheet is a SingleChildScrollView and can clip lower

@@ -242,7 +242,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tapSheetItem(tester, l10n.libraryImportMokuroFolder);
       await pumpUntilVisible(tester, find.text('$stem.mobile.html'));
-      await tester.tap(find.widgetWithText(FilledButton, l10n.commonImport));
+      await tapWhenOnScreen(
+        tester,
+        find.widgetWithText(FilledButton, l10n.commonImport),
+      );
       await tester.pump();
 
       final container = ProviderScope.containerOf(
