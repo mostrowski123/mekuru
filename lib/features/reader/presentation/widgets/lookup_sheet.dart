@@ -16,6 +16,7 @@ import 'package:mekuru/features/settings/presentation/providers/app_settings_pro
 import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.dart';
 import 'package:mekuru/features/vocabulary/presentation/providers/lookup_history_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/theme/app_theme.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/utils/text_insert.dart';
@@ -354,47 +355,56 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
     );
   }
 
+  /// The colour a modal bottom sheet gets from the theme; the top sheet takes
+  /// it too.
+  Color _sheetColor(ThemeData theme) =>
+      theme.bottomSheetTheme.modalBackgroundColor ??
+      theme.bottomSheetTheme.backgroundColor ??
+      theme.colorScheme.surfaceContainerLow;
+
+  /// The bottom sheet upside down: its colour runs on to the edge of the
+  /// screen, under the status bar, and its content starts below the bar.
   Widget _buildTopSheet(BuildContext context) {
     // Size alone: the whole sheet would rebuild on every keyboard frame.
     final maxHeight = MediaQuery.sizeOf(context).height * 0.5;
 
     final theme = Theme.of(context);
-    final bgColor = widget.transparent
-        ? theme.colorScheme.surface.withAlpha(210)
-        : theme.bottomSheetTheme.backgroundColor ?? theme.colorScheme.surface;
 
-    return SafeArea(
-      child: Container(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        margin: const EdgeInsets.only(top: 8),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(16),
+    return Container(
+      decoration: BoxDecoration(
+        color: widget.transparent
+            ? theme.colorScheme.surface.withAlpha(210)
+            : _sheetColor(theme),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(
+            widget.transparent ? 16 : AppTheme.sheetRadius,
           ),
-          border: widget.transparent
-              ? Border.all(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.outlineVariant.withAlpha(180),
-                )
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(40),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildHeader(context),
-            _buildTabsOrDivider(context),
-            Flexible(child: _buildBody(context, null)),
-            _buildDragHandle(context),
-          ],
+        border: widget.transparent
+            ? Border.all(color: theme.colorScheme.outlineVariant.withAlpha(180))
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(40),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              _buildHeader(context),
+              _buildTabsOrDivider(context),
+              Flexible(child: _buildBody(context, null)),
+              _buildDragHandle(context),
+            ],
+          ),
         ),
       ),
     );
@@ -612,14 +622,9 @@ class _LookupSheetState extends ConsumerState<LookupSheet>
         // A pinned header covers the definitions scrolling under it, so it
         // is painted opaque in the colour of the sheet behind it.
         final theme = Theme.of(context);
-        final sheetTheme = theme.bottomSheetTheme;
         final headerColor = widget.transparent
             ? theme.colorScheme.surface
-            : widget.showAtTop
-            ? sheetTheme.backgroundColor ?? theme.colorScheme.surface
-            : sheetTheme.modalBackgroundColor ??
-                  sheetTheme.backgroundColor ??
-                  theme.colorScheme.surfaceContainerLow;
+            : _sheetColor(theme);
 
         return FutureBuilder<List<PitchAccentResult>>(
           future: _pitchAccentsFuture,

@@ -88,6 +88,9 @@ class AppTheme {
   /// Flutter's own Material library.
   static const _barrierColor = Colors.black54;
 
+  /// The rounding of a modal sheet's corners.
+  static const double sheetRadius = 20;
+
   /// [pureBlack]: black backgrounds for AMOLED screens. Raised surfaces stay
   /// near-black so cards, menus and dialogs keep an edge.
   static ThemeData darkTheme(Color seedColor, {bool pureBlack = false}) {
@@ -131,7 +134,9 @@ class AppTheme {
             ? colorScheme.surfaceContainerLow
             : colorScheme.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(sheetRadius),
+          ),
         ),
         modalBarrierColor: _barrierColor,
       ),
@@ -171,7 +176,9 @@ class AppTheme {
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(sheetRadius),
+          ),
         ),
         modalBarrierColor: _barrierColor,
       ),

@@ -19,6 +19,7 @@ import 'package:mekuru/features/dictionary/presentation/providers/dictionary_pro
 import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
+import 'package:mekuru/shared/theme/app_theme.dart';
 import 'package:mekuru/shared/widgets/grouped_dictionary_entry_card.dart';
 import 'package:mekuru/features/manga/data/services/model_download_job.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -559,6 +560,58 @@ void main() {
       expect(headerOffset(), 0);
     });
   }
+
+  testWidgets('a sheet at the top runs its colour under the status bar and '
+      'starts its content below it', (tester) async {
+    const statusBar = 48.0;
+    tester.view
+      ..devicePixelRatio = 1.0
+      ..padding = const FakeViewPadding(top: statusBar)
+      ..viewPadding = const FakeViewPadding(top: statusBar);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    final theme = AppTheme.lightTheme(Colors.indigo);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          dictionaryQueryServiceProvider.overrideWithValue(
+            _FakeDictionaryQueryService(db, lookupResultsByTerm: const {}),
+          ),
+          dictionariesProvider.overrideWith((ref) => Stream.value([_jmdict])),
+        ],
+        child: buildLocalizedTestApp(
+          theme: theme,
+          // As the readers place it.
+          home: const Align(
+            alignment: Alignment.topCenter,
+            child: Material(
+              color: Colors.transparent,
+              child: LookupSheet(selectedText: '食べる', showAtTop: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sheet = find
+        .descendant(
+          of: find.byType(LookupSheet),
+          matching: find.byType(DecoratedBox),
+        )
+        .first;
+    expect(tester.getRect(sheet).top, 0);
+    expect(tester.getRect(find.text('食べる')).top, greaterThan(statusBar));
+    // The colour of the same sheet at the bottom.
+    expect(
+      (tester.widget<DecoratedBox>(sheet).decoration as BoxDecoration).color,
+      theme.colorScheme.surfaceContainerLow,
+    );
+  });
 
   testWidgets('a lookup that finds words never asks the database which '
       'dictionaries can answer one', (tester) async {
