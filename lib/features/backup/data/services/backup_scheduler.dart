@@ -21,6 +21,8 @@ class BackupScheduler {
     if (lastAuto == null) return true;
 
     final elapsed = DateTime.now().difference(lastAuto);
+    // The clock was ahead then: waiting for that day could take years.
+    if (elapsed.isNegative) return true;
     return switch (interval) {
       BackupInterval.daily => elapsed.inHours >= 24,
       BackupInterval.weekly => elapsed.inDays >= 7,

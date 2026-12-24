@@ -146,4 +146,15 @@ void main() {
       );
     });
   });
+
+  test('a last backup in the future, from a clock set wrong, is due', () async {
+    SharedPreferences.setMockInitialValues({
+      BackupScheduler.intervalKey: 'daily',
+      'backup.last_auto_at': DateTime.now()
+          .add(const Duration(days: 400))
+          .toUtc()
+          .toIso8601String(),
+    });
+    expect(await BackupScheduler().isBackupDue(), isTrue);
+  });
 }
