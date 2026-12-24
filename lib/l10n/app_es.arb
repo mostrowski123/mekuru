@@ -1473,15 +1473,21 @@
   "@backupConflictDialogBody": {
     "description": "Body text for the restore dialog that lists books with conflicting reading data."
   },
-  "backupConflictEntrySubtitle": "{bookType} - {progress}% en la copia de seguridad",
-  "@backupConflictEntrySubtitle": {
-    "description": "Subtitle for a conflicting book in the restore dialog, showing the book type and backup progress.",
+  "backupConflictInBackup": "En la copia: {progress}",
+  "@backupConflictInBackup": {
+    "description": "Under a book in the Conflicting Books dialog: how far the book was read in the backup. progress is a percentage and, when known, a date: 50% · Dec 1, 2026.",
     "placeholders": {
-      "bookType": {
-        "type": "String"
-      },
       "progress": {
-        "type": "int"
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictOnDevice": "En este dispositivo: {progress}",
+  "@backupConflictOnDevice": {
+    "description": "Under backupConflictInBackup: how far the same book was read on this device. progress has the same form.",
+    "placeholders": {
+      "progress": {
+        "type": "String"
       }
     }
   },
@@ -3050,6 +3056,27 @@
   "libraryCoverChangeFailed": "No se pudo cambiar la portada. Vuelve a intentarlo.",
   "libraryReadFolderFailed": "No se pudo leer la carpeta. Vuelve a elegirla.",
   "backupFullJobExportDoneTitle": "Copia terminada",
+  "backupFullNotSavedTitle": "La copia aún no está guardada",
+  "@backupFullNotSavedTitle": {
+    "description": "iOS. Title of the full backup page while the finished backup is still inside the app."
+  },
+  "backupFullNotSaved": "La copia completa ({size}) está lista, pero aún no está guardada. Elige dónde guardarla.",
+  "@backupFullNotSaved": {
+    "description": "iOS. Text under backupFullNotSavedTitle, above the button backupFullSaveButton. size is a file size.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFullDiscardButton": "Cerrar sin guardar",
+  "@backupFullDiscardButton": {
+    "description": "iOS. Button on the same page; asks backupFullDiscardConfirm first."
+  },
+  "backupFullDiscardConfirm": "¿Eliminar esta copia? No la has guardado en ningún sitio.",
+  "@backupFullDiscardConfirm": {
+    "description": "iOS. Question after backupFullDiscardButton, answered with Cancel or Delete."
+  },
   "backupFullJobRestoreDoneTitle": "Restauración lista",
   "backupNotCreated": "No se pudo crear la copia de seguridad. Vuelve a intentarlo.",
   "backupExportNotFinished": "No se pudo exportar la copia de seguridad. Vuelve a intentarlo.",

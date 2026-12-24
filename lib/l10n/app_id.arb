@@ -1473,15 +1473,21 @@
   "@backupConflictDialogBody": {
     "description": "Body text for the restore dialog that lists books with conflicting reading data."
   },
-  "backupConflictEntrySubtitle": "{bookType} - {progress}% dalam cadangan",
-  "@backupConflictEntrySubtitle": {
-    "description": "Subtitle for a conflicting book in the restore dialog, showing the book type and backup progress.",
+  "backupConflictInBackup": "Di cadangan: {progress}",
+  "@backupConflictInBackup": {
+    "description": "Under a book in the Conflicting Books dialog: how far the book was read in the backup. progress is a percentage and, when known, a date: 50% · Dec 1, 2026.",
     "placeholders": {
-      "bookType": {
-        "type": "String"
-      },
       "progress": {
-        "type": "int"
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictOnDevice": "Di perangkat ini: {progress}",
+  "@backupConflictOnDevice": {
+    "description": "Under backupConflictInBackup: how far the same book was read on this device. progress has the same form.",
+    "placeholders": {
+      "progress": {
+        "type": "String"
       }
     }
   },
@@ -3050,6 +3056,27 @@
   "libraryCoverChangeFailed": "Tidak dapat mengubah sampul. Coba lagi.",
   "libraryReadFolderFailed": "Tidak dapat membaca folder. Pilih lagi.",
   "backupFullJobExportDoneTitle": "Pencadangan selesai",
+  "backupFullNotSavedTitle": "Cadangan belum disimpan",
+  "@backupFullNotSavedTitle": {
+    "description": "iOS. Title of the full backup page while the finished backup is still inside the app."
+  },
+  "backupFullNotSaved": "Cadangan lengkap ({size}) sudah siap, tetapi belum disimpan. Pilih tempat menyimpannya.",
+  "@backupFullNotSaved": {
+    "description": "iOS. Text under backupFullNotSavedTitle, above the button backupFullSaveButton. size is a file size.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFullDiscardButton": "Tutup tanpa menyimpan",
+  "@backupFullDiscardButton": {
+    "description": "iOS. Button on the same page; asks backupFullDiscardConfirm first."
+  },
+  "backupFullDiscardConfirm": "Hapus cadangan ini? Anda belum menyimpannya di mana pun.",
+  "@backupFullDiscardConfirm": {
+    "description": "iOS. Question after backupFullDiscardButton, answered with Cancel or Delete."
+  },
   "backupFullJobRestoreDoneTitle": "Pemulihan siap",
   "backupNotCreated": "Tidak dapat membuat cadangan. Coba lagi.",
   "backupExportNotFinished": "Tidak dapat mengekspor cadangan. Coba lagi.",

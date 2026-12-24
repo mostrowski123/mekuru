@@ -1447,12 +1447,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String backupConflictInBackup({required String progress}) {
-    return 'In backup: $progress';
+    return 'Di cadangan: $progress';
   }
 
   @override
   String backupConflictOnDevice({required String progress}) {
-    return 'On this device: $progress';
+    return 'Di perangkat ini: $progress';
   }
 
   @override
@@ -4706,19 +4706,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get backupFullJobExportDoneTitle => 'Pencadangan selesai';
 
   @override
-  String get backupFullNotSavedTitle => 'Backup not saved yet';
+  String get backupFullNotSavedTitle => 'Cadangan belum disimpan';
 
   @override
   String backupFullNotSaved({required String size}) {
-    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+    return 'Cadangan lengkap ($size) sudah siap, tetapi belum disimpan. Pilih tempat menyimpannya.';
   }
 
   @override
-  String get backupFullDiscardButton => 'Close without saving';
+  String get backupFullDiscardButton => 'Tutup tanpa menyimpan';
 
   @override
   String get backupFullDiscardConfirm =>
-      'Delete this backup? You have not saved it anywhere.';
+      'Hapus cadangan ini? Anda belum menyimpannya di mana pun.';
 
   @override
   String get backupFullJobRestoreDoneTitle => 'Pemulihan siap';

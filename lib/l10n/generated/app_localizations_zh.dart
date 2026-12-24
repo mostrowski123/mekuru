@@ -1380,12 +1380,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String backupConflictInBackup({required String progress}) {
-    return 'In backup: $progress';
+    return '备份中：$progress';
   }
 
   @override
   String backupConflictOnDevice({required String progress}) {
-    return 'On this device: $progress';
+    return '此设备上：$progress';
   }
 
   @override
@@ -4453,19 +4453,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupFullJobExportDoneTitle => '备份完成';
 
   @override
-  String get backupFullNotSavedTitle => 'Backup not saved yet';
+  String get backupFullNotSavedTitle => '备份尚未保存';
 
   @override
   String backupFullNotSaved({required String size}) {
-    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+    return '完整备份（$size）已就绪，但尚未保存。请选择保存位置。';
   }
 
   @override
-  String get backupFullDiscardButton => 'Close without saving';
+  String get backupFullDiscardButton => '不保存并关闭';
 
   @override
-  String get backupFullDiscardConfirm =>
-      'Delete this backup? You have not saved it anywhere.';
+  String get backupFullDiscardConfirm => '删除此备份？它尚未保存到任何位置。';
 
   @override
   String get backupFullJobRestoreDoneTitle => '恢复已就绪';
@@ -6078,6 +6077,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupConflictDialogBody => '以下书籍已存在阅读数据。请选择要用备份数据覆盖的书籍：';
 
   @override
+  String backupConflictInBackup({required String progress}) {
+    return '备份中：$progress';
+  }
+
+  @override
+  String backupConflictOnDevice({required String progress}) {
+    return '此设备上：$progress';
+  }
+
+  @override
   String get backupConflictSkipAll => '全部跳过';
 
   @override
@@ -9140,6 +9149,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupFullJobExportDoneTitle => '备份完成';
+
+  @override
+  String get backupFullNotSavedTitle => '备份尚未保存';
+
+  @override
+  String backupFullNotSaved({required String size}) {
+    return '完整备份（$size）已就绪，但尚未保存。请选择保存位置。';
+  }
+
+  @override
+  String get backupFullDiscardButton => '不保存并关闭';
+
+  @override
+  String get backupFullDiscardConfirm => '删除此备份？它尚未保存到任何位置。';
 
   @override
   String get backupFullJobRestoreDoneTitle => '恢复已就绪';

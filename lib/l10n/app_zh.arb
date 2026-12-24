@@ -1473,15 +1473,21 @@
   "@backupConflictDialogBody": {
     "description": "Body text for the restore dialog that lists books with conflicting reading data."
   },
-  "backupConflictEntrySubtitle": "{bookType} - 备份进度 {progress}%",
-  "@backupConflictEntrySubtitle": {
-    "description": "Subtitle for a conflicting book in the restore dialog, showing the book type and backup progress.",
+  "backupConflictInBackup": "备份中：{progress}",
+  "@backupConflictInBackup": {
+    "description": "Under a book in the Conflicting Books dialog: how far the book was read in the backup. progress is a percentage and, when known, a date: 50% · Dec 1, 2026.",
     "placeholders": {
-      "bookType": {
-        "type": "String"
-      },
       "progress": {
-        "type": "int"
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictOnDevice": "此设备上：{progress}",
+  "@backupConflictOnDevice": {
+    "description": "Under backupConflictInBackup: how far the same book was read on this device. progress has the same form.",
+    "placeholders": {
+      "progress": {
+        "type": "String"
       }
     }
   },
@@ -3050,6 +3056,27 @@
   "libraryCoverChangeFailed": "无法更换封面。请重试。",
   "libraryReadFolderFailed": "无法读取文件夹。请重新选择。",
   "backupFullJobExportDoneTitle": "备份完成",
+  "backupFullNotSavedTitle": "备份尚未保存",
+  "@backupFullNotSavedTitle": {
+    "description": "iOS. Title of the full backup page while the finished backup is still inside the app."
+  },
+  "backupFullNotSaved": "完整备份（{size}）已就绪，但尚未保存。请选择保存位置。",
+  "@backupFullNotSaved": {
+    "description": "iOS. Text under backupFullNotSavedTitle, above the button backupFullSaveButton. size is a file size.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFullDiscardButton": "不保存并关闭",
+  "@backupFullDiscardButton": {
+    "description": "iOS. Button on the same page; asks backupFullDiscardConfirm first."
+  },
+  "backupFullDiscardConfirm": "删除此备份？它尚未保存到任何位置。",
+  "@backupFullDiscardConfirm": {
+    "description": "iOS. Question after backupFullDiscardButton, answered with Cancel or Delete."
+  },
   "backupFullJobRestoreDoneTitle": "恢复已就绪",
   "backupNotCreated": "无法创建备份。请重试。",
   "backupExportNotFinished": "无法导出备份。请重试。",

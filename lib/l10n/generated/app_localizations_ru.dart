@@ -1454,12 +1454,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupConflictInBackup({required String progress}) {
-    return 'In backup: $progress';
+    return 'В копии: $progress';
   }
 
   @override
   String backupConflictOnDevice({required String progress}) {
-    return 'On this device: $progress';
+    return 'На этом устройстве: $progress';
   }
 
   @override
@@ -4752,19 +4752,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupFullJobExportDoneTitle => 'Копия создана';
 
   @override
-  String get backupFullNotSavedTitle => 'Backup not saved yet';
+  String get backupFullNotSavedTitle => 'Копия ещё не сохранена';
 
   @override
   String backupFullNotSaved({required String size}) {
-    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+    return 'Полная копия ($size) готова, но ещё не сохранена. Выберите, куда её сохранить.';
   }
 
   @override
-  String get backupFullDiscardButton => 'Close without saving';
+  String get backupFullDiscardButton => 'Закрыть без сохранения';
 
   @override
   String get backupFullDiscardConfirm =>
-      'Delete this backup? You have not saved it anywhere.';
+      'Удалить эту копию? Вы её ещё нигде не сохранили.';
 
   @override
   String get backupFullJobRestoreDoneTitle => 'Всё готово к восстановлению';

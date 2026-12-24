@@ -1401,12 +1401,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String backupConflictInBackup({required String progress}) {
-    return 'In backup: $progress';
+    return 'バックアップ：$progress';
   }
 
   @override
   String backupConflictOnDevice({required String progress}) {
-    return 'On this device: $progress';
+    return 'このデバイス：$progress';
   }
 
   @override
@@ -4551,19 +4551,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupFullJobExportDoneTitle => 'バックアップ完了';
 
   @override
-  String get backupFullNotSavedTitle => 'Backup not saved yet';
+  String get backupFullNotSavedTitle => 'バックアップは未保存です';
 
   @override
   String backupFullNotSaved({required String size}) {
-    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+    return '完全バックアップ（$size）の準備ができましたが、まだ保存されていません。保存先を選択してください。';
   }
 
   @override
-  String get backupFullDiscardButton => 'Close without saving';
+  String get backupFullDiscardButton => '保存せずに閉じる';
 
   @override
-  String get backupFullDiscardConfirm =>
-      'Delete this backup? You have not saved it anywhere.';
+  String get backupFullDiscardConfirm => 'このバックアップを削除しますか？まだどこにも保存されていません。';
 
   @override
   String get backupFullJobRestoreDoneTitle => '復元の準備ができました';

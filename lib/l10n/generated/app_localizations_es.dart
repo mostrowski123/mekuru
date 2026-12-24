@@ -1459,12 +1459,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backupConflictInBackup({required String progress}) {
-    return 'In backup: $progress';
+    return 'En la copia: $progress';
   }
 
   @override
   String backupConflictOnDevice({required String progress}) {
-    return 'On this device: $progress';
+    return 'En este dispositivo: $progress';
   }
 
   @override
@@ -4740,19 +4740,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get backupFullJobExportDoneTitle => 'Copia terminada';
 
   @override
-  String get backupFullNotSavedTitle => 'Backup not saved yet';
+  String get backupFullNotSavedTitle => 'La copia aún no está guardada';
 
   @override
   String backupFullNotSaved({required String size}) {
-    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+    return 'La copia completa ($size) está lista, pero aún no está guardada. Elige dónde guardarla.';
   }
 
   @override
-  String get backupFullDiscardButton => 'Close without saving';
+  String get backupFullDiscardButton => 'Cerrar sin guardar';
 
   @override
   String get backupFullDiscardConfirm =>
-      'Delete this backup? You have not saved it anywhere.';
+      '¿Eliminar esta copia? No la has guardado en ningún sitio.';
 
   @override
   String get backupFullJobRestoreDoneTitle => 'Restauración lista';
