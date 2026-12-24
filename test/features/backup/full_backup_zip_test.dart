@@ -275,4 +275,13 @@ void main() {
       );
     });
   });
+
+  test('the manifest of a huge library is read', () async {
+    // About 200 bytes a book: 1 MiB was full at some 5,500 books.
+    final text = 'x' * (200 * 50000);
+    final file = await buildArchive(File(p.join(tmp.path, 'huge.zip')), [
+      ('manifest.json', utf8.encode(text)),
+    ]);
+    expect((await peekZip(file, 'manifest.json')).text?.length, text.length);
+  });
 }

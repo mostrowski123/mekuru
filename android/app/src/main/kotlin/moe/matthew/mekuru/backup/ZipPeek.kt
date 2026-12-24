@@ -13,6 +13,9 @@ object ZipPeek {
     /** Bytes of tail that can hold an end-of-central-directory record. */
     const val END_RECORD_TAIL = (64 shl 10) + 22
 
+    /** Room for the manifest, which names every book: some 80,000 of them. */
+    private const val MAX_TEXT = 16 shl 20
+
     private val LOCAL_SIGNATURE = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
 
     /**
@@ -20,7 +23,7 @@ object ZipPeek {
      * zip at all" (a `.mekuru` JSON file picked by mistake) from "a zip
      * without that entry". Closes [input].
      */
-    fun peek(input: InputStream, name: String, maxBytes: Int = 1 shl 20): Result {
+    fun peek(input: InputStream, name: String, maxBytes: Int = MAX_TEXT): Result {
         val buffered = BufferedInputStream(input)
         buffered.mark(4)
         val head = ByteArray(4)
@@ -38,7 +41,7 @@ object ZipPeek {
      * further than that entry, or null when it is absent, unreadable, or
      * larger than [maxBytes]. Closes [input].
      */
-    fun readEntryText(input: InputStream, name: String, maxBytes: Int = 1 shl 20): String? {
+    fun readEntryText(input: InputStream, name: String, maxBytes: Int = MAX_TEXT): String? {
         ZipInputStream(input).use { zis ->
             while (true) {
                 val entry = try {

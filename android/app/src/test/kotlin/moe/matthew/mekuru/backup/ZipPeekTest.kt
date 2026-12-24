@@ -1,6 +1,7 @@
 package moe.matthew.mekuru.backup
 
 import java.io.ByteArrayInputStream
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,6 +42,14 @@ class ZipPeekTest {
         val truncated = zip.copyOf(zip.size / 2)
         assertEquals("{\"format\":1}", ZipPeek.readEntryText(ByteArrayInputStream(truncated), "manifest.json"))
         assertNull(ZipPeek.readEntryText(ByteArrayInputStream(zip), "Books/x/big.jpg", maxBytes = 1024))
+    }
+
+    /** About 200 bytes a book: 1 MiB was full at some 5,500 books. */
+    @Test
+    fun theManifestOfAHugeLibraryIsRead() {
+        val text = "x".repeat(200 * 50_000)
+        val zip = JobTestSupport.buildArchive(File(tmp.root, "huge.zip"), listOf(ZipLayout.MANIFEST to text.toByteArray()))
+        assertEquals(text.length, ZipPeek.peek(zip.inputStream(), ZipLayout.MANIFEST).text?.length)
     }
 
     @Test

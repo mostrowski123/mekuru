@@ -121,11 +121,12 @@ bool zipHasEndRecord(List<int> tail) {
 /// zip, and returns the UTF-8 text of the entry called [name]: null when it
 /// is absent, unreadable or larger than [maxBytes]. The first entry is read
 /// from its local header alone, so a truncated archive still shows its
-/// manifest; any other position needs the central directory.
+/// manifest; any other position needs the central directory. The default
+/// [maxBytes] has room for the manifest of some 80,000 books.
 Future<ZipPeek> peekZip(
   File file,
   String name, {
-  int maxBytes = 1 << 20,
+  int maxBytes = 16 << 20,
 }) async {
   final raf = await file.open();
   try {
