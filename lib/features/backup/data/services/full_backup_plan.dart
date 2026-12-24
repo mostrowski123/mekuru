@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mekuru/core/platform/saf_relative_path.dart';
 import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/backup/data/models/zip_folder_name.dart';
 import 'package:mekuru/features/backup/data/services/page_cache_reader.dart';
@@ -43,15 +44,16 @@ class LinkedMangaSource {
   final String treeUri;
   final String imageDirRelativePath;
 
-  /// Folders below the image folder that hold pages (`ch1`), taken from the
-  /// pages' names: a folder listing doesn't descend into them.
-  final Set<String> pageSubfolders;
+  /// How many pages each folder holds, by its path below the image folder:
+  /// `''` for that folder itself, `ch1` for one in it, which its listing
+  /// doesn't descend into. Taken from the pages' names.
+  final Map<String, int> pagesByFolder;
 
   const LinkedMangaSource({
     required this.prefix,
     required this.treeUri,
     required this.imageDirRelativePath,
-    this.pageSubfolders = const {},
+    required this.pagesByFolder,
   });
 }
 
@@ -218,7 +220,7 @@ FullBackupPlan buildExportPlan(BuildExportPlanArgs args) {
               prefix: prefix,
               treeUri: folder.treeUri,
               imageDirRelativePath: folder.imageDir,
-              pageSubfolders: folder.subfolders,
+              pagesByFolder: folder.pages,
             ),
           );
         }
@@ -255,7 +257,7 @@ int _byPath(FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path);
 /// ponytail: decodes every manga cache (megabytes each) once per export; if
 /// "Preparing…" grows long on big libraries, record the link on the books
 /// row at import time and read it from the snapshot instead.
-({String treeUri, String imageDir, Set<String> subfolders})? _linkedFolder(
+({String treeUri, String imageDir, Map<String, int> pages})? _linkedFolder(
   File cache,
 ) {
   if (!cache.existsSync()) return null;
@@ -265,19 +267,17 @@ int _byPath(FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path);
   final imageDir = decoded['safImageDirRelativePath'];
   if (treeUri is! String || imageDir is! String) return null;
   final pages = decoded['pages'];
-  return (
-    treeUri: treeUri,
-    imageDir: imageDir,
-    // Pages of a mokuro volume can sit in chapter folders: `ch1/001.jpg`.
-    subfolders: {
-      if (pages is List)
-        for (final page in pages)
-          if (page case {
-            'imageFileName': final String name,
-          } when name.contains('/'))
-            p.posix.dirname(name),
-    },
-  );
+  // Pages of a mokuro volume can sit in chapter folders: `ch1/001.jpg`.
+  final byFolder = {'': 0};
+  if (pages is List) {
+    for (final page in pages) {
+      if (page case {'imageFileName': final String name}) {
+        final folder = normalizeSafRelativeDir(p.posix.dirname(name));
+        byFolder[folder] = (byFolder[folder] ?? 0) + 1;
+      }
+    }
+  }
+  return (treeUri: treeUri, imageDir: imageDir, pages: byFolder);
 }
 
 /// The `README.txt` at the root of every archive. English only: it lives

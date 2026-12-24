@@ -1,10 +1,14 @@
 package moe.matthew.mekuru.backup
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Calendar
 import java.util.zip.CRC32
 import java.util.zip.Deflater
+
+/** The source of an entry, not the archive, failed while it was read. */
+class SourceReadException(cause: IOException) : IOException(cause)
 
 /**
  * Writes a zip in the exact on-disk shape `java.util.zip.ZipOutputStream`
@@ -50,7 +54,8 @@ class ResumableZipWriter(
     /**
      * Appends one entry. [gate] runs before every input buffer and may throw
      * to stop the write (cancel, pause); [onBytes] gets cumulative source
-     * bytes for progress.
+     * bytes for progress. Throws [SourceReadException] when [input] fails; when
+     * that is on the first read, nothing of the entry has been written.
      */
     fun add(
         name: String,
@@ -60,6 +65,16 @@ class ResumableZipWriter(
         onBytes: (Long) -> Unit = {},
         gate: () -> Unit = {},
     ): EntryRecord {
+        fun read(): Int {
+            gate()
+            return try {
+                input.read(inBuf)
+            } catch (e: IOException) {
+                throw SourceReadException(e)
+            }
+        }
+        var n = read()
+
         val nameBytes = name.toByteArray(Charsets.UTF_8)
         val locOffset = offset
         writeInt(LOCSIG)
@@ -79,15 +94,13 @@ class ResumableZipWriter(
         var size = 0L
         var csize = 0L
         try {
-            while (true) {
-                gate()
-                val n = input.read(inBuf)
-                if (n < 0) break
+            while (n >= 0) {
                 crc.update(inBuf, 0, n)
                 size += n
                 deflater.setInput(inBuf, 0, n)
                 while (!deflater.needsInput()) csize += drain(deflater)
                 onBytes(size)
+                n = read()
             }
             deflater.finish()
             while (!deflater.finished()) csize += drain(deflater)

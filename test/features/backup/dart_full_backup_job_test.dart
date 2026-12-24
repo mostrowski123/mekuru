@@ -165,6 +165,51 @@ void main() {
       expect(zip[library[7].$2], contents[library[7].$2]);
     });
 
+    for (final good in [0, 15 * 1024]) {
+      test('a file that fails after $good bytes is left out whole', () async {
+        final contents = seedLibrary();
+        final (path, name, _) = library[5];
+        job = DartFullBackupJob(
+          root: root,
+          openSource: (file) async* {
+            if (!p.equals(file.path, p.join(root.path, path))) {
+              yield* file.openRead();
+              return;
+            }
+            if (good > 0) yield List.filled(good, 7);
+            throw const FileSystemException('EIO');
+          },
+        );
+
+        final status = await run(exportSpec(contents));
+
+        expect(status.lifecycle, FullBackupJobLifecycle.done);
+        expect(status.skippedFiles, 1);
+        final zip = readZip(target());
+        expect(zip.keys, contents.keys.where((n) => n != name));
+        for (final other in zip.keys) {
+          expect(zip[other], contents[other], reason: other);
+        }
+      });
+    }
+
+    test('a backup without its database is no backup', () async {
+      final spec = exportSpec(seedLibrary());
+      File(p.join(root.path, library[3].$1)).deleteSync();
+      final status = await run(spec);
+      expect(status.lifecycle, FullBackupJobLifecycle.failed);
+      expect(status.error, 'io_error');
+      expect(target().existsSync(), isFalse);
+    });
+
+    test('files shorter than planned or missing before are reported', () async {
+      final contents = seedLibrary();
+      File(p.join(root.path, library[5].$1)).writeAsBytesSync([1, 2, 3]);
+      final status = await run({...exportSpec(contents), 'missingFiles': 12});
+      expect(status.skippedFiles, 13);
+      expect(readZip(target())[library[5].$2], [1, 2, 3]);
+    });
+
     test('a second commit while one runs is refused', () async {
       final spec = exportSpec(seedLibrary());
       await job.commitJob(spec);

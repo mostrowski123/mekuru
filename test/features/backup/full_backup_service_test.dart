@@ -291,6 +291,41 @@ void main() {
         expect(planNames().any((n) => n.contains('/pages/')), isFalse);
         expect(planNames(), contains('Manga/External manga/pages_cache.json'));
         expect(writtenManifest().externalMangaCount, 0);
+        expect(jobs.committed.single['missingFiles'], 0);
+
+        // With pages Mekuru knows of, the user is told how many are missing.
+        jobs.committed.clear();
+        write(
+          p.join(booksDir().path, 'manga_2_bbbbbbbb', 'pages_cache.json'),
+          jsonEncode({
+            'safTreeUri': 'content://tree/manga',
+            'safImageDirRelativePath': 'Manga/Vol 1',
+            'pages': [
+              {'imageFileName': '001.jpg'},
+              {'imageFileName': '002.jpg'},
+              {'imageFileName': 'ch2/001.jpg'},
+            ],
+          }),
+        );
+        await service.prepareExport(
+          FullBackupTarget.file(p.join(root.path, 'o.zip')),
+        );
+        expect(jobs.committed.single['missingFiles'], 3);
+
+        // One page of two is left, and the chapter folder lists the same one.
+        jobs.committed.clear();
+        treePages = const [
+          SafTreeFile(
+            name: '001.jpg',
+            uri: 'content://1',
+            size: 1,
+            lastModified: 0,
+          ),
+        ];
+        await service.prepareExport(
+          FullBackupTarget.file(p.join(root.path, 'o.zip')),
+        );
+        expect(jobs.committed.single['missingFiles'], 1);
       },
     );
 

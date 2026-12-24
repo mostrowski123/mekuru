@@ -8,7 +8,8 @@ import org.json.JSONObject
  *
  * Export: [displayName] is the final file name; [treeUri] the SAF folder (or
  * [targetPath] a plain path for tests and fallbacks); [docUri] the `.partial`
- * document created at commit. Restore: [sourceUri] the archive (a
+ * document created at commit, [missingFiles] how many files were already
+ * found missing when the plan was made. Restore: [sourceUri] the archive (a
  * `content://` or `file://` URI), [stagingPath] where it is unpacked,
  * [folders] the archive's zip-prefix to device-directory map and
  * [manifestJson] the text that becomes the EXTRACTED marker.
@@ -24,6 +25,7 @@ data class JobSpec(
     val totalBytes: Long = 0L,
     val folders: Map<String, String> = emptyMap(),
     val manifestJson: String? = null,
+    val missingFiles: Int = 0,
 ) {
     val isExport: Boolean get() = kind == KIND_EXPORT
 
@@ -38,6 +40,7 @@ data class JobSpec(
         .put("totalBytes", totalBytes)
         .put("folders", JSONObject(folders))
         .putOpt("manifestJson", manifestJson)
+        .put("missingFiles", missingFiles)
 
     companion object {
         const val KIND_EXPORT = "export"
@@ -59,6 +62,7 @@ data class JobSpec(
                 totalBytes = json.optLong("totalBytes", 0L),
                 folders = folders,
                 manifestJson = json.text("manifestJson"),
+                missingFiles = json.optInt("missingFiles", 0),
             )
         }
 

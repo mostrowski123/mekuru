@@ -210,6 +210,7 @@ class FullBackupService implements FullBackupApi {
       await _commit({
         'kind': 'export',
         'totalBytes': totalBytes,
+        'missingFiles': linked.missing,
         ...switch (target) {
           FullBackupTreeTarget(:final treeUri) => {
             'displayName': exportFileName(createdAt.toLocal()),
@@ -260,15 +261,15 @@ class FullBackupService implements FullBackupApi {
   /// through the folder grants at export time and filed under
   /// `Manga/<Title>/pages/`. A folder that cannot be listed any more (grant
   /// revoked, card removed) contributes nothing, and that manga stays linked
-  /// in the restored library as it always did.
-  Future<({List<FullBackupPlanEntry> entries, int mangaCount})> _linkedPages(
-    List<LinkedMangaSource> sources,
-  ) async {
+  /// in the restored library; its pages are counted as missing, for the user
+  /// to be told.
+  Future<({List<FullBackupPlanEntry> entries, int mangaCount, int missing})>
+  _linkedPages(List<LinkedMangaSource> sources) async {
     // The image folder, and each chapter folder below it that holds pages:
     // a listing returns a folder's own files only.
     final folders = [
       for (final source in sources)
-        for (final subfolder in ['', ...source.pageSubfolders])
+        for (final subfolder in source.pagesByFolder.keys)
           (source: source, subfolder: subfolder),
     ];
     // Each listing is a resolve plus a children query on its own thread;
@@ -292,11 +293,13 @@ class FullBackupService implements FullBackupApi {
 
     final entries = <FullBackupPlanEntry>[];
     final withPages = <LinkedMangaSource>{};
+    var missing = 0;
     for (var i = 0; i < folders.length; i++) {
       final (:source, :subfolder) = folders[i];
       final pages =
           listings[i].where((f) => CbzParser.isImageFile(f.name)).toList()
             ..sort((a, b) => a.name.compareTo(b.name));
+      missing += math.max(0, source.pagesByFolder[subfolder]! - pages.length);
       if (pages.isEmpty) continue;
       withPages.add(source);
       for (final page in pages) {
@@ -315,7 +318,7 @@ class FullBackupService implements FullBackupApi {
         );
       }
     }
-    return (entries: entries, mangaCount: withPages.length);
+    return (entries: entries, mangaCount: withPages.length, missing: missing);
   }
 
   static const _listingConcurrency = 4;

@@ -95,7 +95,7 @@ If Mekuru is closed or the phone restarts during a backup or restore, it continu
 
 The file is named `mekuru-full-backup-<date>-<time>.zip`. While it is being written, its name ends in `.partial`, so a half-finished file is never mistaken for a backup.
 
-Manga that you linked from a folder outside Mekuru are copied from that folder into the backup. If Mekuru can no longer read the folder (for example, the SD card was removed), that manga is saved without its pages.
+Manga that you linked from a folder outside Mekuru are copied from that folder into the backup. If Mekuru can no longer read the folder (for example, the SD card was removed), that manga is saved without its pages, and Mekuru tells you how many files were skipped.
 
 **Restore a full backup**
 

@@ -13,7 +13,8 @@ import org.json.JSONObject
  * so the journal can only ever under-report progress, never invent it.
  *
  * Export lines: `{"e":i,"n":name,"mt":ms,"crc":..,"cs":..,"s":..,"off":..}`
- * for a written entry, `{"e":i,"skip":1}` for a source file that vanished,
+ * for a written entry, `{"e":i,"skip":1}` for a source file
+ * that could not be read, or not whole,
  * `{"ckpt":endOffset,"next":i,"done":bytes}`, `{"resume":1}` at every
  * resume, `{"finished":1,"bytes":n}` once the central directory is on disk.
  * Restore lines: `{"n":relPath}` per extracted file, `{"ckpt":1,"done":bytes}`,
@@ -89,6 +90,11 @@ class ZipJournal(val file: File) {
                 line.has(KEY_FINISHED) -> {
                     finished = true
                     finishedBytes = line.optLong("bytes", 0L)
+                }
+                // What follows is written over whatever lost its checkpoint.
+                line.has(KEY_RESUME) -> {
+                    pendingRecords.clear()
+                    pendingSkips = 0
                 }
                 line.has("skip") -> pendingSkips++
                 line.has("e") -> pendingRecords.add(

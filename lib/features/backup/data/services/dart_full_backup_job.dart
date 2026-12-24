@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mekuru/core/platform/full_backup_job_api.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/backup/data/services/full_backup_service.dart';
 import 'package:mekuru/features/backup/data/services/full_backup_zip.dart';
 import 'package:mekuru/features/backup/data/services/staged_full_restore.dart';
@@ -27,10 +29,16 @@ import 'package:path/path.dart' as p;
 /// - nothing here keeps iOS from suspending the app mid-job; the caller
 ///   holds the screen awake or a background task until [finished].
 class DartFullBackupJob implements FullBackupJobApi {
-  DartFullBackupJob({required this.root});
+  DartFullBackupJob({
+    required this.root,
+    @visibleForTesting this.openSource = _openFile,
+  });
 
   /// The app-support directory: `full_backup_job/` lives under it.
   final Directory root;
+
+  final Stream<List<int>> Function(File file) openSource;
+  static Stream<List<int>> _openFile(File file) => file.openRead();
 
   static const _partialSuffix = '.partial';
 
@@ -195,7 +203,13 @@ class DartFullBackupJob implements FullBackupJobApi {
       }
     }
 
-    var skipped = 0;
+    // Entries a restore cannot do without; any other is left out and counted.
+    const required = {
+      FullBackupManifest.manifestEntry,
+      FullBackupManifest.databaseEntry,
+      FullBackupManifest.settingsEntry,
+    };
+    var skipped = (spec['missingFiles'] as num?)?.toInt() ?? 0;
     final out = await partial.open(mode: FileMode.write);
     final writer = FullBackupZipWriter(out);
     try {
@@ -203,20 +217,34 @@ class DartFullBackupJob implements FullBackupJobApi {
         if (line.trim().isEmpty) continue;
         _gate();
         final entry = jsonDecode(line) as Map<String, dynamic>;
+        final name = entry['n'] as String;
         final source = File(_filePath(entry['p'] as String));
-        // A source that vanished since the plan was made is never fatal.
-        if (!source.existsSync()) {
-          skipped++;
-          continue;
+        final start = writer.offset;
+        final before = _done;
+        var complete = false;
+        try {
+          await writer.add(
+            name,
+            (entry['m'] as num?)?.toInt() ?? 0,
+            (entry['l'] as num).toInt(),
+            openSource(source).handleError(
+              (Object _) => throw const _SourceUnreadable(),
+              test: (e) => e is FileSystemException,
+            ),
+            onBytes: _onBytes,
+          );
+          _entries = writer.entries;
+          // Shorter than planned: kept, and counted with the skipped.
+          complete = _done - before >= (entry['s'] as num).toInt();
+        } on _SourceUnreadable {
+          await out.setPosition(start);
+          await out.truncate(start);
+          writer.offset = start;
+          _done = before;
         }
-        await writer.add(
-          entry['n'] as String,
-          (entry['m'] as num?)?.toInt() ?? 0,
-          (entry['l'] as num).toInt(),
-          source.openRead(),
-          onBytes: _onBytes,
-        );
-        _entries = writer.entries;
+        if (complete) continue;
+        if (required.contains(name)) throw const _JobFailed('io_error');
+        skipped++;
       }
       _gate();
       _phase = 'finishing';
@@ -359,6 +387,11 @@ class DartFullBackupJob implements FullBackupJobApi {
 
 class _Cancelled implements Exception {
   const _Cancelled();
+}
+
+/// The file being backed up, not the backup, failed while it was read.
+class _SourceUnreadable implements Exception {
+  const _SourceUnreadable();
 }
 
 class _JobFailed implements Exception {

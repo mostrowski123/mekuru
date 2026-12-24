@@ -1,6 +1,8 @@
 package moe.matthew.mekuru.backup
 
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.io.RandomAccessFile
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -238,6 +240,137 @@ class ExportJobTest {
         val zip = JobTestSupport.readZip(target)
         assertFalse(zip.containsKey(plan[3].name))
         assertArrayEquals(File(plan[4].path).readBytes(), zip[plan[4].name])
+    }
+
+    /** A source that gives [good] bytes, then an error, as a failing card does. */
+    private fun failingAfter(good: Int, name: String, seekable: Boolean = true): JobIo {
+        val bad = plan.single { it.name == name }.path
+        val files = FileJobIo(seekable)
+        return object : JobIo by files {
+            override fun openEntry(path: String): InputStream? = if (path != bad) {
+                files.openEntry(path)
+            } else {
+                object : InputStream() {
+                    var left = good
+
+                    override fun read(): Int = if (left-- > 0) 7 else throw IOException("EIO")
+
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (left <= 0) throw IOException("EIO")
+                        val n = minOf(left, len)
+                        left -= n
+                        return n
+                    }
+                }
+            }
+        }
+    }
+
+    private fun assertAllBut(name: String, result: Map<String, Any?>) {
+        assertEquals(JobStore.STATUS_DONE, result["status"])
+        assertEquals(1, result["skippedFiles"])
+        val rest = expected() - name
+        for (zip in listOf(JobTestSupport.readZip(target), JobTestSupport.readZipSequential(target))) {
+            assertEquals(rest.keys.toList(), zip.keys.toList())
+            for ((other, bytes) in rest) assertArrayEquals(other, bytes, zip[other])
+        }
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsSkippedAndTheRestIsWhole() {
+        // At once, and after it had filled more than a buffer or two.
+        for (good in listOf(0, 100 * 1024)) {
+            JobTestSupport.writePlan(store, plan)
+            val io = failingAfter(good, "Books/メロス/本.epub")
+            commit(io)
+            assertAllBut("Books/メロス/本.epub", run(io))
+        }
+    }
+
+    @Test
+    fun aTargetThatCannotSeekSkipsAFileThatFailsAtOnce() {
+        val io = failingAfter(0, "Books/メロス/本.epub", seekable = false)
+        commit(io)
+        assertAllBut("Books/メロス/本.epub", run(io))
+    }
+
+    @Test
+    fun aTargetThatCannotSeekKeepsWhatItHasOfAFileThatFailsLater() {
+        val io = failingAfter(100 * 1024, "Books/メロス/本.epub", seekable = false)
+        commit(io)
+        val result = run(io)
+        assertEquals(1, result["skippedFiles"])
+        assertEquals(plan.size, result["entries"])
+        val zip = JobTestSupport.readZipSequential(target)
+        assertEquals(100 * 1024, zip["Books/メロス/本.epub"]!!.size)
+        assertArrayEquals(expected()["Manga/漫画/001.jpg"], zip["Manga/漫画/001.jpg"])
+    }
+
+    @Test
+    fun aSourceItsProviderRefusesIsSkipped() {
+        val files = FileJobIo()
+        val io = object : JobIo by files {
+            override fun openEntry(path: String): InputStream? =
+                if (path == plan[3].path) throw IllegalArgumentException("Missing file") else files.openEntry(path)
+        }
+        commit(io)
+        assertAllBut(plan[3].name, run(io))
+    }
+
+    @Test
+    fun aBackupWithoutItsDatabaseIsNoBackup() {
+        val io = failingAfter(0, ZipLayout.DATABASE)
+        store.writeSpec(io.createPartial(spec))
+        assertEquals(FullBackupJobRunner.Outcome.Failed("io_error"), FullBackupJobRunner(store, io).run(store.readSpec()!!))
+        assertFalse(target.exists())
+    }
+
+    @Test
+    fun aFileShorterThanPlannedIsKeptButReported() {
+        File(plan[3].path).writeBytes(ByteArray(10))
+        commit()
+        // Interrupted after that file: the count survives a resume.
+        try {
+            run(control = JobControl().apply { abortAfterBytes = 300 * 1024L + 100 })
+            fail("expected the abort")
+        } catch (_: AbortedForTestException) {
+        }
+        val result = run()
+        assertEquals(1, result["skippedFiles"])
+        assertEquals(plan.size, result["entries"])
+    }
+
+    @Test
+    fun filesMissingBeforeTheJobBeganAreReported() {
+        spec = spec.copy(missingFiles = 12)
+        commit()
+        assertEquals(12, run()["skippedFiles"])
+    }
+
+    @Test
+    fun aJobWhosePlanIsGoneWritesNothing() {
+        commit()
+        store.planFile.delete()
+        assertEquals(FullBackupJobRunner.Outcome.Failed("bad_job"), FullBackupJobRunner(store, FileJobIo()).run(store.readSpec()!!))
+        assertFalse(target.exists())
+    }
+
+    @Test
+    fun aBatchThatLostItsCheckpointIsNotListedTwice() {
+        commit()
+        val writer = ResumableZipWriter(java.io.ByteArrayOutputStream(), 0L)
+        val lines = plan.take(2).mapIndexed { i, e ->
+            ZipJournal.entryLine(i, writer.add(e.name, e.mtime, e.level, File(e.path).inputStream()))
+        }
+        ZipJournal(store.journalFile).append(lines)
+        val runner = FullBackupJobRunner(store, FileJobIo())
+        assertEquals(JobStore.Recovery.Resume, runner.recover())
+        try {
+            run(control = JobControl().apply { abortAfterBytes = 200 * 1024 })
+            fail("expected the abort")
+        } catch (_: AbortedForTestException) {
+        }
+        assertComplete(run())
     }
 
     @Test

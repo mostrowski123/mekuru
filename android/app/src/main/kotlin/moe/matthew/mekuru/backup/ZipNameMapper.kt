@@ -21,6 +21,9 @@ object ZipLayout {
     const val FONTS_DIR = "fonts"
     const val FONTS_PREFIX = DATA_PREFIX + FONTS_DIR + "/"
     const val BOOKS_DIR = "books"
+
+    /** Entries a restore cannot do without. */
+    val REQUIRED = setOf(MANIFEST, DATABASE, SETTINGS)
 }
 
 /**

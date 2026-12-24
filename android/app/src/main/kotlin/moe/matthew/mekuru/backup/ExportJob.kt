@@ -1,5 +1,8 @@
 package moe.matthew.mekuru.backup
 
+import java.io.IOException
+import java.io.InputStream
+
 /**
  * Streams the planned files into the partial document, checkpointing the
  * journal every [CHECKPOINT_BYTES] or [CHECKPOINT_ENTRIES], and finishes by
@@ -11,8 +14,12 @@ package moe.matthew.mekuru.backup
  * - `finished` recorded: only the rename is left;
  * - partial gone (deleted by the user) or a target that cannot seek: a fresh
  *   partial is created and the archive starts over;
- * - a source that vanished (a deleted file, a revoked folder grant): counted
- *   as skipped, never fatal.
+ * - a source that vanished or cannot be read (a deleted file, a revoked folder
+ *   grant, a failing card): counted as skipped, never fatal, unless a restore
+ *   could do nothing without it ([ZipLayout.REQUIRED]);
+ * - a source shorter than planned: kept, and counted with them. So is what
+ *   could be read of one that fails halfway, where the target cannot seek
+ *   back to before it.
  *
  * Throws [CancelledException] / [PausedException] / [AbortedForTestException]
  * through from [JobControl.gate]; the service decides what to do with the
@@ -56,7 +63,7 @@ class ExportJob(
             }
             sink.use { s ->
                 if (s.seekable) s.truncateTo(state.ckptOffset)
-                val writer = ResumableZipWriter(s.stream, state.ckptOffset)
+                var writer = ResumableZipWriter(s.stream, state.ckptOffset)
                 val records = ArrayList(state.records)
                 val pending = ArrayList<String>()
                 var sinceCheckpoint = 0L
@@ -70,17 +77,20 @@ class ExportJob(
                     sinceCheckpoint = 0L
                 }
 
-                while (index < plan.size) {
-                    control.gate()
-                    val entry = plan[index]
-                    val input = io.openEntry(entry.path)
-                    if (input == null) {
-                        skipped++
-                        pending.add(ZipJournal.skipLine(index))
-                    } else {
-                        input.use { stream ->
-                            val base = control.done
-                            val record = writer.add(
+                /** The entry as written, or null when its source cannot be read: then no byte of it stays. */
+                fun write(entry: PlanEntry): ResumableZipWriter.EntryRecord? {
+                    val source = try {
+                        io.openEntry(entry.path)
+                    } catch (_: Exception) {
+                        // Not only IOException: for a file deleted under a folder
+                        // grant, Android's provider throws IllegalArgumentException.
+                        null
+                    } ?: return null
+                    val base = control.done
+                    val start = writer.offset
+                    return try {
+                        (if (s.seekable) source else EndsOnErrorInputStream(source)).use { stream ->
+                            writer.add(
                                 entry.name,
                                 entry.mtime,
                                 entry.level,
@@ -88,11 +98,32 @@ class ExportJob(
                                 onBytes = { control.done = base + it },
                                 gate = control::gate,
                             )
-                            records.add(record)
-                            entries++
-                            pending.add(ZipJournal.entryLine(index, record))
-                            sinceCheckpoint += record.size
                         }
+                    } catch (_: SourceReadException) {
+                        if (writer.offset > start) {
+                            s.stream.flush()
+                            s.truncateTo(start)
+                            writer = ResumableZipWriter(s.stream, start)
+                        }
+                        control.done = base
+                        null
+                    }
+                }
+
+                while (index < plan.size) {
+                    control.gate()
+                    val entry = plan[index]
+                    val record = write(entry)
+                    if (record == null || record.size < entry.size) {
+                        if (entry.name in ZipLayout.REQUIRED) throw JobFailedException("io_error")
+                        skipped++
+                        pending.add(ZipJournal.skipLine(index))
+                    }
+                    if (record != null) {
+                        records.add(record)
+                        entries++
+                        pending.add(ZipJournal.entryLine(index, record))
+                        sinceCheckpoint += record.size
                     }
                     index++
                     if (sinceCheckpoint >= checkpointBytes || pending.size >= checkpointEntries) checkpoint()
@@ -113,13 +144,28 @@ class ExportJob(
                 "location" to finalized.location,
                 "bytes" to outputBytes,
                 "entries" to entries,
-                "skippedFiles" to skipped,
+                "skippedFiles" to skipped + spec.missingFiles,
                 "renamed" to finalized.renamed,
             ),
         )
         store.writeResult(result)
         store.clearJobFiles()
         return result
+    }
+
+    /** Ends where [source] fails, once it has given anything. */
+    private class EndsOnErrorInputStream(private val source: InputStream) : InputStream() {
+        private var started = false
+
+        override fun read(): Int = throw UnsupportedOperationException("read a buffer")
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = try {
+            source.read(b, off, len).also { started = true }
+        } catch (e: IOException) {
+            if (started) -1 else throw e
+        }
+
+        override fun close() = source.close()
     }
 
     companion object {
