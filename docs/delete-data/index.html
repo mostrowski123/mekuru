@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>How to Delete Your Data - Mekuru</title>
-  <meta name="description" content="How to request deletion of account and OCR-related data associated with Mekuru.">
+  <meta name="description" content="How to ask for your Mekuru data to be deleted, which data is deleted, and which is kept.">
   <link rel="canonical" href="https://mekuru.matthew.moe/delete-data/">
   <link rel="icon" href="../icon.png" type="image/png">
   <style>
@@ -41,6 +41,11 @@
       margin-bottom: 10px;
     }
 
+    ul.bullets {
+      padding-left: 20px;
+      list-style-type: disc;
+    }
+
     @media (max-width: 600px) {
       h1,
       h2 {
@@ -56,8 +61,8 @@
 </head>
 <body>
   <div class="container">
-    <h1>How to Delete Your Data</h1>
-    <p>If you wish to delete your data, you can do so by following the steps below:</p>
+    <h1>How to Delete Your Mekuru Data</h1>
+    <p>If you wish to delete your data from the Mekuru app, you can do so by following the steps below:</p>
     <h2>Automated Method</h2>
     <p>Click the link below to send an automated data deletion request:</p>
     <p><a href="mailto:mekuru@matthew.moe?subject=Data%20deletion%20request">Send Data Deletion Request</a></p>
@@ -67,7 +72,32 @@
       <li>Step 1: Log in to your email.</li>
       <li>Step 2: Create a new email with recipient "mekuru@matthew.moe".</li>
       <li>Step 3: Set the email title to "Data deletion request".</li>
+      <li>Step 4: Send the email.</li>
     </ul>
+    <h2>What to Write in the Email</h2>
+    <p>
+      If you have sent feedback from the app, write the name or email address you typed in the feedback form.
+      Crash reports and usage statistics have only a randomly generated installation identifier, not your name.
+      Your feedback is what lets us find the ones from your device.
+    </p>
+    <h2>What We Delete</h2>
+    <ul class="bullets">
+      <li>Feedback you sent: your message, and the name and email address you typed.</li>
+      <li>Crash reports and usage statistics from your device, when we can match them to you.</li>
+      <li>Your account from an older version of Mekuru, if you signed in with Google for Pro or remote OCR.</li>
+    </ul>
+    <p>We keep crash reports, feedback, and usage statistics indefinitely unless you ask us to delete them.</p>
+    <h2>What We Can't Delete for You</h2>
+    <ul class="bullets">
+      <li>
+        Data on your device: your books, dictionaries, saved words, lookup history, reading progress, and settings.
+        We don't have it. Uninstall Mekuru to remove it from your device.
+      </li>
+      <li>Backup files you saved, and backups your device makes to your own Google or Apple account.</li>
+      <li>The record of a Pro purchase that Google Play or the App Store keeps.</li>
+      <li>Data in services you connected, such as Komga, Kavita, WaniKani, or your own OCR server.</li>
+    </ul>
+    <p>The <a href="/privacy">Privacy Policy</a> describes all the data Mekuru uses.</p>
     <p><a href="/">Back to Mekuru</a></p>
   </div>
 </body>
