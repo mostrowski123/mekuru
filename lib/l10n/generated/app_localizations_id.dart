@@ -3808,14 +3808,14 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get catalogJmdictInstalledTitle => 'You already have JMdict';
+  String get catalogJmdictInstalledTitle => 'Anda sudah memiliki JMdict';
 
   @override
   String get catalogJmdictInstalledBody =>
-      'Jitendex is built on JMdict, so with both installed you\'ll see most definitions twice. Jitendex has a clearer layout and example sentences.\n\nReplace JMdict deletes JMdict once Jitendex has finished installing. You can download JMdict again anytime from More Dictionaries.';
+      'Jitendex berbasis JMdict, jadi jika keduanya terinstal, Anda akan melihat sebagian besar definisi dua kali. Jitendex memiliki tata letak yang lebih jelas dan contoh kalimat.\n\n\"Ganti JMdict\" menghapus JMdict setelah Jitendex selesai diinstal. Anda dapat mengunduh JMdict lagi kapan saja dari \"Kamus Lainnya\".';
 
   @override
-  String get catalogReplaceJmdict => 'Replace JMdict';
+  String get catalogReplaceJmdict => 'Ganti JMdict';
 
   @override
   String youFreeBooksSubtitle({required int classics, required int readers}) {

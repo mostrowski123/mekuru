@@ -3622,14 +3622,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get catalogJmdictInstalledTitle => 'You already have JMdict';
+  String get catalogJmdictInstalledTitle => '你已安装 JMdict';
 
   @override
   String get catalogJmdictInstalledBody =>
-      'Jitendex is built on JMdict, so with both installed you\'ll see most definitions twice. Jitendex has a clearer layout and example sentences.\n\nReplace JMdict deletes JMdict once Jitendex has finished installing. You can download JMdict again anytime from More Dictionaries.';
+      'Jitendex 基于 JMdict，因此同时安装两者时，大多数释义会显示两次。Jitendex 排版更清晰，并附有例句。\n\n选择“替换 JMdict”后，JMdict 会在 Jitendex 安装完成时删除。你可以随时从“更多词典”重新下载 JMdict。';
 
   @override
-  String get catalogReplaceJmdict => 'Replace JMdict';
+  String get catalogReplaceJmdict => '替换 JMdict';
 
   @override
   String youFreeBooksSubtitle({required int classics, required int readers}) {
@@ -8320,14 +8320,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get catalogJmdictInstalledTitle => 'You already have JMdict';
+  String get catalogJmdictInstalledTitle => '你已安装 JMdict';
 
   @override
   String get catalogJmdictInstalledBody =>
-      'Jitendex is built on JMdict, so with both installed you\'ll see most definitions twice. Jitendex has a clearer layout and example sentences.\n\nReplace JMdict deletes JMdict once Jitendex has finished installing. You can download JMdict again anytime from More Dictionaries.';
+      'Jitendex 基于 JMdict，因此同时安装两者时，大多数释义会显示两次。Jitendex 排版更清晰，并附有例句。\n\n选择“替换 JMdict”后，JMdict 会在 Jitendex 安装完成时删除。你可以随时从“更多词典”重新下载 JMdict。';
 
   @override
-  String get catalogReplaceJmdict => 'Replace JMdict';
+  String get catalogReplaceJmdict => '替换 JMdict';
 
   @override
   String youFreeBooksSubtitle({required int classics, required int readers}) {
