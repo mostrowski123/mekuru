@@ -318,12 +318,14 @@ void main() {
       return OpenedFile(uri: 'content://$name', name: name);
     }
 
-    List<int> comic(String page) {
+    // Made once each: a zip made again a second later is another file.
+    final comics = <String, List<int>>{};
+    List<int> comic(String page) => comics.putIfAbsent(page, () {
       final bytes = [...testCoverJpegBytes, ...utf8.encode(page)];
       return ZipEncoder().encode(
         Archive()..addFile(ArchiveFile('$page.jpg', bytes.length, bytes)),
       );
-    }
+    });
 
     Future<Book?> open(
       List<OpenedFile> files, {
