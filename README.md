@@ -12,7 +12,7 @@ Mekuru is a Japanese-first EPUB and manga reader for Android and iOS, built with
   <img src="docs/documentation/screenshots/library-screen-imported-books-and-manga.jpg" alt="Library" width="200">
   <img src="docs/documentation/screenshots/epub-reader-navigation-view.jpg" alt="EPUB Reader" width="200">
   <img src="docs/documentation/screenshots/dictionary-lookup-grouped-results.jpg" alt="Dictionary Lookup" width="200">
-  <img src="docs/documentation/screenshots/manga-reader-spread-settings.jpg" alt="Manga Reader" width="200">
+  <img src="docs/documentation/screenshots/manga-reader-page.jpg" alt="Manga Reader" width="200">
 </p>
 
 **[Homepage](https://mekuru.matthew.moe/)** | **[Documentation](https://mekuru.matthew.moe/documentation/)** | **[Google Play](https://play.google.com/store/apps/details?id=moe.matthew.mekuru)** | **[App Store](https://apps.apple.com/us/app/mekuru-japanese-manga-reader/id6814013845)**
