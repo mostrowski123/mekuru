@@ -53,7 +53,7 @@ Mekuru makes the backup when you open the app and one is due. It keeps the last 
 1. Tap **Import reading data (.mekuru)** and pick the file. To use a backup from the history instead, tap the menu next to it, then tap **Restore**.
 2. Mekuru asks **Import reading data?**. **Queue dictionary settings from this backup** is ticked, so your dictionary order comes back too. Clear the box to keep the order you have now.
 3. Tap **Restore**.
-4. If some books already have reading data on this device, Mekuru lists them under **Conflicting Books**. Select the ones the backup should overwrite and tap **Overwrite**. The button shows how many you selected. Or tap **Skip All** to keep what is on this device.
+4. If some books already have reading data on this device, Mekuru lists them under **Conflicting Books**, with how far you read in the backup and on this device. Books you read more recently in the backup are already selected. Select the ones the backup should overwrite and tap **Overwrite**. The button shows how many you selected. Or tap **Skip All** to keep what is on this device.
 
 What happens to your data:
 
@@ -112,8 +112,8 @@ If you left the app during the restore, a notification tells you when it is read
 
 1. Tap **Export full backup (.zip)…**.
 2. Keep Mekuru open on screen until the backup finishes. The screen stays on while it runs. If Mekuru closes, nothing resumes: start the backup again.
-3. When the backup is ready, the Files picker opens. Choose where to save it, for example in On My iPhone or iCloud Drive. If you close the picker without saving, tap **Save backup…** to choose again.
-4. Tap **Done**. A backup you did not save is deleted.
+3. When the backup is ready, the Files picker opens. Choose where to save it, for example in On My iPhone or iCloud Drive. If you close the picker without saving, the page says **Backup not saved yet**: tap **Save backup…** to choose again, or **Close without saving** to delete the backup.
+4. Tap **Done** once the backup is saved.
 
 Mekuru writes the backup inside the app before you save it, so your device needs free space about the size of your library.
 

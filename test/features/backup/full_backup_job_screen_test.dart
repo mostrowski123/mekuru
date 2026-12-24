@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -424,5 +426,73 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(FullBackupJobScreen), findsNothing);
+  });
+
+  group('an iOS export that is still inside the app', () {
+    late Directory temp;
+    late File zip;
+
+    setUp(() {
+      temp = Directory.systemTemp.createTempSync('unsaved_export_');
+      zip = File('${temp.path}/mekuru-full-backup.zip')..writeAsStringSync('z');
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    FullBackupJobStatus done() => FullBackupJobStatus(
+      lifecycle: FullBackupJobLifecycle.done,
+      bytes: 2048,
+      location: zip.path,
+    );
+
+    testWidgets('is not called saved, and is deleted only when confirmed', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await pumpGate(tester, status: done());
+
+      expect(find.text(l10n.backupFullNotSavedTitle), findsOneWidget);
+      expect(
+        find.text(l10n.backupFullNotSaved(size: formatBytes(2048))),
+        findsOneWidget,
+      );
+      expect(find.textContaining('saved ('), findsNothing);
+      expect(find.text(l10n.backupFullJobDone), findsNothing);
+
+      await tester.tap(find.text(l10n.backupFullDiscardButton));
+      await tester.pump();
+      expect(find.text(l10n.backupFullDiscardConfirm), findsOneWidget);
+      expect(zip.existsSync(), isTrue);
+
+      await tester.tap(find.text(l10n.commonCancel));
+      await tester.pump();
+      expect(find.text(l10n.backupFullSaveButton), findsOneWidget);
+      expect(zip.existsSync(), isTrue);
+
+      await tester.tap(find.text(l10n.backupFullDiscardButton));
+      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(find.text(l10n.commonDelete));
+        while (zip.existsSync()) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('the app').hitTestable(), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('is called saved once it has left the app', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final status = done();
+      zip.deleteSync();
+      await pumpGate(tester, status: status);
+      expect(find.text(l10n.backupFullJobExportDoneTitle), findsOneWidget);
+      expect(
+        find.text(l10n.backupFullExported(size: formatBytes(2048))),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.backupFullJobDone), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
   });
 }

@@ -100,6 +100,14 @@ class FullBackupJobScreen extends ConsumerStatefulWidget {
 
 class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
   bool _confirmingCancel = false;
+  bool _confirmingDiscard = false;
+
+  /// iOS writes the zip inside the app, and the user then says where it
+  /// goes: until the file has left, there is no backup to speak of.
+  static bool _isUnsaved(FullBackupJobStatus status) =>
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      status.location != null &&
+      File(status.location!).existsSync();
 
   @override
   Widget build(BuildContext context) {
@@ -138,9 +146,11 @@ class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
                             FullBackupJobStage.terminal,
                             FullBackupJobLifecycle.done,
                           ) =>
-                            isExport
-                                ? l10n.backupFullJobExportDoneTitle
-                                : l10n.backupFullJobRestoreDoneTitle,
+                            !isExport
+                                ? l10n.backupFullJobRestoreDoneTitle
+                                : _isUnsaved(state.status)
+                                ? l10n.backupFullNotSavedTitle
+                                : l10n.backupFullJobExportDoneTitle,
                           // Failed or cancelled: no longer under way.
                           (FullBackupJobStage.terminal, _) =>
                             l10n.backupFullSectionTitle,
@@ -217,40 +227,18 @@ class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
       }, style: theme.textTheme.bodyMedium),
       const SizedBox(height: 24),
       if (cancellable && _confirmingCancel)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              isExport
-                  ? l10n.backupFullJobCancelConfirmExport
-                  : l10n.backupFullJobCancelConfirmRestore,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => setState(() => _confirmingCancel = false),
-                  child: Text(l10n.backupFullJobKeepGoing),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error,
-                    foregroundColor: theme.colorScheme.onError,
-                  ),
-                  onPressed: () {
-                    setState(() => _confirmingCancel = false);
-                    ref.read(fullBackupJobProvider.notifier).cancel();
-                  },
-                  child: Text(l10n.backupFullJobStop),
-                ),
-              ],
-            ),
-          ],
+        ..._confirm(
+          theme,
+          question: isExport
+              ? l10n.backupFullJobCancelConfirmExport
+              : l10n.backupFullJobCancelConfirmRestore,
+          keep: l10n.backupFullJobKeepGoing,
+          onKeep: () => setState(() => _confirmingCancel = false),
+          act: l10n.backupFullJobStop,
+          onAct: () {
+            setState(() => _confirmingCancel = false);
+            ref.read(fullBackupJobProvider.notifier).cancel();
+          },
         )
       else if (cancellable)
         Align(
@@ -262,6 +250,39 @@ class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
         ),
     ];
   }
+
+  /// A question in the page, as nothing can open above it.
+  List<Widget> _confirm(
+    ThemeData theme, {
+    required String question,
+    required String keep,
+    required VoidCallback onKeep,
+    required String act,
+    required VoidCallback onAct,
+  }) => [
+    Text(
+      question,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.error,
+      ),
+    ),
+    const SizedBox(height: 12),
+    Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        TextButton(onPressed: onKeep, child: Text(keep)),
+        const SizedBox(width: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+          ),
+          onPressed: onAct,
+          child: Text(act),
+        ),
+      ],
+    ),
+  ];
 
   List<Widget> _outcome(
     AppLocalizations l10n,
@@ -293,11 +314,19 @@ class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
 
     switch (status.lifecycle) {
       case FullBackupJobLifecycle.done when isExport:
+        final unsaved = _isUnsaved(status);
         return [
-          line(
-            l10n.backupFullExported(size: formatBytes(status.bytes)),
-            icon: Icons.check_circle_outline,
-          ),
+          if (unsaved)
+            line(
+              l10n.backupFullNotSaved(size: formatBytes(status.bytes)),
+              icon: Icons.warning_amber_rounded,
+              color: theme.colorScheme.error,
+            )
+          else
+            line(
+              l10n.backupFullExported(size: formatBytes(status.bytes)),
+              icon: Icons.check_circle_outline,
+            ),
           if (status.skippedFiles > 0)
             line(
               l10n.backupFullExportedWithSkipped(count: status.skippedFiles),
@@ -311,14 +340,28 @@ class _FullBackupJobScreenState extends ConsumerState<FullBackupJobScreen> {
               color: theme.colorScheme.error,
             ),
           const SizedBox(height: 12),
-          // iOS writes the zip inside the app; until it has been moved out,
-          // offer the picker again (a cancelled picker must not cost the
-          // whole export).
-          if (defaultTargetPlatform == TargetPlatform.iOS &&
-              status.location != null &&
-              File(status.location!).existsSync())
+          if (!unsaved)
+            button(l10n.backupFullJobDone, notifier.dismiss)
+          else if (_confirmingDiscard)
+            ..._confirm(
+              theme,
+              question: l10n.backupFullDiscardConfirm,
+              keep: l10n.commonCancel,
+              onKeep: () => setState(() => _confirmingDiscard = false),
+              act: l10n.commonDelete,
+              onAct: notifier.dismiss,
+            )
+          else ...[
+            // A closed picker must not cost the whole export.
             button(l10n.backupFullSaveButton, notifier.saveExportedZip),
-          button(l10n.backupFullJobDone, notifier.dismiss),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() => _confirmingDiscard = true),
+                child: Text(l10n.backupFullDiscardButton),
+              ),
+            ),
+          ],
         ];
       case FullBackupJobLifecycle.done:
         // iOS reloads in place; Android ends the process.
