@@ -3,6 +3,9 @@ package moe.matthew.mekuru.backup
 import java.io.File
 import java.util.zip.ZipException
 
+/** The job in flight, as the service publishes it for status and cancel. */
+class LiveJob(val spec: JobSpec, val runner: FullBackupJobRunner)
+
 /**
  * Runs one job to an [Outcome] and owns what happens to the files
  * afterwards, so the Android service is a thin wrapper and this stays
@@ -29,12 +32,7 @@ class FullBackupJobRunner(
         data class Failed(val code: String) : Outcome
     }
 
-    /** The kind of the job in flight, for status without another file read. */
-    @Volatile var kind: String? = null
-        private set
-
     fun run(spec: JobSpec): Outcome {
-        kind = spec.kind
         store.lastErrorFile.delete()
         return try {
             if (spec.isExport) ExportJob(store, spec, io, control).run() else RestoreJob(store, spec, io, control).run()

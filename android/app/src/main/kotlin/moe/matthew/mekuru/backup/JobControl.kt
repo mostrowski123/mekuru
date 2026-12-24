@@ -26,7 +26,6 @@ class JobControl {
 
     @Volatile var phase = PHASE_PREPARING
     @Volatile var done = 0L
-    @Volatile var total = 0L
 
     /**
      * Held while a restore writes its EXTRACTED marker and while cancel

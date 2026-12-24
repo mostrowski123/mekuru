@@ -46,6 +46,16 @@ class FullBackupJobRunnerTest {
         assertTrue(target.isFile)
     }
 
+    /** The service publishes a job before its thread gets to run it, and a status poll can land in between. */
+    @Test
+    fun aJobPublishedBeforeItRunsAlreadyHasItsKindAndTotal() {
+        val spec = JobSpec(kind = JobSpec.KIND_RESTORE, stagingPath = store.stagingDir.path, totalBytes = 500L)
+        val status = store.status(LiveJob(spec, FullBackupJobRunner(store, FileJobIo())))
+        assertEquals(JobStore.STATUS_RUNNING, status["status"])
+        assertEquals(JobSpec.KIND_RESTORE, status["kind"])
+        assertEquals(500L, status["total"])
+    }
+
     @Test
     fun cancelDeletesThePartialAndReportsCancelled() {
         val spec = committedExport()

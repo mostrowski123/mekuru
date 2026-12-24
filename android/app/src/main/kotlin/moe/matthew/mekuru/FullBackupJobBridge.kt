@@ -59,14 +59,7 @@ class FullBackupJobBridge(private val activity: Activity) {
                 }
                 runIo(result) { commit(store, JobSpec.fromJson(JSONObject(args))) }
             }
-            "status" -> runIo(result) {
-                val live = FullBackupJobService.live
-                store.status(
-                    live?.let {
-                        JobStore.Live(it.kind ?: JobSpec.KIND_EXPORT, it.control.phase, it.control.done, it.control.total)
-                    },
-                )
-            }
+            "status" -> runIo(result) { store.status(FullBackupJobService.live) }
             "cancel" -> runIo(result) { cancel(store) }
             "consumeResult" -> runIo(result) { store.consumeResult() }
             "requestNotificationPermission" -> requestNotificationPermission(result)
@@ -90,7 +83,7 @@ class FullBackupJobBridge(private val activity: Activity) {
             "abortForTest" -> debugOnly(result) {
                 val after = (call.argument<Number>("afterBytes") ?: 0).toLong()
                 val live = FullBackupJobService.live
-                if (live != null) live.control.abortAfterBytes = after else FullBackupJobService.pendingAbortAfterBytes = after
+                if (live != null) live.runner.control.abortAfterBytes = after else FullBackupJobService.pendingAbortAfterBytes = after
                 result.success(live != null)
             }
             "recoverForTest" -> debugOnly(result) {
@@ -133,7 +126,7 @@ class FullBackupJobBridge(private val activity: Activity) {
     }
 
     private fun cancel(store: JobStore): Boolean {
-        FullBackupJobService.live?.let { return it.requestCancel() }
+        FullBackupJobService.live?.let { return it.runner.requestCancel() }
         val spec = store.readSpec() ?: return false
         if (store.extractedMarker.exists()) return false
         // Paused: no worker to stop, so finish the cancel right here.

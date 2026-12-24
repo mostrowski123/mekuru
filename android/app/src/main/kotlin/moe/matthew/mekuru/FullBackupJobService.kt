@@ -21,6 +21,7 @@ import moe.matthew.mekuru.backup.FullBackupJobRunner
 import moe.matthew.mekuru.backup.JobControl
 import moe.matthew.mekuru.backup.JobSpec
 import moe.matthew.mekuru.backup.JobStore
+import moe.matthew.mekuru.backup.LiveJob
 
 /**
  * Foreground service (type dataSync) that runs the committed full-backup
@@ -70,14 +71,14 @@ class FullBackupJobService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         // Android 15 dataSync budget exhausted: stop now, resume next launch.
-        live?.control?.paused = true
+        live?.runner?.control?.paused = true
         stopForeground(STOP_FOREGROUND_REMOVE)
         notify(plainNotification(getString(R.string.full_backup_notification_paused)))
         stopSelf()
     }
 
     override fun onDestroy() {
-        live?.control?.paused = true
+        live?.runner?.control?.paused = true
         releaseWakeLock()
         super.onDestroy()
     }
@@ -90,7 +91,7 @@ class FullBackupJobService : Service() {
         try {
             if (spec == null) return
             pendingAbortAfterBytes.also { pendingAbortAfterBytes = -1L }.let { if (it >= 0) runner.control.abortAfterBytes = it }
-            live = runner
+            live = LiveJob(spec, runner)
             synchronized(startLock) {
                 jobStarts++
                 startLock.notifyAll()
@@ -130,12 +131,12 @@ class FullBackupJobService : Service() {
         } else {
             getString(R.string.full_backup_notification_restore_title)
         }
+        val total = spec.totalBytes
         val ticker = object : Runnable {
             private var lastPercent: Int? = -1
 
             override fun run() {
                 if (!running.get()) return
-                val total = control.total
                 val done = control.done
                 val percent = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else null
                 // One binder call per visible change, not one per second.
@@ -210,8 +211,8 @@ class FullBackupJobService : Service() {
 
         private val running = AtomicBoolean(false)
 
-        /** The runner of the job in flight, for status and cancel. */
-        @Volatile var live: FullBackupJobRunner? = null
+        /** The job in flight, for status and cancel. */
+        @Volatile var live: LiveJob? = null
             private set
 
         val isRunning: Boolean get() = running.get()

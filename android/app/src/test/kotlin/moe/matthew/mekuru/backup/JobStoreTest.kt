@@ -29,8 +29,10 @@ class JobStoreTest {
         setUp()
         assertEquals(JobStore.STATUS_NONE, store.status(null)["status"])
 
-        val live = JobStore.Live(JobSpec.KIND_EXPORT, JobControl.PHASE_WRITING, 10, 100)
-        assertEquals(mapOf("status" to "running", "kind" to "export", "phase" to "writing", "done" to 10L, "total" to 100L), store.status(live))
+        val live = LiveJob(exportSpec, FullBackupJobRunner(store, FileJobIo()))
+        live.runner.control.phase = JobControl.PHASE_WRITING
+        live.runner.control.done = 10L
+        assertEquals(mapOf("status" to "running", "kind" to "export", "phase" to "writing", "done" to 10L, "total" to 500L), store.status(live))
 
         store.writeSpec(exportSpec)
         ZipJournal(store.journalFile).append(listOf(ZipJournal.ckptLine(90L, 1, 42L)))

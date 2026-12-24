@@ -33,7 +33,6 @@ class RestoreJob(
 
         val journal = ZipJournal(store.journalFile)
         val state = journal.parseRestore()
-        control.total = spec.totalBytes
         control.done = 0L
         control.phase = if (state.names.isEmpty()) JobControl.PHASE_EXTRACTING else JobControl.PHASE_CHECKING
 

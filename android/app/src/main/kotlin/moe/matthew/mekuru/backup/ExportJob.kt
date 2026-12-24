@@ -33,7 +33,6 @@ class ExportJob(
         val plan = store.readPlan()
         val journal = ZipJournal(store.journalFile)
         var state = journal.parseExport()
-        control.total = plan.sumOf { it.size }
         control.done = state.done
         control.phase = JobControl.PHASE_WRITING
 

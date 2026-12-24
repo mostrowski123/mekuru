@@ -48,8 +48,6 @@ class JobStore(val dir: File, val stagingDir: File) {
     /** Progress of a paused job, re-read only when the journal changes. */
     private var pausedDone: Triple<Long, Long, Long>? = null
 
-    data class Live(val kind: String, val phase: String, val done: Long, val total: Long)
-
     sealed interface Recovery {
         object Nothing : Recovery
         object Resume : Recovery
@@ -114,14 +112,14 @@ class JobStore(val dir: File, val stagingDir: File) {
     }
 
     /** What the method channel reports; [live] is the running job, if any. */
-    fun status(live: Live?): Map<String, Any?> {
+    fun status(live: LiveJob?): Map<String, Any?> {
         if (live != null) {
             return mapOf(
                 "status" to STATUS_RUNNING,
-                "kind" to live.kind,
-                "phase" to live.phase,
-                "done" to live.done,
-                "total" to live.total,
+                "kind" to live.spec.kind,
+                "phase" to live.runner.control.phase,
+                "done" to live.runner.control.done,
+                "total" to live.spec.totalBytes,
             )
         }
         readResult()?.let { return it }
