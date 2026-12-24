@@ -1458,11 +1458,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los siguientes libros ya tienen datos de lectura. Selecciona cuáles sobrescribir con los datos de la copia de seguridad:';
 
   @override
-  String backupConflictEntrySubtitle({
-    required String bookType,
-    required int progress,
-  }) {
-    return '$bookType - $progress% en la copia de seguridad';
+  String backupConflictInBackup({required String progress}) {
+    return 'In backup: $progress';
+  }
+
+  @override
+  String backupConflictOnDevice({required String progress}) {
+    return 'On this device: $progress';
   }
 
   @override
@@ -4736,6 +4738,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backupFullJobExportDoneTitle => 'Copia terminada';
+
+  @override
+  String get backupFullNotSavedTitle => 'Backup not saved yet';
+
+  @override
+  String backupFullNotSaved({required String size}) {
+    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+  }
+
+  @override
+  String get backupFullDiscardButton => 'Close without saving';
+
+  @override
+  String get backupFullDiscardConfirm =>
+      'Delete this backup? You have not saved it anywhere.';
 
   @override
   String get backupFullJobRestoreDoneTitle => 'Restauración lista';

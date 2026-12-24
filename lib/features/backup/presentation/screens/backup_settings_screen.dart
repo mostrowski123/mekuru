@@ -35,6 +35,20 @@ class BackupSettingsScreen extends ConsumerStatefulWidget {
 
 class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
   @override
+  void initState() {
+    super.initState();
+    // A restore that finished while this screen was closed still has its
+    // question to ask: without an answer those books are not restored.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(restoreNotifierProvider).pendingConflicts
+          case final waiting?) {
+        _showConflictDialog(waiting);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
@@ -465,15 +479,13 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
 
   // ──────────────── Reading data flows ────────────────
 
-  Future<void> _showConflictDialog(List<dynamic> conflicts) async {
-    final result = await RestoreConflictDialog.show(
-      context,
-      ref.read(restoreNotifierProvider).pendingConflicts!,
-    );
-    if (result != null && result.isNotEmpty) {
-      await ref.read(restoreNotifierProvider.notifier).applyConflicts(result);
+  Future<void> _showConflictDialog(List<BookRestoreConflict> conflicts) async {
+    final restore = ref.read(restoreNotifierProvider.notifier);
+    final chosen = await RestoreConflictDialog.show(context, conflicts);
+    if (chosen != null && chosen.isNotEmpty) {
+      await restore.applyConflicts(chosen);
     } else {
-      ref.read(restoreNotifierProvider.notifier).clearState();
+      restore.clearState();
     }
   }
 

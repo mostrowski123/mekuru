@@ -1838,15 +1838,21 @@
   "@backupConflictDialogBody": {
     "description": "Body text for the restore dialog that lists books with conflicting reading data."
   },
-  "backupConflictEntrySubtitle": "{bookType} - {progress}% in backup",
-  "@backupConflictEntrySubtitle": {
-    "description": "Subtitle for a conflicting book in the restore dialog, showing the book type and backup progress.",
+  "backupConflictInBackup": "In backup: {progress}",
+  "@backupConflictInBackup": {
+    "description": "Under a book in the Conflicting Books dialog: how far the book was read in the backup. progress is a percentage and, when known, a date: 50% · Dec 1, 2026.",
     "placeholders": {
-      "bookType": {
-        "type": "String"
-      },
       "progress": {
-        "type": "int"
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictOnDevice": "On this device: {progress}",
+  "@backupConflictOnDevice": {
+    "description": "Under backupConflictInBackup: how far the same book was read on this device. progress has the same form.",
+    "placeholders": {
+      "progress": {
+        "type": "String"
       }
     }
   },
@@ -5912,6 +5918,27 @@
   "backupFullJobExportDoneTitle": "Backup finished",
   "@backupFullJobExportDoneTitle": {
     "description": "Title of the full backup page once the backup has been written."
+  },
+  "backupFullNotSavedTitle": "Backup not saved yet",
+  "@backupFullNotSavedTitle": {
+    "description": "iOS. Title of the full backup page while the finished backup is still inside the app."
+  },
+  "backupFullNotSaved": "The full backup ({size}) is ready, but it is not saved yet. Choose where to keep it.",
+  "@backupFullNotSaved": {
+    "description": "iOS. Text under backupFullNotSavedTitle, above the button backupFullSaveButton. size is a file size.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFullDiscardButton": "Close without saving",
+  "@backupFullDiscardButton": {
+    "description": "iOS. Button on the same page; asks backupFullDiscardConfirm first."
+  },
+  "backupFullDiscardConfirm": "Delete this backup? You have not saved it anywhere.",
+  "@backupFullDiscardConfirm": {
+    "description": "iOS. Question after backupFullDiscardButton, answered with Cancel or Delete."
   },
   "backupFullJobRestoreDoneTitle": "Restore ready",
   "@backupFullJobRestoreDoneTitle": {

@@ -1446,11 +1446,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Buku-buku berikut sudah memiliki data bacaan. Pilih yang ingin ditimpa dengan data cadangan:';
 
   @override
-  String backupConflictEntrySubtitle({
-    required String bookType,
-    required int progress,
-  }) {
-    return '$bookType - $progress% dalam cadangan';
+  String backupConflictInBackup({required String progress}) {
+    return 'In backup: $progress';
+  }
+
+  @override
+  String backupConflictOnDevice({required String progress}) {
+    return 'On this device: $progress';
   }
 
   @override
@@ -4702,6 +4704,21 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backupFullJobExportDoneTitle => 'Pencadangan selesai';
+
+  @override
+  String get backupFullNotSavedTitle => 'Backup not saved yet';
+
+  @override
+  String backupFullNotSaved({required String size}) {
+    return 'The full backup ($size) is ready, but it is not saved yet. Choose where to keep it.';
+  }
+
+  @override
+  String get backupFullDiscardButton => 'Close without saving';
+
+  @override
+  String get backupFullDiscardConfirm =>
+      'Delete this backup? You have not saved it anywhere.';
 
   @override
   String get backupFullJobRestoreDoneTitle => 'Pemulihan siap';

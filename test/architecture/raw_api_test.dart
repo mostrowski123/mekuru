@@ -301,7 +301,6 @@ final _rows = [
       'lib/features/backup/presentation/providers/backup_providers.dart': 27,
       'lib/features/backup/presentation/providers/full_backup_job_provider.dart':
           1,
-      'lib/features/backup/presentation/screens/backup_settings_screen.dart': 3,
       'lib/features/dictionary/presentation/providers/dictionary_catalog_providers.dart':
           2,
       'lib/features/free_books/presentation/providers/free_books_providers.dart':

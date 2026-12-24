@@ -31,10 +31,10 @@ class _RestoreConflictDialogState extends State<RestoreConflictDialog> {
   @override
   void initState() {
     super.initState();
-    // Select all by default
-    _selectedIndices = Set<int>.from(
-      List.generate(widget.conflicts.length, (i) => i),
-    );
+    _selectedIndices = {
+      for (final (i, conflict) in widget.conflicts.indexed)
+        if (conflict.backupIsNewer) i,
+    };
   }
 
   @override
@@ -80,14 +80,21 @@ class _RestoreConflictDialogState extends State<RestoreConflictDialog> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      l10n.backupConflictEntrySubtitle(
-                        bookType: _bookTypeLabel(
-                          context,
-                          conflict.backupEntry.bookType,
+                      [
+                        _bookTypeLabel(context, conflict.backupEntry.bookType),
+                        l10n.backupConflictInBackup(
+                          progress: _details(
+                            conflict.backupEntry.readProgress,
+                            conflict.backupEntry.lastReadAt,
+                          ),
                         ),
-                        progress: (conflict.backupEntry.readProgress * 100)
-                            .round(),
-                      ),
+                        l10n.backupConflictOnDevice(
+                          progress: _details(
+                            conflict.existingBook.readProgress,
+                            conflict.existingBook.lastReadAt,
+                          ),
+                        ),
+                      ].join('\n'),
                       style: theme.textTheme.bodySmall,
                     ),
                     dense: true,
@@ -122,6 +129,13 @@ class _RestoreConflictDialogState extends State<RestoreConflictDialog> {
       ],
     );
   }
+
+  /// How far and when a book was last read: `50% · Dec 1, 2026`.
+  String _details(double progress, DateTime? lastReadAt) => [
+    '${(progress * 100).round()}%',
+    if (lastReadAt != null)
+      MaterialLocalizations.of(context).formatShortDate(lastReadAt.toLocal()),
+  ].join(' · ');
 
   String _bookTypeLabel(BuildContext context, String bookType) {
     return switch (bookType.toLowerCase()) {

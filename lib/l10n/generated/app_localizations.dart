@@ -2492,14 +2492,17 @@ abstract class AppLocalizations {
   /// **'The following books already have reading data. Select which to overwrite with backup data:'**
   String get backupConflictDialogBody;
 
-  /// Subtitle for a conflicting book in the restore dialog, showing the book type and backup progress.
+  /// Under a book in the Conflicting Books dialog: how far the book was read in the backup. progress is a percentage and, when known, a date: 50% · Dec 1, 2026.
   ///
   /// In en, this message translates to:
-  /// **'{bookType} - {progress}% in backup'**
-  String backupConflictEntrySubtitle({
-    required String bookType,
-    required int progress,
-  });
+  /// **'In backup: {progress}'**
+  String backupConflictInBackup({required String progress});
+
+  /// Under backupConflictInBackup: how far the same book was read on this device. progress has the same form.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device: {progress}'**
+  String backupConflictOnDevice({required String progress});
 
   /// Button label to skip applying all conflicting backup entries.
   ///
@@ -7596,6 +7599,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup finished'**
   String get backupFullJobExportDoneTitle;
+
+  /// iOS. Title of the full backup page while the finished backup is still inside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup not saved yet'**
+  String get backupFullNotSavedTitle;
+
+  /// iOS. Text under backupFullNotSavedTitle, above the button backupFullSaveButton. size is a file size.
+  ///
+  /// In en, this message translates to:
+  /// **'The full backup ({size}) is ready, but it is not saved yet. Choose where to keep it.'**
+  String backupFullNotSaved({required String size});
+
+  /// iOS. Button on the same page; asks backupFullDiscardConfirm first.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without saving'**
+  String get backupFullDiscardButton;
+
+  /// iOS. Question after backupFullDiscardButton, answered with Cancel or Delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this backup? You have not saved it anywhere.'**
+  String get backupFullDiscardConfirm;
 
   /// Title of the full restore page once the backup has been unpacked and Mekuru has to close or reload to use it.
   ///
