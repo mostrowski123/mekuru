@@ -68,7 +68,7 @@ To import one:
 
 To find more dictionaries, open **More Dictionaries** and scroll to **Find More Dictionaries**. It links to sites that list many Yomitan dictionaries, including ones Mekuru can't download for you.
 
-![The Dictionary Manager with two dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
+![The Dictionary Manager with several imported dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
 
 ## Install the Enhanced Furigana Dictionary (optional)
 

@@ -13,7 +13,7 @@ Each row shows the dictionary's name, the date you imported it and, if it has on
 
 If you wrote your own definitions, they are in a row called **My definitions**. You can move it or turn it off like any dictionary. If you delete it, you lose every definition you wrote. See [Add your own definition](lookups.md#add-your-own-definition).
 
-![Dictionary Manager with two dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
+![Dictionary Manager with several imported dictionaries](../screenshots/dictionary-manager-imported-dictionaries.jpg)
 
 ## Turn a dictionary on or off
 

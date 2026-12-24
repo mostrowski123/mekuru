@@ -15,7 +15,7 @@ The sheet opens at the bottom of the screen. If the word is in the lower half of
 
 The same sheet opens in the manga reader. There you tap text found by mokuro (a tool that adds OCR text to manga) or by on-device OCR. See [Reading Manga](../manga/cbz-reading.md) and [On-device OCR](../manga/on-device-ocr.md).
 
-![Lookup sheet with a word and its definitions](../screenshots/dictionary-lookup-grouped-results.jpg)
+![Lookup sheet with a word and its definitions from two dictionaries](../screenshots/dictionary-lookup-grouped-results.jpg)
 
 ## What the lookup sheet shows
 
