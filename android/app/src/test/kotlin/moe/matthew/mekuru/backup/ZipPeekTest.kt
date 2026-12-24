@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
@@ -45,8 +46,8 @@ class ZipPeekTest {
     @Test
     fun endRecordDistinguishesAFinishedArchiveFromATruncatedOne() {
         val zip = archive()
-        assertTrue(ZipPeek.hasEndRecord(zip.copyOfRange(zip.size - 100, zip.size)))
-        assertFalse(ZipPeek.hasEndRecord(zip.copyOf(zip.size - 22)))
-        assertFalse(ZipPeek.hasEndRecord(ByteArray(3)))
+        assertNotNull(ZipIndex.offset(zip.copyOfRange(zip.size - 100, zip.size)))
+        assertNull(ZipIndex.offset(zip.copyOf(zip.size - 22)))
+        assertNull(ZipIndex.offset(ByteArray(3)))
     }
 }

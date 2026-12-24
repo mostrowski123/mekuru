@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
 import moe.matthew.mekuru.backup.FullBackupJobRunner
 import moe.matthew.mekuru.backup.JobSpec
 import moe.matthew.mekuru.backup.JobStore
+import moe.matthew.mekuru.backup.ZipIndex
 import moe.matthew.mekuru.backup.ZipPeek
 import org.json.JSONObject
 
@@ -185,7 +186,7 @@ class FullBackupJobBridge(private val activity: Activity) {
             if (n < 0) break
             read += n
         }
-        return ZipPeek.hasEndRecord(tail.copyOf(read))
+        return ZipIndex.offset(tail.copyOf(read)) != null
     }
 
     private inline fun debugOnly(result: MethodChannel.Result, block: () -> Unit) {

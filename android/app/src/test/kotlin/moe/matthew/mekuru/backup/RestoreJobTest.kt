@@ -2,7 +2,10 @@ package moe.matthew.mekuru.backup
 
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.channels.Channels
+import java.util.zip.ZipEntry
 import java.util.zip.ZipException
+import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -133,6 +136,82 @@ class RestoreJobTest {
         } catch (_: ZipException) {
         }
         assertFalse(store.extractedMarker.exists())
+    }
+
+    /** Where the local header of [name] starts; its first byte is what [damaged] flips. */
+    private fun headerOf(name: String, bytes: ByteArray): Int {
+        val wanted = name.toByteArray()
+        return (30..bytes.size - wanted.size).first { at -> wanted.indices.all { bytes[at + it] == wanted[it] } } - 30
+    }
+
+    private fun assertRefusedAsCorrupt() {
+        assertEquals(
+            FullBackupJobRunner.Outcome.Failed("corrupt_archive"),
+            FullBackupJobRunner(store, FileJobIo()).run(spec),
+        )
+        assertFalse(store.stagingDir.exists())
+        assertEquals("corrupt_archive", store.readResult()!!["error"])
+    }
+
+    @Test
+    fun aDamagedHeaderFailsInsteadOfDroppingWhatFollows() {
+        for (zip64 in listOf(false, true)) {
+            archive.delete()
+            JobTestSupport.buildArchive(archive, entries, forceZip64 = zip64)
+            val bytes = archive.readBytes()
+            val at = headerOf("Books/メロス/本.epub", bytes)
+            bytes[at] = (bytes[at].toInt() xor 1).toByte()
+            archive.writeBytes(bytes)
+            store.writeSpec(spec)
+            assertRefusedAsCorrupt()
+        }
+    }
+
+    @Test
+    fun anArchiveCutBetweenEntriesFails() {
+        val bytes = archive.readBytes()
+        archive.writeBytes(bytes.copyOf(headerOf("Books/メロス/本.epub", bytes)))
+        assertRefusedAsCorrupt()
+    }
+
+    /**
+     * What an export left when it was stopped while appending to its journal:
+     * a file listed twice, and one that was gone when it resumed. Every file
+     * that could be read is there.
+     */
+    @Test
+    fun anArchiveWhoseIndexListsTooMuchStillRestores() {
+        archive.delete()
+        RandomAccessFile(archive, "rw").use { raf ->
+            val writer = ResumableZipWriter(Channels.newOutputStream(raf.channel), 0L)
+            val records = entries.map { (name, bytes) -> writer.add(name, 0L, 0, bytes.inputStream()) }
+            writer.finish(records.take(2) + records.last().copy(name = "Books/メロス/gone.epub") + records)
+        }
+        run()
+        assertRestored()
+    }
+
+    /** A backup unzipped and zipped again by another tool has folder entries of its own. */
+    @Test
+    fun anArchiveFromAnotherToolStillRestores() {
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            zip.setComment("made elsewhere")
+            zip.putNextEntry(ZipEntry("Books/"))
+            for ((name, bytes) in entries) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+            }
+        }
+        run()
+        assertRestored()
+    }
+
+    @Test
+    fun anIndexTooLongForOneCountFieldStillRestores() {
+        archive.delete()
+        JobTestSupport.buildArchive(archive, entries + List(70_000) { "Unknown/$it" to ByteArray(0) })
+        run()
+        assertRestored()
     }
 
     @Test

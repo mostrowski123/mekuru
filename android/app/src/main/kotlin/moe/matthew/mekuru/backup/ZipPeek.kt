@@ -14,7 +14,6 @@ object ZipPeek {
     const val END_RECORD_TAIL = (64 shl 10) + 22
 
     private val LOCAL_SIGNATURE = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
-    private val END_SIGNATURE = byteArrayOf(0x50, 0x4B, 0x05, 0x06)
 
     /**
      * [readEntryText] plus a signature check, so the caller can tell "not a
@@ -59,26 +58,5 @@ object ZipPeek {
                 return String(out.toByteArray(), Charsets.UTF_8)
             }
         }
-    }
-
-    /**
-     * True when [tail] (the last [END_RECORD_TAIL] bytes of a file, or the
-     * whole file if shorter) contains an end-of-central-directory signature:
-     * a zip that was written to completion, as opposed to one cut short by a
-     * crash or an interrupted copy.
-     */
-    fun hasEndRecord(tail: ByteArray): Boolean {
-        var i = tail.size - END_SIGNATURE.size
-        while (i >= 0) {
-            if (tail[i] == END_SIGNATURE[0] &&
-                tail[i + 1] == END_SIGNATURE[1] &&
-                tail[i + 2] == END_SIGNATURE[2] &&
-                tail[i + 3] == END_SIGNATURE[3]
-            ) {
-                return true
-            }
-            i--
-        }
-        return false
     }
 }

@@ -1,6 +1,5 @@
 package moe.matthew.mekuru.backup
 
-import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
@@ -13,7 +12,8 @@ import java.util.zip.ZipInputStream
  * journal already lists (`checking` phase: they inflate at memcpy speed and
  * are not written again) before extracting the rest. Files written since
  * the last checkpoint are simply overwritten. Every entry's CRC is verified
- * by `ZipInputStream`; a mismatch fails the job before anything live moves.
+ * by `ZipInputStream`; a mismatch fails the job before anything live moves,
+ * and so does an archive whose entries stop before its index.
  *
  * ponytail: sequential resume costs O(archive) reads, not O(remaining);
  * upgrade path is a central-directory reader over the seekable "r" channel.
@@ -60,7 +60,7 @@ class RestoreJob(
             }
         }
 
-        ZipInputStream(BufferedInputStream(input, 1 shl 20)).use { zis ->
+        CheckedZipInputStream(input).use { zis ->
             while (true) {
                 control.gate()
                 val entry = zis.nextEntry ?: break
@@ -89,6 +89,7 @@ class RestoreJob(
                 sinceCheckpoint += entryBytes
                 if (sinceCheckpoint >= checkpointBytes || pending.size >= checkpointEntries) checkpoint()
             }
+            if (!zis.endedAtIndex(control::gate)) throw JobFailedException("corrupt_archive")
         }
         checkpoint()
         control.phase = JobControl.PHASE_FINISHING
