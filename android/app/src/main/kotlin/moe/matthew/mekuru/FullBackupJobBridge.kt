@@ -109,6 +109,7 @@ class FullBackupJobBridge(private val activity: Activity) {
         store.journalFile.delete()
         store.cancelledFile.delete()
         store.lastErrorFile.delete()
+        store.resultFile.delete()
         if (spec.isExport) {
             spec = io.createPartial(spec)
         } else {
@@ -119,7 +120,14 @@ class FullBackupJobBridge(private val activity: Activity) {
         }
         store.writeSpec(spec)
         val seen = FullBackupJobService.jobStarts
-        FullBackupJobService.start(activity)
+        try {
+            FullBackupJobService.start(activity)
+        } catch (e: Exception) {
+            // Not allowed from the background: the job is committed, and
+            // resumes at the next launch like any paused one.
+            store.writeLastError(e.javaClass.simpleName)
+            return null
+        }
         // Return only once the service owns the job, so no status poll can
         // read the freshly committed files as a paused job.
         FullBackupJobService.awaitJobStart(seen, START_TIMEOUT_MS)

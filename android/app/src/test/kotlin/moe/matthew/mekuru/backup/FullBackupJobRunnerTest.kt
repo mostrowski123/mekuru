@@ -2,6 +2,7 @@ package moe.matthew.mekuru.backup
 
 import java.io.File
 import java.io.IOException
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -118,6 +119,30 @@ class FullBackupJobRunnerTest {
         assertFalse(File(target.path + FileJobIo.PARTIAL_SUFFIX).exists())
         assertEquals(JobStore.STATUS_CANCELLED, store.readResult()!!["status"])
         assertEquals(spec.kind, store.readResult()!!["kind"])
+    }
+
+    /** Killed between its last word and clearing its files, with the plan already gone. */
+    @Test
+    fun recoverLeavesAFinishedExportAlone() {
+        val spec = committedExport()
+        FullBackupJobRunner(store, FileJobIo()).run(spec)
+        val finished = target.readBytes()
+        store.writeSpec(spec)
+
+        assertEquals(JobStore.Recovery.Wipe, FullBackupJobRunner(store, FileJobIo()).recover())
+        assertArrayEquals(finished, target.readBytes())
+        assertEquals(JobStore.STATUS_DONE, store.readResult()!!["status"])
+        assertEquals(listOf("result.json"), store.dir.list()!!.toList())
+    }
+
+    @Test
+    fun recoverLeavesAnUnpackedRestoreToTheBootHook() {
+        store.writeSpec(JobSpec(kind = JobSpec.KIND_RESTORE, stagingPath = store.stagingDir.path))
+        store.stagingDir.mkdirs()
+        store.extractedMarker.writeText("{}")
+        assertEquals(JobStore.Recovery.Wipe, FullBackupJobRunner(store, FileJobIo()).recover())
+        assertTrue(store.extractedMarker.exists())
+        assertFalse(store.specFile.exists())
     }
 
     @Test

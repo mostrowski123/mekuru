@@ -67,7 +67,8 @@ class JobStore(val dir: File, val stagingDir: File) {
     fun writeSpec(spec: JobSpec) = writeAtomic(specFile, spec.toJson().toString())
 
     fun readPlan(): List<PlanEntry> {
-        if (!planFile.exists()) return emptyList()
+        // Never an empty plan: that would write an empty backup and call it done.
+        if (!planFile.exists()) throw JobFailedException("bad_job")
         return planFile.readLines(Charsets.UTF_8).filter { it.isNotBlank() }.map { raw ->
             val json = JSONObject(raw)
             PlanEntry(
@@ -106,8 +107,13 @@ class JobStore(val dir: File, val stagingDir: File) {
     fun readLastError(): String? =
         if (lastErrorFile.exists()) lastErrorFile.readText(Charsets.UTF_8).ifBlank { null } else null
 
-    /** Removes every job file except a pending result. */
+    /**
+     * Removes every job file except a pending result. The spec goes first:
+     * without it a launch that finds the rest wipes it, and with it would run
+     * the job again from what is left.
+     */
     fun clearJobFiles() {
+        specFile.delete()
         dir.listFiles()?.forEach { if (it != resultFile) it.deleteRecursively() }
     }
 
@@ -156,7 +162,11 @@ class JobStore(val dir: File, val stagingDir: File) {
     fun recoveryAction(running: Boolean): Recovery = when {
         running -> Recovery.Nothing
         !specFile.exists() -> Recovery.Wipe
+        // Over already, and killed before its files were cleared.
+        resultFile.exists() -> Recovery.Wipe
         isCancelled() -> Recovery.Cleanup(REASON_CANCELLED)
+        // The same for a restore, which leaves its marker for a result.
+        stagingIsMarked() && readSpec()?.isExport == false -> Recovery.Wipe
         ZipJournal(journalFile).resumesSinceCheckpoint() >= MAX_RESUMES_WITHOUT_PROGRESS ->
             Recovery.Cleanup(REASON_CRASH_LOOP)
         else -> Recovery.Resume
@@ -164,7 +174,10 @@ class JobStore(val dir: File, val stagingDir: File) {
 
     /** True when the staging directory belongs to nobody and can be retired. */
     fun stagingIsStale(): Boolean =
-        stagingDir.exists() && !extractedMarker.exists() && !readyMarker.exists() && !specFile.exists()
+        stagingDir.exists() && !stagingIsMarked() && !specFile.exists()
+
+    /** True when a restore has unpacked everything and the boot hook owns the staging directory. */
+    private fun stagingIsMarked(): Boolean = extractedMarker.exists() || readyMarker.exists()
 
     private fun writeAtomic(target: File, text: String) {
         target.parentFile?.mkdirs()
