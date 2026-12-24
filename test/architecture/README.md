@@ -44,6 +44,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | Append-only schema, a `schemaVersion` bump, an `if (from < N)` block | partly: `test/database_migration_test.dart` |
 | Late columns also re-added by `_repairMissingColumns` | partly: `test/database_migration_test.dart` |
 | `applyStagedFullRestoreIfAny()` first in `_bootApp`, `IosFullBackup.start()` after it | nothing |
+| Backups made by older versions keep restoring | partly: `test/backup_existing_files_test.dart` (a file written by 1.83.1), `android/app/src/test/kotlin/moe/matthew/mekuru/backup/RestoreJobTest.kt` (zips with an odd index) |
 | Staging with neither marker is never applied | `test/features/backup/staged_full_restore_test.dart` |
 | Retire a directory to a tombstone before deleting it | partly: `test/features/backup/staged_full_restore_test.dart` |
 | Cascade deletes in repository code | partly: deletion tests such as `test/collection_repository_test.dart` |

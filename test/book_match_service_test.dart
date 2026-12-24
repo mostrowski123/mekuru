@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
+import 'package:mekuru/features/backup/data/models/backup_manifest.dart';
 import 'package:mekuru/features/backup/data/services/book_match_service.dart';
 import 'package:path/path.dart' as p;
 
@@ -152,24 +153,31 @@ void main() {
       },
     );
 
-    test('buildHashIndex maps hash key to the matching book', () async {
-      final dirPath = p.join(tempDir.path, 'book_hash_index');
-      final dir = Directory(dirPath)..createSync();
+    test('matchAll finds the book with an entry\'s content', () async {
+      final dir = Directory(p.join(tempDir.path, 'book_hash_index'))
+        ..createSync();
       File(p.join(dir.path, 'content.txt')).writeAsStringSync('content');
-
       await db
           .into(db.books)
           .insert(
             BooksCompanion.insert(title: 'Hashable Book', filePath: dir.path),
           );
 
-      final books = await db.select(db.books).get();
-      final index = await service.buildHashIndex(books);
-      final key = await service.generateHashKeyForPath(dir.path, 'epub');
+      BackupBookEntry entry(String key) => BackupBookEntry(
+        bookKey: key,
+        title: 'Hashable Book',
+        bookType: 'epub',
+        readProgress: 0,
+        bookmarks: const [],
+        highlights: const [],
+      );
+      final matches = await service.matchAll([
+        entry((await service.generateHashKeyForPath(dir.path, 'epub'))!),
+        // Other content under the same title is not this book.
+        entry('epub::sha256::0000'),
+      ], await db.select(db.books).get());
 
-      expect(key, isNotNull);
-      expect(index[key!], isNotNull);
-      expect(index[key]!.title, 'Hashable Book');
+      expect(matches.map((book) => book?.title), ['Hashable Book', null]);
     });
   });
 }

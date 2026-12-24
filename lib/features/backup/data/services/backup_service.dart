@@ -1,6 +1,8 @@
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/backup/data/models/backup_manifest.dart';
+import 'package:mekuru/features/backup/data/repositories/pending_book_data_repository.dart';
 import 'package:mekuru/features/backup/data/services/backup_scheduler.dart';
+import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
 import 'package:mekuru/features/backup/data/services/book_match_service.dart';
 import 'package:mekuru/features/dictionary/data/repositories/dictionary_repository.dart';
 import 'package:mekuru/features/manga/data/services/manga_lookup_override_storage.dart';
@@ -143,6 +145,14 @@ class BackupService {
               .toList(),
         ),
       );
+    }
+
+    // Restored data whose book has not been imported again yet: this may be
+    // the only copy left.
+    for (final row in await PendingBookDataRepository(_db).getAll()) {
+      if (BackupSerializer.tryDecodeBookEntry(row) case final entry?) {
+        bookEntries.add(entry);
+      }
     }
 
     return BackupManifest(

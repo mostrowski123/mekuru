@@ -19,7 +19,7 @@ void main() {
 
   group('PendingBookDataRepository', () {
     test('insert and findByBookKey returns the entry', () async {
-      await repo.insert('epub::test book', '{"some":"data"}');
+      await repo.replace('epub::test book', ['{"some":"data"}']);
 
       final result = await repo.findByBookKey('epub::test book');
       expect(result, isNotNull);
@@ -33,15 +33,15 @@ void main() {
     });
 
     test('getAll returns all entries', () async {
-      await repo.insert('epub::book1', '{"a":"1"}');
-      await repo.insert('manga::book2', '{"b":"2"}');
+      await repo.replace('epub::book1', ['{"a":"1"}']);
+      await repo.replace('manga::book2', ['{"b":"2"}']);
 
       final all = await repo.getAll();
       expect(all, hasLength(2));
     });
 
     test('deleteById removes the entry', () async {
-      await repo.insert('epub::book1', '{"a":"1"}');
+      await repo.replace('epub::book1', ['{"a":"1"}']);
       final entry = await repo.findByBookKey('epub::book1');
       expect(entry, isNotNull);
 
@@ -52,8 +52,8 @@ void main() {
     });
 
     test('deleteAll clears the table', () async {
-      await repo.insert('epub::book1', '{"a":"1"}');
-      await repo.insert('epub::book2', '{"b":"2"}');
+      await repo.replace('epub::book1', ['{"a":"1"}']);
+      await repo.replace('epub::book2', ['{"b":"2"}']);
 
       await repo.deleteAll();
 
@@ -62,9 +62,9 @@ void main() {
     });
 
     test('multiple pending entries can coexist', () async {
-      await repo.insert('epub::book1', '{"a":"1"}');
-      await repo.insert('manga::book2', '{"b":"2"}');
-      await repo.insert('epub::book3', '{"c":"3"}');
+      await repo.replace('epub::book1', ['{"a":"1"}']);
+      await repo.replace('manga::book2', ['{"b":"2"}']);
+      await repo.replace('epub::book3', ['{"c":"3"}']);
 
       final all = await repo.getAll();
       expect(all, hasLength(3));
@@ -76,8 +76,8 @@ void main() {
     });
 
     test('insert replaces existing row for the same key', () async {
-      await repo.insert('epub::same', '{"version":1}');
-      await repo.insert('epub::same', '{"version":2}');
+      await repo.replace('epub::same', ['{"version":1}']);
+      await repo.replace('epub::same', ['{"version":2}']);
 
       final all = await repo.getAll();
       expect(all, hasLength(1));

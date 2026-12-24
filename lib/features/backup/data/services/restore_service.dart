@@ -56,6 +56,16 @@ class BookRestoreConflict {
     required this.backupEntry,
     required this.existingBook,
   });
+
+  /// Whether the backup is where the book was read last. Without both dates,
+  /// the one that got further counts.
+  bool get backupIsNewer {
+    final backup = backupEntry.lastReadAt;
+    final here = existingBook.lastReadAt;
+    return backup != null && here != null
+        ? backup.isAfter(here)
+        : backupEntry.readProgress > existingBook.readProgress;
+  }
 }
 
 /// Orchestrates restoring from a [BackupManifest].
@@ -254,22 +264,15 @@ class RestoreService {
     ];
 
     final existingBooks = await _db.select(_db.books).get();
-    final hasHashKeys = books.any(
-      (entry) => _bookMatchService.isHashKey(entry.bookKey),
-    );
-    final hashIndex = hasHashKeys
-        ? await _bookMatchService.buildHashIndex(existingBooks)
-        : const <String, Book>{};
+    final matches = await _bookMatchService.matchAll(books, existingBooks);
 
     final conflicts = <BookRestoreConflict>[];
+    final waiting = <String, List<String>>{};
     int applied = 0;
     int pending = 0;
 
-    for (final entry in books) {
-      final match = _bookMatchService.isHashKey(entry.bookKey)
-          ? hashIndex[entry.bookKey]
-          : _bookMatchService.findLegacyMatch(entry.bookKey, existingBooks);
-
+    for (final (i, entry) in books.indexed) {
+      final match = matches[i];
       if (match != null) {
         final hasData = await _bookHasUserData(match);
         if (hasData) {
@@ -279,14 +282,18 @@ class RestoreService {
         } else {
           await applyBookData(match.id, entry);
           applied++;
+          // Clears what an earlier restore may have left waiting for it.
+          waiting.putIfAbsent(entry.bookKey, () => []);
         }
       } else {
-        await _pendingRepo.insert(
-          entry.bookKey,
-          BackupSerializer.encodeBookEntry(entry),
-        );
+        waiting
+            .putIfAbsent(entry.bookKey, () => [])
+            .add(BackupSerializer.encodeBookEntry(entry));
         pending++;
       }
+    }
+    for (final MapEntry(:key, :value) in waiting.entries) {
+      await _pendingRepo.replace(key, value);
     }
 
     return RestoreBookResult(

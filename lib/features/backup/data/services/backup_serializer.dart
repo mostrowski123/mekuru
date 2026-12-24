@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:mekuru/core/database/database_provider.dart'
+    show PendingBookData;
+
 import '../models/backup_manifest.dart';
 
 /// Exception thrown when a backup file has a version newer than supported.
@@ -230,6 +233,15 @@ class BackupSerializer {
       baseUrl: item['baseUrl'] as String? ?? '',
       allowSelfSignedCert: item['allowSelfSignedCert'] as bool? ?? false,
     );
+  }
+
+  /// The entry waiting in [row], or null when it cannot be read.
+  static BackupBookEntry? tryDecodeBookEntry(PendingBookData row) {
+    try {
+      return decodeBookEntry(row.dataJson);
+    } on BackupFormatException {
+      return null;
+    }
   }
 
   /// Decodes a single book entry JSON map into a [BackupBookEntry].

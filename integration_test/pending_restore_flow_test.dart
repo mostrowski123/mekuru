@@ -120,8 +120,8 @@ void main() {
       addTearDown(db.close);
 
       final repo = PendingBookDataRepository(db);
-      await repo.insert('epub::test', '{"v":1}');
-      await repo.insert('epub::test', '{"v":2}');
+      await repo.replace('epub::test', ['{"v":1}']);
+      await repo.replace('epub::test', ['{"v":2}']);
 
       final all = await repo.getAll();
       expect(all, hasLength(1));

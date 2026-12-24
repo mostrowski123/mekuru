@@ -7,26 +7,24 @@ class PendingBookDataRepository {
 
   PendingBookDataRepository(this._db);
 
-  /// Insert or replace a pending book data entry for [bookKey].
-  ///
-  /// Keeps one row per key to avoid duplicate pending entries causing
-  /// ambiguity when applying restore data after import.
-  Future<int> insert(String bookKey, String dataJson) async {
-    return _db.transaction(() async {
-      await (_db.delete(
-        _db.pendingBookDatas,
-      )..where((t) => t.bookKey.equals(bookKey))).go();
-
-      return _db
-          .into(_db.pendingBookDatas)
-          .insert(
-            PendingBookDatasCompanion.insert(
-              bookKey: bookKey,
-              dataJson: dataJson,
-            ),
-          );
-    });
-  }
+  /// Makes [entries] all that waits for [bookKey], so restoring a backup
+  /// again adds nothing: one for each copy of the book in the backup.
+  Future<void> replace(String bookKey, List<String> entries) =>
+      _db.transaction(() async {
+        await (_db.delete(
+          _db.pendingBookDatas,
+        )..where((t) => t.bookKey.equals(bookKey))).go();
+        for (final dataJson in entries) {
+          await _db
+              .into(_db.pendingBookDatas)
+              .insert(
+                PendingBookDatasCompanion.insert(
+                  bookKey: bookKey,
+                  dataJson: dataJson,
+                ),
+              );
+        }
+      });
 
   /// Find a pending entry by book key. Returns `null` if not found.
   Future<PendingBookData?> findByBookKey(String bookKey) async {

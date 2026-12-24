@@ -453,6 +453,12 @@ class BookImportNotifier extends Notifier<BookImportState> {
       pending ??= await pendingRepo.findByBookKey(
         matchService.generateKey(book.title, book.bookType),
       );
+      if (pending == null && book.bookType == 'manga') {
+        pending = matchService.waitingForTitle(
+          book,
+          await pendingRepo.getAll(),
+        );
+      }
 
       if (pending != null) {
         final restoreService = ref.read(restoreServiceProvider);
