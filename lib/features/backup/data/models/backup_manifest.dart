@@ -204,6 +204,15 @@ class BackupBookEntry {
   /// Server link, when this book was linked to a Komga/Kavita book.
   final BackupServerLink? serverLink;
 
+  /// Of the file the book was imported from (Books.sourceFingerprint); null
+  /// where the library has none, and in backups up to 1.83.1.
+  final String? sourceFingerprint;
+
+  /// A manga's lookup corrections, as `MangaLookupOverrideStorage` files
+  /// them. Backups up to 1.83.1 have them all under the settings instead, by
+  /// the book ids of their device.
+  final Map<String, String> lookupCorrections;
+
   const BackupBookEntry({
     required this.bookKey,
     required this.title,
@@ -223,6 +232,8 @@ class BackupBookEntry {
     required this.highlights,
     this.collections = const [],
     this.serverLink,
+    this.sourceFingerprint,
+    this.lookupCorrections = const {},
   });
 
   /// Copy with [serverLink] replaced — restore uses this to remap backup
@@ -247,6 +258,8 @@ class BackupBookEntry {
         highlights: highlights,
         collections: collections,
         serverLink: serverLink,
+        sourceFingerprint: sourceFingerprint,
+        lookupCorrections: lookupCorrections,
       );
 }
 

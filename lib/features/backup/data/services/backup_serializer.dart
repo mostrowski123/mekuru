@@ -278,6 +278,10 @@ class BackupSerializer {
       'collections': entry.collections
           .map((c) => {'name': c.name, 'position': c.position})
           .toList(),
+      if (entry.sourceFingerprint != null)
+        'sourceFingerprint': entry.sourceFingerprint,
+      if (entry.lookupCorrections.isNotEmpty)
+        'lookupCorrections': entry.lookupCorrections,
       if (entry.serverLink != null)
         'serverLink': {
           'connectionId': entry.serverLink!.connectionId,
@@ -429,6 +433,12 @@ class BackupSerializer {
           _decodeCollectionRef(c),
       ],
       serverLink: _decodeServerLink(item['serverLink']),
+      sourceFingerprint: item['sourceFingerprint'] as String?,
+      lookupCorrections: {
+        if (item['lookupCorrections'] case final Map corrections)
+          for (final MapEntry(:key, :value) in corrections.entries)
+            if (key is String && value is String) key: value,
+      },
       bookmarks: bookmarksList.map(_decodeBookmark).toList(),
       highlights: highlightsList.map(_decodeHighlight).toList(),
     );

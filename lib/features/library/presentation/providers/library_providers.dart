@@ -438,27 +438,9 @@ class BookImportNotifier extends Notifier<BookImportState> {
   Future<void> applyPendingBackupData(Book book) async {
     try {
       final pendingRepo = ref.read(pendingBookDataRepositoryProvider);
-      final matchService = ref.read(bookMatchServiceProvider);
-      final hashKey = await matchService.generateHashKeyForPath(
-        book.filePath,
-        book.bookType,
-      );
-
-      PendingBookData? pending;
-      if (hashKey != null) {
-        pending = await pendingRepo.findByBookKey(hashKey);
-      }
-
-      // Backward compatibility with old title-based backup keys.
-      pending ??= await pendingRepo.findByBookKey(
-        matchService.generateKey(book.title, book.bookType),
-      );
-      if (pending == null && book.bookType == 'manga') {
-        pending = matchService.waitingForTitle(
-          book,
-          await pendingRepo.getAll(),
-        );
-      }
+      final pending = await ref
+          .read(bookMatchServiceProvider)
+          .waitingFor(book, await pendingRepo.getAll());
 
       if (pending != null) {
         final restoreService = ref.read(restoreServiceProvider);

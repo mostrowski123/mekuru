@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/backup/data/models/backup_manifest.dart';
 import 'package:mekuru/features/backup/data/repositories/pending_book_data_repository.dart';
@@ -57,6 +59,11 @@ class BackupService {
 
   Future<BackupManifest> createBackup() async {
     final settings = await collectSettings();
+    // Filed under this device's book ids: each goes with its book instead.
+    // Only those an older backup left for a book not imported yet stay.
+    final corrections = MangaLookupOverrideStorage.byBook(
+      settings.app.remove(MangaLookupOverrideStorage.prefsKey),
+    );
     final dictionaries = DictionaryRepository(_db);
     final dictionaryPreferences = await dictionaries.getAllDictionaries();
 
@@ -115,6 +122,8 @@ class BackupService {
           mangaSpreadShift: book.mangaSpreadShift,
           favorite: book.isFavorite,
           collections: collectionRefsByBook[book.id] ?? const [],
+          sourceFingerprint: book.sourceFingerprint,
+          lookupCorrections: corrections[book.id] ?? const {},
           serverLink: book.serverConnectionId != null && book.remoteIds != null
               ? BackupServerLink(
                   connectionId: book.serverConnectionId!,
@@ -153,6 +162,15 @@ class BackupService {
       if (BackupSerializer.tryDecodeBookEntry(row) case final entry?) {
         bookEntries.add(entry);
       }
+    }
+
+    for (final book in books) {
+      corrections.remove(book.id);
+    }
+    if (corrections.isNotEmpty) {
+      settings.app[MangaLookupOverrideStorage.prefsKey] = jsonEncode({
+        for (final MapEntry(:key, :value) in corrections.entries) '$key': value,
+      });
     }
 
     return BackupManifest(

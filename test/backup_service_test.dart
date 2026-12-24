@@ -57,6 +57,7 @@ void main() {
 
       expect(manifest.settings.app['app.theme_mode'], 'dark');
       expect(manifest.settings.app['app.color_theme'], 'mekuruRed');
+      // No book has this id yet: an older backup left it for one.
       expect(
         manifest.settings.app['app.manga_lookup_overrides'],
         '{"42":{"[\\"食べた\\",\\"食べる\\"]":"食う"}}',

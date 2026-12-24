@@ -69,10 +69,37 @@ class MangaLookupOverrideStorage {
     await _writeOverrides(overrides);
   }
 
-  Future<Map<String, dynamic>> _loadOverrides() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(prefsKey);
-    if (raw == null || raw.isEmpty) return {};
+  /// Adds a backup's [corrections] of a book to its own; where both have
+  /// one, the book's stays unless [replace].
+  Future<void> merge(
+    int bookId,
+    Map<String, String> corrections, {
+    required bool replace,
+  }) async {
+    if (corrections.isEmpty) return;
+    final overrides = await _loadOverrides();
+    final own = _bookOverrides(overrides, bookId);
+    overrides['$bookId'] = replace
+        ? {...own, ...corrections}
+        : {...corrections, ...own};
+    await _writeOverrides(overrides);
+  }
+
+  /// The corrections in [raw], a [prefsKey] value, by book id.
+  static Map<int, Map<String, String>> byBook(Object? raw) => {
+    for (final MapEntry(:key, :value) in _decode(raw).entries)
+      if ((int.tryParse(key), value) case (final id?, final Map book))
+        id: {
+          for (final MapEntry(:key, :value) in book.entries)
+            if (key is String && value is String) key: value,
+        },
+  };
+
+  Future<Map<String, dynamic>> _loadOverrides() async =>
+      _decode((await SharedPreferences.getInstance()).getString(prefsKey));
+
+  static Map<String, dynamic> _decode(Object? raw) {
+    if (raw is! String || raw.isEmpty) return {};
 
     try {
       final decoded = jsonDecode(raw);

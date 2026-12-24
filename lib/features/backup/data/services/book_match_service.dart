@@ -32,90 +32,159 @@ class BookMatchService {
   /// The book in [library] each of [entries] belongs to, in their order;
   /// null for one that is not there. Copies of one book each get their own.
   ///
-  /// A hash key finds its exact content. A manga's falls back further,
-  /// because up to 1.83.1 the key also covered the page data Mekuru keeps
-  /// beside the pages, which differs with every import: to the title where
-  /// one entry and one manga are left with it, then to that old key, which
-  /// still fits a manga nothing touched since. Never for an EPUB: its places
-  /// mean nothing in other content, where a manga's are page numbers.
+  /// The file a book was imported from finds it at once, whatever another
+  /// version made of that file (a PDF's pages are drawn at import), and a
+  /// hash key finds its exact content. A manga's falls back further, because
+  /// up to 1.83.1 the key also covered the page data Mekuru keeps beside the
+  /// pages, which differs with every import: to the title where one entry and
+  /// one manga are left with it, then to that old key, which still fits a
+  /// manga nothing touched since (never one [justImported]). Not for an EPUB:
+  /// its places mean nothing in other content, where a manga's are page
+  /// numbers. A title is never enough for two different files.
   Future<List<Book?>> matchAll(
     List<BackupBookEntry> entries,
-    List<Book> library,
-  ) async {
+    List<Book> library, {
+    bool justImported = false,
+  }) async {
     final matches = List<Book?>.filled(entries.length, null);
-    final taken = <int>{};
-
-    Future<void> matchBy(
-      Future<String?> Function(Book book) keyOf,
-      Iterable<Book> books,
-    ) async {
-      final byKey = <String, List<Book>>{};
-      for (final book in books) {
-        final key = await keyOf(book);
-        if (key != null) byKey.putIfAbsent(key, () => []).add(book);
-      }
-      for (final (i, entry) in entries.indexed) {
-        final found = matches[i] == null ? byKey[entry.bookKey] : null;
-        if (found == null || found.isEmpty) continue;
-        matches[i] = found.removeAt(0);
-        taken.add(matches[i]!.id);
-      }
-    }
-
-    if (entries.any((entry) => isHashKey(entry.bookKey))) {
-      await matchBy(_hashKey, library);
-    }
-    for (final (i, entry) in entries.indexed) {
-      if (isHashKey(entry.bookKey)) continue;
-      matches[i] = findLegacyMatch(entry.bookKey, library);
-    }
-
-    List<int> left() => [
+    List<int> unmatched(bool Function(BackupBookEntry entry) where) => [
       for (final (i, entry) in entries.indexed)
-        if (matches[i] == null && _isMangaHashKey(entry.bookKey)) i,
+        if (matches[i] == null && where(entry)) i,
     ];
-    List<Book> free() => [
-      for (final book in library)
-        if (book.bookType == _manga && !taken.contains(book.id)) book,
-    ];
+    List<Book> free() {
+      final taken = {for (final book in matches) book?.id};
+      return [
+        for (final book in library)
+          if (!taken.contains(book.id)) book,
+      ];
+    }
 
-    final entriesByTitle = <String, List<int>>{};
-    for (final i in left()) {
-      final title = normalizeTitle(entries[i].title);
-      entriesByTitle.putIfAbsent(title, () => []).add(i);
-    }
-    final booksByTitle = <String, List<Book>>{};
-    for (final book in free()) {
-      booksByTitle.putIfAbsent(normalizeTitle(book.title), () => []).add(book);
-    }
-    for (final MapEntry(key: title, value: same) in entriesByTitle.entries) {
-      if (booksByTitle[title] case [final book] when same.length == 1) {
-        matches[same.single] = book;
-        taken.add(book.id);
+    void pair(
+      List<int> left,
+      String? Function(BackupBookEntry entry) entryKey,
+      Map<String, List<Book>> books,
+    ) {
+      for (final i in left) {
+        final found = books[entryKey(entries[i])];
+        if (found != null && found.isNotEmpty) matches[i] = found.removeAt(0);
       }
     }
 
-    // Last, as it reads whole manga a second time.
-    if (left().isNotEmpty) {
-      await matchBy(
-        (book) async => _toHashKey(
-          await computeSha256ForPath(book.filePath),
-          book.bookType,
-        ),
-        free(),
+    pair(unmatched((_) => true), _entryFileKey, _group(free(), _fileKey));
+
+    // Reads every book left, so only for what the files did not settle.
+    bool hashed(BackupBookEntry entry) => isHashKey(entry.bookKey);
+    if (unmatched(hashed).isNotEmpty) {
+      final keys = {
+        for (final book in free())
+          book.id: await generateHashKeyForPath(book.filePath, book.bookType),
+      };
+      pair(
+        unmatched(hashed),
+        (entry) => entry.bookKey,
+        _group(free(), (book) => keys[book.id]),
+      );
+    }
+
+    for (final i in unmatched((entry) => !hashed(entry))) {
+      matches[i] = findLegacyMatch(entries[i].bookKey, [
+        for (final book in library)
+          if (!_isOtherFile(entries[i], book)) book,
+      ]);
+    }
+
+    bool hashedManga(BackupBookEntry entry) =>
+        entry.bookKey.startsWith('$_manga::$_hashMarker::');
+    final byTitle = <String, List<int>>{};
+    for (final i in unmatched(hashedManga)) {
+      byTitle.putIfAbsent(normalizeTitle(entries[i].title), () => []).add(i);
+    }
+    final manga = _group(
+      free().where((book) => book.bookType == _manga),
+      (book) => normalizeTitle(book.title),
+    );
+    for (final MapEntry(key: title, value: same) in byTitle.entries) {
+      if (same case [final i]) {
+        final books = [
+          for (final book in manga[title] ?? const <Book>[])
+            if (!_isOtherFile(entries[i], book)) book,
+        ];
+        if (books.length == 1) matches[i] = books.single;
+      }
+    }
+
+    // Reads whole manga a second time. An entry with a fingerprint is from a
+    // version that no longer writes the old key.
+    bool mayHaveOldKey(BackupBookEntry entry) =>
+        hashedManga(entry) && entry.sourceFingerprint == null;
+    if (!justImported && unmatched(mayHaveOldKey).isNotEmpty) {
+      final keys = {
+        for (final book in free())
+          if (book.bookType == _manga)
+            book.id: _toKey(await computeSha256ForPath(book.filePath), _manga),
+      };
+      pair(
+        unmatched(mayHaveOldKey),
+        (entry) => entry.bookKey,
+        _group(free(), (book) => keys[book.id]),
       );
     }
     return matches;
   }
 
-  Future<String?> _hashKey(Book book) =>
-      generateHashKeyForPath(book.filePath, book.bookType);
+  /// The one of the [waiting] data rows for [book], which was just imported,
+  /// or null: the newest of several, one with a hash key before one that
+  /// goes by the title.
+  Future<PendingBookData?> waitingFor(
+    Book book,
+    List<PendingBookData> waiting,
+  ) async {
+    final rows = <(PendingBookData, BackupBookEntry)>[
+      for (final row in waiting.reversed)
+        if (row.bookKey.startsWith('${book.bookType}::'))
+          if (BackupSerializer.tryDecodeBookEntry(row) case final entry?)
+            (row, entry),
+    ];
+    if (rows.isEmpty) return null;
+    final matches = await matchAll(
+      [for (final (_, entry) in rows) entry],
+      [book],
+      justImported: true,
+    );
+    final found = [
+      for (final (i, (row, _)) in rows.indexed)
+        if (matches[i] != null) row,
+    ];
+    return found.where((row) => isHashKey(row.bookKey)).firstOrNull ??
+        found.firstOrNull;
+  }
+
+  static Map<String, List<Book>> _group(
+    Iterable<Book> books,
+    String? Function(Book book) keyOf,
+  ) {
+    final groups = <String, List<Book>>{};
+    for (final book in books) {
+      if (keyOf(book) case final key?) {
+        groups.putIfAbsent(key, () => []).add(book);
+      }
+    }
+    return groups;
+  }
+
+  static String? _fileKey(Book book) =>
+      _toKey(book.sourceFingerprint, book.bookType);
+
+  static String? _entryFileKey(BackupBookEntry entry) =>
+      _toKey(entry.sourceFingerprint, entry.bookType);
+
+  /// Whether [entry] and [book] are known to come from different files.
+  static bool _isOtherFile(BackupBookEntry entry, Book book) {
+    final (a, b) = (_entryFileKey(entry), _fileKey(book));
+    return a != null && b != null && a != b;
+  }
 
   static const _manga = 'manga';
-
-  /// Of either kind [matchAll] knows.
-  bool _isMangaHashKey(String bookKey) =>
-      bookKey.startsWith('$_manga::$_hashMarker::');
 
   /// Generate the preferred backup key for a book:
   /// hash key when possible, otherwise legacy title key.
@@ -143,10 +212,10 @@ class BookMatchService {
     final pages = bookType == _manga
         ? await computeSha256ForPath(filePath, where: CbzParser.isImageFile)
         : null;
-    return _toHashKey(pages ?? await computeSha256ForPath(filePath), bookType);
+    return _toKey(pages ?? await computeSha256ForPath(filePath), bookType);
   }
 
-  static String? _toHashKey(String? digest, String bookType) =>
+  static String? _toKey(String? digest, String bookType) =>
       digest == null ? null : '$bookType::$_hashMarker::$digest';
 
   /// Computes SHA-256 for a file or directory.
@@ -214,23 +283,6 @@ class BookMatchService {
     } catch (_) {
       return null;
     }
-  }
-
-  /// The one of the [waiting] data rows for [book], a manga, by title, or
-  /// null when there is none or several: see [matchAll] for why its key may
-  /// not fit.
-  PendingBookData? waitingForTitle(Book book, List<PendingBookData> waiting) {
-    final title = normalizeTitle(book.title);
-    final same = [
-      for (final row in waiting)
-        if (_isMangaHashKey(row.bookKey) &&
-            normalizeTitle(
-                  BackupSerializer.tryDecodeBookEntry(row)?.title ?? '',
-                ) ==
-                title)
-          row,
-    ];
-    return same.length == 1 ? same.single : null;
   }
 
   /// Find a matching book in the existing library by legacy title-based key.

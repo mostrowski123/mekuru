@@ -15,6 +15,7 @@ import 'package:mekuru/features/backup/data/services/restore_service.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
+import 'package:mekuru/features/manga/data/services/manga_lookup_override_storage.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,15 +87,19 @@ void main() {
   }
 
   /// A CBZ of two pages titled "Vol 1"; [seed] makes them another manga's.
+  /// One file per seed: a zip made again has another time in it.
   Future<Book> importManga(AppDatabase db, {int seed = 0}) async {
-    final archive = Archive();
-    for (final page in ['001.png', '002.png']) {
-      final bytes = [137, 80, 78, 71, page.codeUnitAt(2), seed];
-      archive.addFile(ArchiveFile(page, bytes.length, bytes));
+    final file = File(p.join(tmp.path, 'src_$seed', 'Vol 1.cbz'));
+    if (!file.existsSync()) {
+      final archive = Archive();
+      for (final page in ['001.png', '002.png']) {
+        final bytes = [137, 80, 78, 71, page.codeUnitAt(2), seed];
+        archive.addFile(ArchiveFile(page, bytes.length, bytes));
+      }
+      file
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(ZipEncoder().encode(archive));
     }
-    final dir = Directory(p.join(tmp.path, 'src_$seed'))..createSync();
-    final file = File(p.join(dir.path, 'Vol 1.cbz'))
-      ..writeAsBytesSync(ZipEncoder().encode(archive));
     return (await BookRepository(db).importCbz(file.path)).book;
   }
 
@@ -113,12 +118,11 @@ void main() {
         ),
       );
 
+  RestoreService restoreService(AppDatabase db) =>
+      RestoreService(db, BookMatchService(), PendingBookDataRepository(db));
+
   Future<RestoreBookResult> restore(AppDatabase db, BackupManifest manifest) =>
-      RestoreService(
-        db,
-        BookMatchService(),
-        PendingBookDataRepository(db),
-      ).restoreBooks(manifest);
+      restoreService(db).restoreBooks(manifest);
 
   /// What every import does once the book is in the library.
   Future<Book> afterImport(AppDatabase db, Book book) async {
@@ -329,5 +333,128 @@ void main() {
     ).replace('manga::sha256::broken', ['{"tit']);
     expect((await backUp(db)).books, hasLength(2));
     expect((await afterImport(db, await importManga(db))).readProgress, 0.5);
+  });
+
+  test('a new backup tells manga of one title apart by their file', () async {
+    final source = newDevice();
+    await read(source, await importManga(source, seed: 1), 0.3);
+    final manifest = await backUp(source);
+
+    // Another manga of that title takes nothing, waiting or in the library.
+    final target = newDevice();
+    final other = await importManga(target, seed: 2);
+    expect((await restore(target, manifest)).pending, 1);
+    expect((await afterImport(target, other)).readProgress, 0);
+
+    // The same file does, though its pages came out differently this time.
+    final same = await importManga(target, seed: 1);
+    final page = Directory(same.filePath)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .firstWhere((file) => file.path.endsWith('001.png'));
+    page.writeAsBytesSync([...page.readAsBytesSync(), 0]);
+    expect((await afterImport(target, same)).readProgress, 0.3);
+    await (target.update(target.books)).write(
+      const BooksCompanion(readProgress: Value(0), lastReadCfi: Value(null)),
+    );
+    expect((await restore(target, manifest)).applied, 1);
+    expect(
+      (await BookRepository(target).getBookById(same.id))!.readProgress,
+      0.3,
+    );
+  });
+
+  test('overwriting a book drops the place kept for its server', () async {
+    final db = newDevice();
+    final id = await db
+        .into(db.books)
+        .insert(
+          BooksCompanion.insert(
+            title: 'T',
+            filePath: '/none',
+            readProgress: const Value(0.9),
+            lastReadHref: const Value('ch9.xhtml'),
+            lastReadProgression: const Value(0.8),
+          ),
+        );
+    await restoreService(db).applyBookData(
+      id,
+      const BackupBookEntry(
+        bookKey: 'epub::t',
+        title: 'T',
+        bookType: 'epub',
+        readProgress: 0.3,
+        bookmarks: [],
+        highlights: [],
+      ),
+    );
+    final book = (await BookRepository(db).getBookById(id))!;
+    expect((book.lastReadHref, book.lastReadProgression), (null, null));
+  });
+
+  group('manga lookup corrections', () {
+    final storage = MangaLookupOverrideStorage();
+    Future<void> correct(int bookId, String word, String term) =>
+        storage.saveOverride(
+          bookId: bookId,
+          surfaceForm: word,
+          dictionaryForm: word,
+          lookupTerm: term,
+        );
+    Future<String?> correction(int bookId, String word) => storage.loadOverride(
+      bookId: bookId,
+      surfaceForm: word,
+      dictionaryForm: word,
+    );
+    Future<void> restoreAll(AppDatabase db, BackupManifest manifest) async {
+      final service = restoreService(db);
+      expect(await service.restoreSettings(manifest), isTrue);
+      await service.restoreBooks(manifest);
+    }
+
+    test('follow their book to a device where it has another id', () async {
+      final source = newDevice();
+      final book = await importManga(source, seed: 1);
+      await correct(book.id, 'a', 'from the backup');
+      final manifest = await backUp(source);
+
+      SharedPreferences.setMockInitialValues({});
+      final target = newDevice();
+      final other = await importManga(target, seed: 2);
+      expect(other.id, book.id);
+      await correct(other.id, 'b', 'made here');
+      await restoreAll(target, manifest);
+      final again = await afterImport(
+        target,
+        await importManga(target, seed: 1),
+      );
+
+      expect(
+        manifest.settings.app,
+        isNot(contains(MangaLookupOverrideStorage.prefsKey)),
+      );
+      expect(await correction(again.id, 'a'), 'from the backup');
+      expect(await correction(other.id, 'a'), isNull);
+      expect(await correction(other.id, 'b'), 'made here');
+    });
+
+    test('of an older backup add to those made here', () async {
+      // Up to 1.83.1 the file filed them under the ids of its device.
+      final db = newDevice();
+      final book = await importManga(db);
+      await correct(book.id, 'both', 'made here');
+      final old = jsonDecode(_backupFrom1831) as Map<String, dynamic>;
+      ((old['settings'] as Map)['app']
+          as Map)[MangaLookupOverrideStorage.prefsKey] = jsonEncode({
+        '${book.id}': {
+          jsonEncode(['a', 'a']): 'from the backup',
+          jsonEncode(['both', 'both']): 'from the backup',
+        },
+      });
+      await restoreAll(db, BackupSerializer.decode(jsonEncode(old)));
+
+      expect(await correction(book.id, 'a'), 'from the backup');
+      expect(await correction(book.id, 'both'), 'made here');
+    });
   });
 }

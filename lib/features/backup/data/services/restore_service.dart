@@ -5,6 +5,7 @@ import 'package:mekuru/features/backup/data/models/pending_dictionary_restore.da
 import 'package:mekuru/features/backup/data/repositories/pending_book_data_repository.dart';
 import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
 import 'package:mekuru/features/backup/data/services/book_match_service.dart';
+import 'package:mekuru/features/manga/data/services/manga_lookup_override_storage.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,6 +74,7 @@ class RestoreService {
   final AppDatabase _db;
   final BookMatchService _bookMatchService;
   final PendingBookDataRepository _pendingRepo;
+  final _lookupCorrections = MangaLookupOverrideStorage();
 
   RestoreService(this._db, this._bookMatchService, this._pendingRepo);
 
@@ -80,7 +82,15 @@ class RestoreService {
   Future<bool> restoreSettings(BackupManifest manifest) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await applySettings(prefs, manifest.settings);
+      await applySettings(
+        prefs,
+        BackupSettings(
+          // Belongs to books, which [restoreBooks] knows.
+          app: {...manifest.settings.app}
+            ..remove(MangaLookupOverrideStorage.prefsKey),
+          reader: manifest.settings.reader,
+        ),
+      );
       _syncPreloadedThemeSettings(manifest.settings.app);
       return true;
     } catch (_) {
@@ -270,6 +280,8 @@ class RestoreService {
     final existingBooks = await _db.select(_db.books).get();
     final matches = await _bookMatchService.matchAll(books, existingBooks);
 
+    await _restoreOldLookupCorrections(manifest);
+
     final conflicts = <BookRestoreConflict>[];
     final waiting = <String, List<String>>{};
     int applied = 0;
@@ -305,6 +317,19 @@ class RestoreService {
       pending: pending,
       conflicts: conflicts,
     );
+  }
+
+  /// The lookup corrections a backup up to 1.83.1 files under the book ids of
+  /// the device it was made on. Here an id may be another book's, or none's
+  /// yet, and nothing in the file tells: they are added there as they always
+  /// were, but never in place of one made here.
+  Future<void> _restoreOldLookupCorrections(BackupManifest manifest) async {
+    final corrections = MangaLookupOverrideStorage.byBook(
+      manifest.settings.app[MangaLookupOverrideStorage.prefsKey],
+    );
+    for (final MapEntry(key: id, :value) in corrections.entries) {
+      await _lookupCorrections.merge(id, value, replace: false);
+    }
   }
 
   /// Recreate the backup's server connections on this device and return the
@@ -375,14 +400,24 @@ class RestoreService {
           );
     }
 
+    await _lookupCorrections.merge(
+      bookId,
+      entry.lookupCorrections,
+      replace: true,
+    );
+
     // Update reading progress and overrides. The server link (already
-    // remapped to this device's connection ids) rides along; lastSyncedAt
-    // stays null so the first open does a fresh push/pull.
+    // remapped to this device's connection ids) rides along. A new book's
+    // lastSyncedAt is null, so its first open does a fresh push/pull.
     await (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
       BooksCompanion(
         lastReadCfi: Value(entry.lastReadCfi),
         readProgress: Value(entry.readProgress),
         lastReadAt: Value(entry.lastReadAt),
+        // The backup has no place in the server's terms, and the one here is
+        // where the book was before: sync would send it.
+        lastReadHref: const Value(null),
+        lastReadProgression: const Value(null),
         overrideVerticalText: Value(entry.overrideVerticalText),
         overrideReadingDirection: Value(entry.overrideReadingDirection),
         furiganaMode: Value(entry.furiganaMode),
