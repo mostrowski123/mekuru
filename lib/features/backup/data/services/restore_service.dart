@@ -104,21 +104,25 @@ class RestoreService {
     }
   }
 
-  /// Restore saved words, merging by expression+reading (skip duplicates).
+  /// Restore saved words, merging by expression+reading: a word already on
+  /// this device is skipped. One saved twice, with a sentence each, comes back
+  /// twice.
   Future<RestoreWordResult> restoreSavedWords(BackupManifest manifest) async {
     int added = 0;
     int skipped = 0;
+    if (manifest.savedWords.isEmpty) {
+      return const RestoreWordResult(added: 0, skipped: 0);
+    }
+    final words = _db.savedWords;
+    final here = {
+      for (final row in await (_db.selectOnly(
+        words,
+      )..addColumns([words.expression, words.reading])).get())
+        (row.read(words.expression), row.read(words.reading)),
+    };
 
     for (final word in manifest.savedWords) {
-      final existing =
-          await (_db.select(_db.savedWords)..where(
-                (t) =>
-                    t.expression.equals(word.expression) &
-                    t.reading.equals(word.reading),
-              ))
-              .getSingleOrNull();
-
-      if (existing != null) {
+      if (here.contains((word.expression, word.reading))) {
         skipped++;
         continue;
       }
@@ -394,14 +398,16 @@ class RestoreService {
       ),
     );
 
-    // Insert bookmarks, skip duplicates by CFI
+    // Insert bookmarks, skip those whose CFI the book has
+    final bookmarked = {
+      if (entry.bookmarks.isNotEmpty)
+        for (final bm in await (_db.select(
+          _db.bookmarks,
+        )..where((t) => t.bookId.equals(bookId))).get())
+          bm.cfi,
+    };
     for (final bm in entry.bookmarks) {
-      final existing =
-          await (_db.select(_db.bookmarks)
-                ..where((t) => t.bookId.equals(bookId) & t.cfi.equals(bm.cfi)))
-              .getSingleOrNull();
-
-      if (existing == null) {
+      if (!bookmarked.contains(bm.cfi)) {
         await _db
             .into(_db.bookmarks)
             .insert(
@@ -417,15 +423,16 @@ class RestoreService {
       }
     }
 
-    // Insert highlights, skip duplicates by cfiRange
+    // Insert highlights, skip those whose range the book has
+    final highlighted = {
+      if (entry.highlights.isNotEmpty)
+        for (final hl in await (_db.select(
+          _db.highlights,
+        )..where((t) => t.bookId.equals(bookId))).get())
+          hl.cfiRange,
+    };
     for (final hl in entry.highlights) {
-      final existing =
-          await (_db.select(_db.highlights)..where(
-                (t) => t.bookId.equals(bookId) & t.cfiRange.equals(hl.cfiRange),
-              ))
-              .getSingleOrNull();
-
-      if (existing == null) {
+      if (!highlighted.contains(hl.cfiRange)) {
         await _db
             .into(_db.highlights)
             .insert(

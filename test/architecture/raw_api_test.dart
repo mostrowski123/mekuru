@@ -92,7 +92,6 @@ final _rows = [
     _matching(r'\.writeAs(String|Bytes)(Sync)?\('),
     'writeStringAtomic or writeBytesAtomic (lib/core/utils/atomic_file.dart)',
     counts: {
-      'lib/features/backup/data/services/backup_file_manager.dart': 1,
       'lib/features/backup/data/services/dart_full_backup_job.dart': 1,
       'lib/features/backup/data/services/full_backup_service.dart': 2,
       'lib/features/backup/data/services/prepare_staged_restore.dart': 1,

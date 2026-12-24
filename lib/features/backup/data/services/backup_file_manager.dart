@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:mekuru/core/platform/file_pick.dart';
+import 'package:mekuru/core/utils/atomic_file.dart';
 import 'package:mekuru/features/backup/data/models/backup_kind.dart';
 import 'package:mekuru/features/backup/data/models/backup_manifest.dart';
 import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
@@ -49,7 +50,9 @@ class BackupFileManager {
     final file = File(path.join(dir.path, fileName));
 
     final json = BackupSerializer.encode(manifest);
-    await file.writeAsString(json);
+    // Never a file cut short by a full disk or a killed app: it would be
+    // listed, and exported, like any other.
+    await writeStringAtomic(file, json);
 
     if (isAuto) {
       await _pruneOldAutoBackups(dir);
@@ -96,6 +99,22 @@ class BackupFileManager {
     }
     final content = await file.readAsString();
     return BackupSerializer.decode(content);
+  }
+
+  /// The first of [backups] that can be read back, or null without one:
+  /// versions before 1.83.2 could leave a file cut short.
+  Future<BackupFileInfo?> latestReadable(List<BackupFileInfo> backups) async {
+    for (final backup in backups) {
+      try {
+        await readBackupFile(backup.filePath);
+        return backup;
+      } on BackupFormatException {
+        continue;
+      } on FileSystemException {
+        continue; // Also what bytes that aren't UTF-8 throw.
+      }
+    }
+    return null;
   }
 
   /// Lets the user choose where a copy of the backup at [filePath] goes.
@@ -157,7 +176,24 @@ class BackupFileManager {
     return backupDir;
   }
 
+  /// A backup is one JSON object, so a whole one ends in its brace.
+  static bool _isCutShort(File file) {
+    final raf = file.openSync();
+    try {
+      final length = raf.lengthSync();
+      if (length == 0) return true;
+      raf.setPositionSync(length - 1);
+      return raf.readByteSync() != 0x7D;
+    } finally {
+      raf.closeSync();
+    }
+  }
+
   Future<void> _pruneOldAutoBackups(Directory dir) async {
+    // What a killed write left: [writeStringAtomic] renames it when whole.
+    for (final file in dir.listSync().whereType<File>()) {
+      if (file.path.endsWith('$_extension.tmp')) file.deleteSync();
+    }
     final autoFiles = dir
         .listSync()
         .whereType<File>()
@@ -170,10 +206,20 @@ class BackupFileManager {
 
     if (autoFiles.length <= maxAutoBackups) return;
 
-    // Sort oldest first
-    autoFiles.sort(
-      (a, b) => a.statSync().modified.compareTo(b.statSync().modified),
-    );
+    // Files cut short first, so they never push out one that can be
+    // restored; then the oldest.
+    final order = {
+      for (final file in autoFiles)
+        file.path: (
+          _isCutShort(file) ? 0 : 1,
+          file.statSync().modified.millisecondsSinceEpoch,
+        ),
+    };
+    autoFiles.sort((a, b) {
+      final (cutA, timeA) = order[a.path]!;
+      final (cutB, timeB) = order[b.path]!;
+      return cutA != cutB ? cutA - cutB : timeA.compareTo(timeB);
+    });
 
     final toDelete = autoFiles.sublist(0, autoFiles.length - maxAutoBackups);
     for (final file in toDelete) {

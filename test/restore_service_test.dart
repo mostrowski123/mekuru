@@ -762,4 +762,80 @@ void main() {
       expect(entry.serverLink!.connectionId, connections.single.id);
     });
   });
+
+  test('words, bookmarks and highlights that exist twice restore', () async {
+    BackupSavedWordEntry word(String expression, String sentence) =>
+        BackupSavedWordEntry(
+          expression: expression,
+          reading: 'よみ',
+          glossaries: '[]',
+          sentenceContext: sentence,
+          dateAdded: DateTime.utc(2026),
+        );
+    final manifest = buildManifest(
+      savedWords: [word('犬', 'one'), word('犬', 'two'), word('猫', 'three')],
+    );
+    // Already twice on this device, which used to stop the whole restore.
+    for (var i = 0; i < 2; i++) {
+      await db
+          .into(db.savedWords)
+          .insert(
+            SavedWordsCompanion.insert(
+              expression: '猫',
+              reading: const Value('よみ'),
+              glossaries: '[]',
+            ),
+          );
+    }
+
+    final first = await restoreService.restoreSavedWords(manifest);
+    expect((first.added, first.skipped), (2, 1));
+    final again = await restoreService.restoreSavedWords(manifest);
+    expect((again.added, again.skipped), (0, 3));
+
+    final bookId = await db
+        .into(db.books)
+        .insert(BooksCompanion.insert(title: 'T', filePath: '/none'));
+    for (var i = 0; i < 2; i++) {
+      await db
+          .into(db.bookmarks)
+          .insert(BookmarksCompanion.insert(bookId: bookId, cfi: 'a'));
+      await db
+          .into(db.highlights)
+          .insert(
+            HighlightsCompanion.insert(
+              bookId: bookId,
+              cfiRange: 'a',
+              selectedText: 'x',
+            ),
+          );
+    }
+    BackupBookmarkEntry bookmark(String cfi) => BackupBookmarkEntry(
+      cfi: cfi,
+      progress: 0,
+      chapterTitle: '',
+      userNote: '',
+      dateAdded: DateTime.utc(2026),
+    );
+    BackupHighlightEntry highlight(String range) => BackupHighlightEntry(
+      cfiRange: range,
+      selectedText: 'x',
+      color: 'yellow',
+      userNote: '',
+      dateAdded: DateTime.utc(2026),
+    );
+    await restoreService.applyBookData(
+      bookId,
+      BackupBookEntry(
+        bookKey: 'epub::t',
+        title: 'T',
+        bookType: 'epub',
+        readProgress: 0.9,
+        bookmarks: [bookmark('a'), bookmark('b')],
+        highlights: [highlight('a'), highlight('b')],
+      ),
+    );
+    expect(await db.select(db.bookmarks).get(), hasLength(3));
+    expect(await db.select(db.highlights).get(), hasLength(3));
+  });
 }

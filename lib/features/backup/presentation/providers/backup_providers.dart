@@ -241,7 +241,12 @@ class BackupNotifier extends Notifier<BackupState> {
         state = const BackupState(error: BackupMessage.noBackupsToExport());
         return;
       }
-      switch (await fileManager.exportBackupFile(backups.first.filePath)) {
+      final latest = await fileManager.latestReadable(backups);
+      if (latest == null) {
+        state = const BackupState(error: BackupMessage.exportFailed());
+        return;
+      }
+      switch (await fileManager.exportBackupFile(latest.filePath)) {
         case FileDialogDone():
           _showSuccess(const BackupMessage.backupExported());
         case FileDialogFailed(:final failure):
