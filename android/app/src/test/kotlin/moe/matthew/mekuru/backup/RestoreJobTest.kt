@@ -168,6 +168,18 @@ class RestoreJobTest {
     }
 
     @Test
+    fun anArchiveCutInsideAnEntrySaysSoAndMayBeTriedAgain() {
+        val bytes = archive.readBytes()
+        archive.writeBytes(bytes.copyOf(headerOf("Books/メロス/本.epub", bytes) + 5_000))
+        assertEquals(FullBackupJobRunner.Outcome.Paused, FullBackupJobRunner(store, FileJobIo()).run(spec))
+        assertEquals("corrupt_archive", store.status(null)["error"])
+
+        archive.writeBytes(bytes)
+        run()
+        assertRestored()
+    }
+
+    @Test
     fun anArchiveCutBetweenEntriesFails() {
         val bytes = archive.readBytes()
         archive.writeBytes(bytes.copyOf(headerOf("Books/メロス/本.epub", bytes)))

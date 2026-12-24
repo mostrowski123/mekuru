@@ -1,5 +1,6 @@
 package moe.matthew.mekuru.backup
 
+import java.io.EOFException
 import java.io.File
 import java.util.zip.ZipException
 
@@ -52,7 +53,9 @@ class FullBackupJobRunner(
                 store.writeResult(JobStore.resultFailed(spec.kind, code))
                 Outcome.Failed(code)
             } else {
-                store.writeLastError(e.javaClass.simpleName)
+                // The archive ended inside a file: cut short, or a provider that
+                // stopped sending, for which another try is worth it.
+                store.writeLastError(if (e is EOFException) "corrupt_archive" else e.javaClass.simpleName)
                 Outcome.Paused
             }
         }
