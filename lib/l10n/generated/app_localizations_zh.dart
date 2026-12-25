@@ -1135,6 +1135,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLookupFontSizeTitle => '查词字体大小';
 
   @override
+  String get settingsLookupFontSizeHint => '也会改变“词典”标签页的字号';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle => '隐藏英文词头';
 
   @override
@@ -1589,7 +1592,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionReading => '阅读';
 
   @override
-  String get settingsReadingSubtitle => '字号、颜色、页边距及漫画默认设置';
+  String get settingsReadingSubtitle => 'EPUB、漫画和词典面板';
 
   @override
   String get settingsReadingSectionShared => '所有书籍';
@@ -1610,7 +1613,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsReadingLookupTitle => '词典面板';
 
   @override
-  String get settingsReadingLookupSubtitle => '字号和透明度';
+  String get settingsReadingLookupSubtitle => '字号、透明度和翻译';
 
   @override
   String get settingsReadingBothTitle => 'EPUB 和漫画通用';
@@ -5851,6 +5854,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsLookupFontSizeTitle => '查词字体大小';
 
   @override
+  String get settingsLookupFontSizeHint => '也会改变“词典”标签页的字号';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle => '隐藏英文词头';
 
   @override
@@ -6305,7 +6311,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsSectionReading => '阅读';
 
   @override
-  String get settingsReadingSubtitle => '字号、颜色、页边距及漫画默认设置';
+  String get settingsReadingSubtitle => 'EPUB、漫画和词典面板';
 
   @override
   String get settingsReadingSectionShared => '所有书籍';
@@ -6326,7 +6332,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsReadingLookupTitle => '词典面板';
 
   @override
-  String get settingsReadingLookupSubtitle => '字号和透明度';
+  String get settingsReadingLookupSubtitle => '字号、透明度和翻译';
 
   @override
   String get settingsReadingBothTitle => 'EPUB 和漫画通用';

@@ -1521,6 +1521,10 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
+  "settingsLookupFontSizeHint": "Also the text size of the Dictionary tab",
+  "@settingsLookupFontSizeHint": {
+    "description": "Under the Lookup Font Size slider on the Dictionary Popup page: the size applies to the Dictionary tab too"
+  },
   "settingsFilterRomanLetterEntriesTitle": "Hide English Headwords",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
@@ -2113,7 +2117,7 @@
   "@settingsSectionReading": {
     "description": "Section header on the main settings screen above the reader settings entry tile."
   },
-  "settingsReadingSubtitle": "Text size, colors, margins, and manga defaults",
+  "settingsReadingSubtitle": "EPUB, manga and dictionary popup",
   "@settingsReadingSubtitle": {
     "description": "Subtitle of the reading settings tile on the main settings screen."
   },
@@ -2141,7 +2145,7 @@
   "@settingsReadingLookupTitle": {
     "description": "Row in Reader Settings and title of its page: the sheet that opens when a word is tapped in a book."
   },
-  "settingsReadingLookupSubtitle": "Text size and transparency",
+  "settingsReadingLookupSubtitle": "Text size, transparency and translation",
   "@settingsReadingLookupSubtitle": {
     "description": "Subtitle of the Dictionary Popup row in Reader Settings."
   },

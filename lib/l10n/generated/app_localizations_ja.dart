@@ -1153,6 +1153,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLookupFontSizeTitle => '辞書検索の文字サイズ';
 
   @override
+  String get settingsLookupFontSizeHint => '辞書タブの文字サイズも変わります';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle => '英語の見出し語を隠す';
 
   @override
@@ -1615,7 +1618,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionReading => '読書';
 
   @override
-  String get settingsReadingSubtitle => '文字サイズ、色、余白、マンガ設定';
+  String get settingsReadingSubtitle => 'EPUB、マンガ、辞書シート';
 
   @override
   String get settingsReadingSectionShared => 'すべての本';
@@ -1636,7 +1639,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsReadingLookupTitle => '辞書シート';
 
   @override
-  String get settingsReadingLookupSubtitle => '文字サイズと透過表示';
+  String get settingsReadingLookupSubtitle => '文字サイズ、透過表示、翻訳';
 
   @override
   String get settingsReadingBothTitle => 'EPUB・マンガ共通';

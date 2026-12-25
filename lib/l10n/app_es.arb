@@ -1165,6 +1165,7 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
+  "settingsLookupFontSizeHint": "También cambia el tamaño del texto de la pestaña Diccionario",
   "settingsFilterRomanLetterEntriesTitle": "Ocultar palabras inglesas como entrada",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
@@ -1698,7 +1699,7 @@
   "@settingsSectionReading": {
     "description": "Section header on the main settings screen above the reader settings entry tile."
   },
-  "settingsReadingSubtitle": "Tamaño del texto, colores, márgenes y ajustes predeterminados de manga",
+  "settingsReadingSubtitle": "EPUB, manga y hoja del diccionario",
   "@settingsReadingSubtitle": {
     "description": "Subtitle of the reading settings tile on the main settings screen."
   },
@@ -1717,7 +1718,7 @@
   "settingsReadingEpubSubtitle": "Texto, página, furigana y controles",
   "settingsReadingMangaSubtitle": "Modo de visualización, fondo y paso de página",
   "settingsReadingLookupTitle": "Hoja del diccionario",
-  "settingsReadingLookupSubtitle": "Tamaño del texto y transparencia",
+  "settingsReadingLookupSubtitle": "Tamaño del texto, transparencia y traducción",
   "settingsReadingBothTitle": "Ambos lectores",
   "settingsReadingBothSubtitle": "Pantalla, animaciones y botones de volumen",
   "settingsReadingBothSubtitleIos": "Pantalla y animaciones",

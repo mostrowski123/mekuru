@@ -1165,6 +1165,7 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
+  "settingsLookupFontSizeHint": "Juga mengubah ukuran teks di tab Kamus",
   "settingsFilterRomanLetterEntriesTitle": "Sembunyikan Entri Kata Bahasa Inggris",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
@@ -1698,7 +1699,7 @@
   "@settingsSectionReading": {
     "description": "Section header on the main settings screen above the reader settings entry tile."
   },
-  "settingsReadingSubtitle": "Ukuran teks, warna, margin, dan pengaturan default manga",
+  "settingsReadingSubtitle": "EPUB, manga, dan lembar kamus",
   "@settingsReadingSubtitle": {
     "description": "Subtitle of the reading settings tile on the main settings screen."
   },
@@ -1717,7 +1718,7 @@
   "settingsReadingEpubSubtitle": "Teks, halaman, furigana, dan kontrol",
   "settingsReadingMangaSubtitle": "Mode tampilan, latar belakang, dan balik halaman",
   "settingsReadingLookupTitle": "Lembar Kamus",
-  "settingsReadingLookupSubtitle": "Ukuran teks dan transparansi",
+  "settingsReadingLookupSubtitle": "Ukuran teks, transparansi, dan terjemahan",
   "settingsReadingBothTitle": "Kedua Pembaca",
   "settingsReadingBothSubtitle": "Layar, animasi, dan tombol volume",
   "settingsReadingBothSubtitleIos": "Layar dan animasi",

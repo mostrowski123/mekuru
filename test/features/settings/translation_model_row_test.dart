@@ -8,13 +8,12 @@ import 'package:mekuru/core/platform/network_status.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
-import 'package:mekuru/features/settings/presentation/screens/settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/lookup_settings_screen.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/features/manga/data/services/model_download_job.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/fake_download_notifiers.dart';
-import '../../shared/reader_settings_test_helpers.dart';
 import '../../test_app.dart';
 
 final _android = TargetPlatformVariant.only(TargetPlatform.android);
@@ -66,7 +65,7 @@ void main() {
     GemmaTranslation.debugClose = null;
   });
 
-  Future<ProviderContainer> pumpSettings(
+  Future<ProviderContainer> pumpPage(
     WidgetTester tester, {
     TranslationModelChoice choice = TranslationModelChoice.standard,
     Locale locale = const Locale('en'),
@@ -78,18 +77,12 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: buildLocalizedTestApp(
-          home: const SettingsScreen(),
+          home: const LookupSettingsScreen(),
           locale: locale,
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await scrollSettingsTo(
-      tester,
-      find.text(
-        lookupAppLocalizations(locale).settingsSentenceTranslationTitle,
-      ),
-    );
     return container;
   }
 
@@ -110,7 +103,7 @@ void main() {
   testWidgets('shows Standard and offers both models with their sizes', (
     tester,
   ) async {
-    await pumpSettings(tester);
+    await pumpPage(tester);
     expect(rowSubtitle('Standard'), findsOneWidget);
 
     await tester.tap(find.text('Translation model'));
@@ -122,7 +115,7 @@ void main() {
 
   testWidgets('the Standard size is for the app language', (tester) async {
     final es = lookupAppLocalizations(const Locale('es'));
-    await pumpSettings(tester, locale: const Locale('es'));
+    await pumpPage(tester, locale: const Locale('es'));
 
     await tester.tap(find.text(es.settingsTranslationModelTitle));
     await tester.pumpAndSettle();
@@ -138,7 +131,7 @@ void main() {
     tester,
   ) async {
     debugDeviceLowOnMemory = true;
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
 
     await pick(tester, 'High quality (2.6 GB)');
     expect(find.text('Use Standard'), findsOneWidget);
@@ -158,7 +151,7 @@ void main() {
   ) async {
     debugDeviceLowOnMemory = false;
     mockWifiConnected(false);
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
 
     await pick(tester, 'High quality (2.6 GB)');
     await tester.tap(find.widgetWithText(FilledButton, 'Download'));
@@ -188,7 +181,7 @@ void main() {
   testWidgets('in Japanese, a download waiting for Wi-Fi says so, not a '
       'percentage that stands still', (tester) async {
     final ja = lookupAppLocalizations(const Locale('ja'));
-    final container = await pumpSettings(tester, locale: const Locale('ja'));
+    final container = await pumpPage(tester, locale: const Locale('ja'));
     Finder subtitle(String text) => find.descendant(
       of: find.widgetWithText(ListTile, ja.settingsTranslationModelTitle),
       matching: find.text(text),
@@ -224,7 +217,7 @@ void main() {
   testWidgets('in Japanese, a download retrying or waiting for a connection '
       'says so, not a percentage that stands still', (tester) async {
     final ja = lookupAppLocalizations(const Locale('ja'));
-    final container = await pumpSettings(tester, locale: const Locale('ja'));
+    final container = await pumpPage(tester, locale: const Locale('ja'));
     Finder subtitle(String text) => find.descendant(
       of: find.widgetWithText(ListTile, ja.settingsTranslationModelTitle),
       matching: find.text(text),
@@ -259,7 +252,7 @@ void main() {
   testWidgets('while it downloads, High quality shows progress and is off', (
     tester,
   ) async {
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
     unawaited(
       container
           .read(gemmaDownloadProvider.notifier)
@@ -292,7 +285,7 @@ void main() {
     installed = true;
     debugDeviceLowOnMemory = true;
     mockWifiConnected(false);
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
 
     await tester.tap(find.text('Translation model'));
     await tester.pumpAndSettle();
@@ -316,7 +309,7 @@ void main() {
   ) async {
     installed = true;
     debugDeviceLowOnMemory = true;
-    final container = await pumpSettings(
+    final container = await pumpPage(
       tester,
       choice: TranslationModelChoice.high,
     );
@@ -335,7 +328,7 @@ void main() {
 
   testWidgets('picking Standard again closes Gemma', (tester) async {
     installed = true;
-    final container = await pumpSettings(
+    final container = await pumpPage(
       tester,
       choice: TranslationModelChoice.high,
     );
@@ -355,7 +348,7 @@ void main() {
   ) async {
     debugDeviceLowOnMemory = false;
     mockWifiConnected(false);
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
     await pick(tester, 'High quality (2.6 GB)');
     await tester.tap(find.widgetWithText(FilledButton, 'Download'));
     await tester.pumpAndSettle();
@@ -370,7 +363,7 @@ void main() {
 
   testWidgets('"Use Standard" stops a running download', (tester) async {
     debugDeviceLowOnMemory = true;
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
     await pick(tester, 'High quality (2.6 GB)');
     // A download that started while the dialog was up.
     unawaited(
@@ -389,7 +382,7 @@ void main() {
   testWidgets("opening the picker keeps a failed download's error", (
     tester,
   ) async {
-    final container = await pumpSettings(tester);
+    final container = await pumpPage(tester);
     unawaited(
       container
           .read(gemmaDownloadProvider.notifier)
@@ -407,7 +400,7 @@ void main() {
   }, variant: _android);
 
   testWidgets('a double tap opens one picker', (tester) async {
-    await pumpSettings(tester);
+    await pumpPage(tester);
     // The disk check before the sheet is still running at the second tap.
     final check = Completer<bool>();
     debugGemmaModelOps = (
@@ -432,7 +425,8 @@ void main() {
     tester,
   ) async {
     // On High the row would check the model if it were built.
-    await pumpSettings(tester, choice: TranslationModelChoice.high);
+    await pumpPage(tester, choice: TranslationModelChoice.high);
+    expect(find.text('Sentence translation'), findsOneWidget);
     expect(find.text('Translation model'), findsNothing);
     expect(installedChecks, 0);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

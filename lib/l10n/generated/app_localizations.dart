@@ -2054,6 +2054,12 @@ abstract class AppLocalizations {
   /// **'Lookup Font Size'**
   String get settingsLookupFontSizeTitle;
 
+  /// Under the Lookup Font Size slider on the Dictionary Popup page: the size applies to the Dictionary tab too
+  ///
+  /// In en, this message translates to:
+  /// **'Also the text size of the Dictionary tab'**
+  String get settingsLookupFontSizeHint;
+
   /// Title for the roman-letter dictionary filter setting.
   ///
   /// In en, this message translates to:
@@ -2834,7 +2840,7 @@ abstract class AppLocalizations {
   /// Subtitle of the reading settings tile on the main settings screen.
   ///
   /// In en, this message translates to:
-  /// **'Text size, colors, margins, and manga defaults'**
+  /// **'EPUB, manga and dictionary popup'**
   String get settingsReadingSubtitle;
 
   /// Label of the box in the reader quick settings sheets with the settings that change every book. The other box is readerOnlyThisBook.
@@ -2876,7 +2882,7 @@ abstract class AppLocalizations {
   /// Subtitle of the Dictionary Popup row in Reader Settings.
   ///
   /// In en, this message translates to:
-  /// **'Text size and transparency'**
+  /// **'Text size, transparency and translation'**
   String get settingsReadingLookupSubtitle;
 
   /// Row in Reader Settings and title of its page: settings shared by the EPUB reader and the manga reader.

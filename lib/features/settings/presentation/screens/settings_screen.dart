@@ -1,6 +1,4 @@
 // ignore_for_file: discarded_futures
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +9,6 @@ import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_provi
 import 'package:mekuru/features/ankidroid/presentation/screens/ankidroid_settings_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
-import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
-import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
-import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
-import 'package:mekuru/features/reader/presentation/widgets/translation_memory_warning.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/navigation_bar_settings_screen.dart';
@@ -32,8 +26,6 @@ import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/theme/app_theme.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
-import 'package:mekuru/shared/widgets/download_status.dart'
-    show highQualityDownloadText;
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
@@ -280,62 +272,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
-          if (!lowRamMode)
-            ListTile(
-              leading: Icon(
-                Icons.g_translate_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(l10n.settingsSentenceTranslationTitle),
-              subtitle: Text(
-                _sentenceTranslationLabel(
-                  l10n,
-                  ref.watch(sentenceTranslationModeProvider),
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                AppHaptics.light();
-                _showSentenceTranslationPicker(
-                  ref.read(sentenceTranslationModeProvider),
-                );
-              },
-            ),
-          if (GemmaTranslation.supported && !lowRamMode)
-            ListTile(
-              leading: Icon(
-                Icons.auto_awesome_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(l10n.settingsTranslationModelTitle),
-              // Android only, so iOS never builds the Gemma provider.
-              // Whole percents only: the download reports every chunk, and
-              // this rebuilds the whole screen.
-              subtitle: Text(switch (ref.watch(
-                gemmaDownloadProvider.select(
-                  (s) => s is GemmaDownloading
-                      ? (percent: (s.fraction * 100).floor(), wait: s.wait)
-                      : null,
-                ),
-              )) {
-                // While the job waits its percentage stands still: say why.
-                (:final percent, :final wait) => highQualityDownloadText(
-                  l10n,
-                  percent: percent,
-                  wait: wait,
-                ),
-                null => switch (ref.watch(translationModelProvider)) {
-                  TranslationModelChoice.standard =>
-                    l10n.translationModelStandard,
-                  TranslationModelChoice.high => l10n.translationModelHigh,
-                },
-              }),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                AppHaptics.light();
-                _showTranslationModelPicker();
-              },
-            ),
           SwitchListTile(
             secondary: Icon(Icons.abc, color: theme.colorScheme.primary),
             title: Text(l10n.settingsFilterRomanLetterEntriesTitle),
@@ -721,118 +657,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       iconOf: _startupScreenIcon,
       onSelected: (option) =>
           ref.read(startupScreenProvider.notifier).setStartupScreen(option),
-    );
-  }
-
-  static String _sentenceTranslationLabel(
-    AppLocalizations l10n,
-    SentenceTranslationMode mode,
-  ) => switch (mode) {
-    SentenceTranslationMode.shown => l10n.settingsSentenceTranslationShown,
-    SentenceTranslationMode.hidden => l10n.settingsSentenceTranslationHidden,
-    SentenceTranslationMode.off => l10n.settingsSentenceTranslationOff,
-  };
-
-  void _showSentenceTranslationPicker(SentenceTranslationMode current) {
-    final l10n = context.l10n;
-
-    showSettingsOptionPickerSheet(
-      context: context,
-      title: l10n.settingsSentenceTranslationTitle,
-      values: SentenceTranslationMode.values,
-      selected: current,
-      labelOf: (mode) => _sentenceTranslationLabel(l10n, mode),
-      onSelected: (mode) async {
-        // Turning it back on is when a struggling phone hears about it.
-        if (current == SentenceTranslationMode.off &&
-            mode != SentenceTranslationMode.off &&
-            !await confirmTranslationMemory(context)) {
-          return;
-        }
-        if (!mounted) return;
-        ref.read(sentenceTranslationModeProvider.notifier).setMode(mode);
-      },
-    );
-  }
-
-  /// Set from the tap until the sheet closes: the disk check before the
-  /// sheet leaves time for a second tap.
-  var _modelPickerOpen = false;
-
-  Future<void> _showTranslationModelPicker() async {
-    if (_modelPickerOpen) return;
-    _modelPickerOpen = true;
-    try {
-      await _showTranslationModelSheet();
-    } finally {
-      _modelPickerOpen = false;
-    }
-  }
-
-  Future<void> _showTranslationModelSheet() async {
-    final gemma = ref.read(gemmaDownloadProvider.notifier);
-    // The sheet shows the model's state as it opens: the provider's first
-    // check may still be running. Only from Not installed, so a failed
-    // download keeps its error.
-    if (ref.read(gemmaDownloadProvider) is GemmaNotInstalled) {
-      await gemma.refresh();
-    }
-    if (!mounted) return;
-    final l10n = context.l10n;
-    final download = ref.read(gemmaDownloadProvider);
-    await showSettingsOptionPickerSheet(
-      context: context,
-      title: l10n.settingsTranslationModelTitle,
-      values: TranslationModelChoice.values,
-      selected: ref.read(translationModelProvider),
-      labelOf: (choice) => switch (choice) {
-        TranslationModelChoice.standard => l10n.translationModelStandardOption(
-          size: translationDownloadSize(
-            translationTargetFor(Localizations.localeOf(context)),
-          ),
-        ),
-        TranslationModelChoice.high => l10n.translationModelHighOption(
-          size: GemmaTranslation.downloadSize(),
-        ),
-      },
-      subtitleOf: (choice) => choice == TranslationModelChoice.standard
-          ? null
-          : switch (download) {
-              GemmaInstalled() => null,
-              GemmaDownloading(:final fraction, :final wait) =>
-                highQualityDownloadText(
-                  l10n,
-                  percent: (fraction * 100).floor(),
-                  wait: wait,
-                ),
-              _ => l10n.translationModelHighDownloadFirst(
-                size: GemmaTranslation.downloadSize(),
-              ),
-            },
-      enabledOf: (choice) =>
-          choice == TranslationModelChoice.standard ||
-          download is! GemmaDownloading,
-      onSelected: (choice) async {
-        if (choice == TranslationModelChoice.standard) {
-          // Already Standard: a download toward High goes on. The Downloads
-          // row is where it is cancelled.
-          if (ref.read(translationModelProvider) == choice) return;
-          ref.read(translationModelProvider.notifier).setChoice(choice);
-          unawaited(GemmaTranslation.instance.close());
-          // The partial file stays, so picking High again resumes it.
-          gemma.cancel();
-          return;
-        }
-        await gemma.refresh();
-        if (!mounted) return;
-        final installed = ref.read(gemmaDownloadProvider) is GemmaInstalled;
-        if (!await confirmHighQualityMemory(context) || !mounted) return;
-        if (installed) {
-          ref.read(translationModelProvider.notifier).setChoice(choice);
-          return;
-        }
-        await askThenStartHighQuality(context, gemma);
-      },
     );
   }
 

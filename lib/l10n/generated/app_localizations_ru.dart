@@ -1191,6 +1191,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsLookupFontSizeTitle => 'Размер шрифта в словаре';
 
   @override
+  String get settingsLookupFontSizeHint =>
+      'Меняет и размер текста на вкладке «Словарь»';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle =>
       'Скрывать английские заголовки';
 
@@ -1680,8 +1684,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsSectionReading => 'Чтение';
 
   @override
-  String get settingsReadingSubtitle =>
-      'Размер текста, цвета, поля и настройки манги';
+  String get settingsReadingSubtitle => 'EPUB, манга и окно словаря';
 
   @override
   String get settingsReadingSectionShared => 'Все книги';
@@ -1704,7 +1707,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsReadingLookupTitle => 'Окно словаря';
 
   @override
-  String get settingsReadingLookupSubtitle => 'Размер текста и прозрачность';
+  String get settingsReadingLookupSubtitle =>
+      'Размер текста, прозрачность и перевод';
 
   @override
   String get settingsReadingBothTitle => 'Для EPUB и манги';

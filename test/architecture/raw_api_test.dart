@@ -320,7 +320,6 @@ final _rows = [
           1,
       'lib/features/settings/presentation/providers/enhanced_furigana_dict_providers.dart':
           2,
-      'lib/features/settings/presentation/screens/settings_screen.dart': 4,
       'lib/features/sync/presentation/screens/server_settings_screen.dart': 1,
       'lib/features/wanikani/presentation/providers/wanikani_providers.dart': 3,
       'lib/features/wanikani/presentation/screens/wanikani_settings_screen.dart':

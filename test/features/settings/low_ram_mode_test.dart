@@ -19,6 +19,7 @@ import 'package:mekuru/features/settings/data/services/enhanced_furigana_dict_do
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/both_readers_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/lookup_settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/widgets/low_ram_mode_prompts.dart';
 import 'package:mekuru/features/stats/presentation/providers/stats_providers.dart';
@@ -248,13 +249,10 @@ void main() {
   group('Settings', () {
     Future<void> pumpSettings(
       WidgetTester tester, {
-      bool modeOn = false,
+      Widget home = const SettingsScreen(),
     }) async {
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [if (modeOn) _modeOn],
-          child: buildLocalizedTestApp(home: const SettingsScreen()),
-        ),
+        ProviderScope(child: buildLocalizedTestApp(home: home)),
       );
       await tester.pumpAndSettle();
     }
@@ -263,6 +261,7 @@ void main() {
       tester,
     ) async {
       await pumpSettings(tester);
+      await scrollSettingsTo(tester, find.text('Low RAM mode'));
       await tester.tap(find.text('Low RAM mode'));
       await tester.pumpAndSettle();
 
@@ -287,11 +286,13 @@ void main() {
     });
 
     testWidgets('the switch is hidden on iOS', (tester) async {
+      useTallView(tester);
       await pumpSettings(tester);
+      expect(find.text('Navigation bar'), findsOneWidget);
       expect(find.text('Low RAM mode'), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-    testWidgets('turning the mode on hides sentence translation', (
+    testWidgets('the mode turns the translation rows off, and they say so', (
       tester,
     ) async {
       debugGemmaModelOps = (
@@ -303,20 +304,26 @@ void main() {
         pending: () async => false,
       );
       addTearDown(() => debugGemmaModelOps = null);
-      await pumpSettings(tester);
-      await scrollSettingsTo(tester, find.text('Sentence translation'));
-      expect(find.text('Translation model'), findsOneWidget);
+      await pumpSettings(tester, home: const LookupSettingsScreen());
+      expect(find.text('Show translation'), findsOneWidget);
+      expect(find.text('Off in Low RAM mode'), findsNothing);
 
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(SettingsScreen)),
+        tester.element(find.byType(LookupSettingsScreen)),
       );
       await container.read(lowRamModeProvider.notifier).setLowRamMode(true);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Sentence translation', skipOffstage: false),
-        findsNothing,
-      );
-      expect(find.text('Translation model', skipOffstage: false), findsNothing);
+      expect(find.text('Off in Low RAM mode'), findsNWidgets(2));
+
+      for (final row in ['Sentence translation', 'Translation model']) {
+        await tester.tap(find.text(row));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing, reason: row);
+      }
+      // The choice itself is kept for when the mode goes off again.
+      await container.read(lowRamModeProvider.notifier).setLowRamMode(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Show translation'), findsOneWidget);
     });
   });
 

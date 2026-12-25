@@ -1195,6 +1195,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLookupFontSizeTitle => 'Tamaño de fuente para búsquedas';
 
   @override
+  String get settingsLookupFontSizeHint =>
+      'También cambia el tamaño del texto de la pestaña Diccionario';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle =>
       'Ocultar palabras inglesas como entrada';
 
@@ -1680,8 +1684,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSectionReading => 'Lectura';
 
   @override
-  String get settingsReadingSubtitle =>
-      'Tamaño del texto, colores, márgenes y ajustes predeterminados de manga';
+  String get settingsReadingSubtitle => 'EPUB, manga y hoja del diccionario';
 
   @override
   String get settingsReadingSectionShared => 'Todos los libros';
@@ -1705,7 +1708,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsReadingLookupSubtitle =>
-      'Tamaño del texto y transparencia';
+      'Tamaño del texto, transparencia y traducción';
 
   @override
   String get settingsReadingBothTitle => 'Ambos lectores';

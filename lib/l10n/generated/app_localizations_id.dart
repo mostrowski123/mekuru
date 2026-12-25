@@ -1186,6 +1186,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsLookupFontSizeTitle => 'Ukuran Font Pencarian';
 
   @override
+  String get settingsLookupFontSizeHint =>
+      'Juga mengubah ukuran teks di tab Kamus';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle =>
       'Sembunyikan Entri Kata Bahasa Inggris';
 
@@ -1668,8 +1672,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsSectionReading => 'Membaca';
 
   @override
-  String get settingsReadingSubtitle =>
-      'Ukuran teks, warna, margin, dan pengaturan default manga';
+  String get settingsReadingSubtitle => 'EPUB, manga, dan lembar kamus';
 
   @override
   String get settingsReadingSectionShared => 'Semua buku';
@@ -1692,7 +1695,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsReadingLookupTitle => 'Lembar Kamus';
 
   @override
-  String get settingsReadingLookupSubtitle => 'Ukuran teks dan transparansi';
+  String get settingsReadingLookupSubtitle =>
+      'Ukuran teks, transparansi, dan terjemahan';
 
   @override
   String get settingsReadingBothTitle => 'Kedua Pembaca';

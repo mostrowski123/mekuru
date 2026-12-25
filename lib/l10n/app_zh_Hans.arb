@@ -1165,6 +1165,7 @@
   "@settingsLookupFontSizeTitle": {
     "description": "Title for the lookup font size setting."
   },
+  "settingsLookupFontSizeHint": "也会改变“词典”标签页的字号",
   "settingsFilterRomanLetterEntriesTitle": "隐藏英文词头",
   "@settingsFilterRomanLetterEntriesTitle": {
     "description": "Title for the roman-letter dictionary filter setting."
@@ -1698,7 +1699,7 @@
   "@settingsSectionReading": {
     "description": "Section header on the main settings screen above the reader settings entry tile."
   },
-  "settingsReadingSubtitle": "字号、颜色、页边距及漫画默认设置",
+  "settingsReadingSubtitle": "EPUB、漫画和词典面板",
   "@settingsReadingSubtitle": {
     "description": "Subtitle of the reading settings tile on the main settings screen."
   },
@@ -1717,7 +1718,7 @@
   "settingsReadingEpubSubtitle": "文字、页面、振假名和操作",
   "settingsReadingMangaSubtitle": "浏览模式、背景和翻页",
   "settingsReadingLookupTitle": "词典面板",
-  "settingsReadingLookupSubtitle": "字号和透明度",
+  "settingsReadingLookupSubtitle": "字号、透明度和翻译",
   "settingsReadingBothTitle": "EPUB 和漫画通用",
   "settingsReadingBothSubtitle": "屏幕、动画效果和音量键",
   "settingsReadingBothSubtitleIos": "屏幕和动画效果",

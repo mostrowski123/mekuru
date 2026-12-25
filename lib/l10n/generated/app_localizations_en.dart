@@ -1180,6 +1180,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLookupFontSizeTitle => 'Lookup Font Size';
 
   @override
+  String get settingsLookupFontSizeHint =>
+      'Also the text size of the Dictionary tab';
+
+  @override
   String get settingsFilterRomanLetterEntriesTitle => 'Hide English Headwords';
 
   @override
@@ -1659,8 +1663,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionReading => 'Reading';
 
   @override
-  String get settingsReadingSubtitle =>
-      'Text size, colors, margins, and manga defaults';
+  String get settingsReadingSubtitle => 'EPUB, manga and dictionary popup';
 
   @override
   String get settingsReadingSectionShared => 'All books';
@@ -1682,7 +1685,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsReadingLookupTitle => 'Dictionary Popup';
 
   @override
-  String get settingsReadingLookupSubtitle => 'Text size and transparency';
+  String get settingsReadingLookupSubtitle =>
+      'Text size, transparency and translation';
 
   @override
   String get settingsReadingBothTitle => 'Both Readers';

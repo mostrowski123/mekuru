@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
+import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
+import 'package:mekuru/features/settings/presentation/widgets/sentence_translation_rows.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
-/// Reader Settings › Dictionary Popup: how the lookup sheet looks.
+/// Reader Settings › Dictionary Popup: how the lookup sheet looks, and what
+/// its Sentence tab does.
 class LookupSettingsScreen extends ConsumerWidget {
   const LookupSettingsScreen({super.key});
 
@@ -31,6 +34,7 @@ class LookupSettingsScreen extends ConsumerWidget {
             min: LookupFontSizeNotifier.minSize,
             max: LookupFontSizeNotifier.maxSize,
             divisions: LookupFontSizeNotifier.divisions,
+            helperText: l10n.settingsLookupFontSizeHint,
             onChanged: ref.read(lookupFontSizeProvider.notifier).setFontSize,
             onChangeEnd: (value) => logReaderSettingChanged(
               'lookup_font_size',
@@ -39,6 +43,7 @@ class LookupSettingsScreen extends ConsumerWidget {
               source: ReaderSettingSource.settings,
             ),
           ),
+          const SizedBox(height: 8),
           SettingsSwitchRow(
             icon: Icons.opacity,
             title: l10n.mangaTransparentLookupTitle,
@@ -56,6 +61,8 @@ class LookupSettingsScreen extends ConsumerWidget {
               );
             },
           ),
+          const SentenceTranslationRow(),
+          if (GemmaTranslation.supported) const TranslationModelRow(),
           const SizedBox(height: 16),
         ],
       ),
