@@ -2114,7 +2114,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaTransparentLookupTitle => '透明查词';
 
   @override
-  String get mangaTransparentLookupSubtitle => '半透明字典面板';
+  String get mangaTransparentLookupSubtitle => '半透明词典面板，仅限漫画';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => '翻页边缘区域';
@@ -6830,7 +6830,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get mangaTransparentLookupTitle => '透明查词';
 
   @override
-  String get mangaTransparentLookupSubtitle => '半透明字典面板';
+  String get mangaTransparentLookupSubtitle => '半透明词典面板，仅限漫画';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => '翻页边缘区域';

@@ -605,7 +605,7 @@
   "mangaAutoCropRerunTitle": "Повторить автообрезку",
   "mangaAutoCropRerunSubtitle": "Заново проверить все страницы этой книги",
   "mangaTransparentLookupTitle": "Прозрачное окно словаря",
-  "mangaTransparentLookupSubtitle": "Сквозь окно словаря видна страница",
+  "mangaTransparentLookupSubtitle": "Сквозь окно словаря видна страница, только в манге",
   "mangaPageTurnEdgeZoneTitle": "Зона листания у края",
   "mangaPageTurnEdgeZoneSubtitle": "Какая часть экрана у каждого края отведена для перелистывания.",
   "mangaDebugWordOverlayTitle": "Отладка: границы слов",

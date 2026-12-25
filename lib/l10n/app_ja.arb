@@ -594,7 +594,7 @@
   "mangaAutoCropRerunTitle": "自動トリミングを再実行",
   "mangaAutoCropRerunSubtitle": "この本のすべてのページ画像を再解析",
   "mangaTransparentLookupTitle": "辞書検索の透過表示",
-  "mangaTransparentLookupSubtitle": "辞書シートを半透明にする",
+  "mangaTransparentLookupSubtitle": "辞書シートを半透明にする（マンガのみ）",
   "mangaPageTurnEdgeZoneTitle": "ページめくりエリア",
   "mangaPageTurnEdgeZoneSubtitle": "画面の各端のうち、ページめくりに使う範囲の広さです。",
   "mangaDebugWordOverlayTitle": "単語枠をデバッグ表示",

@@ -60,7 +60,7 @@ class BothReadersSettingsScreen extends ConsumerWidget {
           // Android only; see VolumeKeyPageTurn.
           if (defaultTargetPlatform == TargetPlatform.android)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: SettingsSegmentedRow<VolumeKeyPageTurn>(
                 label: l10n.readerVolumeKeysTitle,
                 segments: volumeKeyPageTurnSegments(l10n),

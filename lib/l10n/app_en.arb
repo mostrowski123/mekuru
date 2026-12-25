@@ -2119,15 +2119,15 @@
   },
   "settingsReadingSectionShared": "All books",
   "@settingsReadingSectionShared": {
-    "description": "Section header on the reading settings screen for settings shared by both EPUB and manga readers."
+    "description": "Label of the box in the reader quick settings sheets with the settings that change every book. The other box is readerOnlyThisBook."
   },
   "settingsReadingSectionEpub": "EPUB",
   "@settingsReadingSectionEpub": {
-    "description": "Section header on the reading settings screen for EPUB-only settings."
+    "description": "Row in Reader Settings and title of its page: the settings of the EPUB reader."
   },
   "settingsReadingSectionManga": "Manga",
   "@settingsReadingSectionManga": {
-    "description": "Section header on the reading settings screen for manga-only settings."
+    "description": "Row in Reader Settings and title of its page: the settings of the manga reader."
   },
   "settingsReadingEpubSubtitle": "Text, page, furigana and controls",
   "@settingsReadingEpubSubtitle": {
@@ -2824,7 +2824,7 @@
   "@mangaTransparentLookupTitle": {
     "description": "Title for the transparent lookup setting in the manga reader."
   },
-  "mangaTransparentLookupSubtitle": "See-through dictionary sheet",
+  "mangaTransparentLookupSubtitle": "See-through dictionary sheet, in manga only",
   "@mangaTransparentLookupSubtitle": {
     "description": "Subtitle for the transparent lookup setting in the manga reader."
   },

@@ -31,53 +31,45 @@ class SettingsSectionHeader extends StatelessWidget {
   }
 }
 
-/// A slider with an optional label row above it, optional icons flanking the
-/// track, and optional helper text below. Fires a light haptic per change.
+/// The horizontal inset of a [ListTile], for the rows below that aren't one.
+const _tileInset = EdgeInsets.symmetric(horizontal: 16);
+
+/// A slider under a row with its name and value, or, when [compact], on one
+/// line with its icon and value. Inset like a [ListTile]. Fires a light
+/// haptic per change.
 class SettingsSliderRow extends StatelessWidget {
   const SettingsSliderRow({
     super.key,
     this.icon,
-    this.label,
-    this.name,
+    required this.label,
     this.valueLabel,
+    this.compact = false,
     required this.value,
     required this.min,
     required this.max,
     this.divisions,
-    this.sliderLabel,
-    this.leadingSliderIcon,
-    this.trailingSliderIcon,
     this.helperText,
     this.trailing,
     required this.onChanged,
     this.onChangeEnd,
   });
 
-  /// Icon shown before [label] in the label row.
   final IconData? icon;
 
-  /// Optional label row text; omit for a bare slider row.
-  final String? label;
+  /// The setting's name. A [compact] row shows only its icon, and the name
+  /// on a long press; screen readers read it either way.
+  final String label;
 
-  /// The setting's name in a row without a [label]: read out by screen
-  /// readers, and shown by a long press on [leadingSliderIcon].
-  final String? name;
-
-  /// Current value rendered at the end of the label row.
+  /// Current value, shown in the row and on the thumb while dragging.
   final String? valueLabel;
+
+  /// One line, for the readers' quick settings.
+  final bool compact;
 
   final double value;
   final double min;
   final double max;
   final int? divisions;
-
-  /// Label shown on the slider thumb while dragging; defaults to
-  /// [valueLabel].
-  final String? sliderLabel;
-
-  /// Icons flanking the slider track (e.g. brightness low/high).
-  final IconData? leadingSliderIcon;
-  final IconData? trailingSliderIcon;
 
   /// Explanatory text below the slider.
   final String? helperText;
@@ -91,81 +83,77 @@ class SettingsSliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget slider = Slider(
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      label: sliderLabel ?? valueLabel,
-      onChanged: (newValue) {
-        AppHaptics.light();
-        onChanged(newValue);
-      },
-      onChangeEnd: onChangeEnd,
+    final slider = MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: Slider(
+          value: value,
+          min: min,
+          max: max,
+          divisions: divisions,
+          label: valueLabel,
+          onChanged: (newValue) {
+            AppHaptics.light();
+            onChanged(newValue);
+          },
+          onChangeEnd: onChangeEnd,
+        ),
+      ),
     );
-    Widget? leading = leadingSliderIcon == null
-        ? null
-        : Icon(leadingSliderIcon);
-    if (name case final name?) {
-      slider = MergeSemantics(
-        child: Semantics(label: name, child: slider),
-      );
-      leading = leading == null
-          ? null
-          : Tooltip(message: name, excludeFromSemantics: true, child: leading);
-    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null)
+    return Padding(
+      padding: _tileInset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!compact)
+            Row(
+              children: [
+                if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
+                Text(label),
+                const Spacer(),
+                if (valueLabel != null) Text(valueLabel!),
+              ],
+            ),
           Row(
             children: [
-              if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
-              Text(label!),
-              const Spacer(),
-              if (valueLabel != null) Text(valueLabel!),
-            ],
-          ),
-        if (leadingSliderIcon != null ||
-            trailingSliderIcon != null ||
-            trailing != null)
-          Row(
-            children: [
-              ?leading,
+              if (compact && icon != null)
+                Tooltip(
+                  message: label,
+                  excludeFromSemantics: true,
+                  child: Icon(icon),
+                ),
               Expanded(child: slider),
-              if (trailingSliderIcon != null) Icon(trailingSliderIcon),
+              if (compact && valueLabel != null)
+                ExcludeSemantics(child: Text(valueLabel!)),
               ?trailing,
             ],
-          )
-        else
-          slider,
-        if (helperText != null)
-          Text(
-            helperText!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
           ),
-      ],
+          if (helperText != null)
+            Text(
+              helperText!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// A full-width segmented control with an optional label above and helper
-/// text below. Fires a medium haptic per selection.
+/// A full-width segmented control with an optional label above, inset like a
+/// [ListTile]. Fires a medium haptic per selection.
 class SettingsSegmentedRow<T> extends StatelessWidget {
   const SettingsSegmentedRow({
     super.key,
     this.label,
-    this.helperText,
     required this.segments,
     required this.selected,
     required this.onSelected,
   });
 
   final String? label;
-  final String? helperText;
   final List<ButtonSegment<T>> segments;
   final T selected;
   final ValueChanged<T> onSelected;
@@ -173,37 +161,30 @@ class SettingsSegmentedRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(label!, style: theme.textTheme.titleMedium),
-          ),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<T>(
-            segments: segments,
-            selected: {selected},
-            showSelectedIcon: false,
-            onSelectionChanged: (selection) {
-              AppHaptics.medium();
-              onSelected(selection.first);
-            },
-          ),
-        ),
-        if (helperText != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              helperText!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+    return Padding(
+      padding: _tileInset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(label!, style: theme.textTheme.titleMedium),
+            ),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<T>(
+              segments: segments,
+              selected: {selected},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) {
+                AppHaptics.medium();
+                onSelected(selection.first);
+              },
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }

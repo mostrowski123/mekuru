@@ -47,6 +47,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           SettingsSliderRow(
+            label: 'Size',
             value: 0.5,
             min: 0,
             max: 1,
@@ -60,23 +61,28 @@ void main() {
       expect(changeEnded, isNotNull);
     });
 
-    testWidgets('renders flanking icons and trailing widget', (tester) async {
+    testWidgets('a compact row shows its icon, value and trailing widget, and '
+        'reads out its name', (tester) async {
       await tester.pumpWidget(
         _wrap(
           SettingsSliderRow(
+            compact: true,
+            icon: Icons.brightness_low,
+            label: 'Brightness',
+            valueLabel: '50%',
             value: 0.5,
             min: 0,
             max: 1,
-            leadingSliderIcon: Icons.brightness_low,
-            trailingSliderIcon: Icons.brightness_high,
             trailing: const Icon(Icons.brightness_auto),
             onChanged: (_) {},
           ),
         ),
       );
       expect(find.byIcon(Icons.brightness_low), findsOneWidget);
-      expect(find.byIcon(Icons.brightness_high), findsOneWidget);
       expect(find.byIcon(Icons.brightness_auto), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Brightness'), findsNothing);
+      expect(find.semantics.byLabel(RegExp('^Brightness')), findsOne);
     });
   });
 

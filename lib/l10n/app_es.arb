@@ -2167,7 +2167,7 @@
   "@mangaTransparentLookupTitle": {
     "description": "Title for the transparent lookup setting in the manga reader."
   },
-  "mangaTransparentLookupSubtitle": "Hoja de diccionario translúcida",
+  "mangaTransparentLookupSubtitle": "Hoja de diccionario translúcida, solo en manga",
   "@mangaTransparentLookupSubtitle": {
     "description": "Subtitle for the transparent lookup setting in the manga reader."
   },

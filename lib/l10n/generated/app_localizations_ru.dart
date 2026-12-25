@@ -2235,7 +2235,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mangaTransparentLookupSubtitle =>
-      'Сквозь окно словаря видна страница';
+      'Сквозь окно словаря видна страница, только в манге';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => 'Зона листания у края';

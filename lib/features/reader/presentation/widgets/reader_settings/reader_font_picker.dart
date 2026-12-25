@@ -41,11 +41,10 @@ String readerFontChoiceLabel(
 }
 
 /// The fonts Mekuru offers, the user's added fonts (each removable) and
-/// "Add font…". Shared by the EPUB quick-settings sheet and Settings →
-/// Reading.
+/// "Add font…".
 Future<void> showReaderFontPicker(
   BuildContext context, {
-  void Function(String setting, Object value)? onSettingChanged,
+  required void Function(String setting, Object value) onSettingChanged,
 }) {
   return showAppSheet(
     context: context,
@@ -55,9 +54,9 @@ Future<void> showReaderFontPicker(
 }
 
 class _ReaderFontPickerSheet extends ConsumerWidget {
-  const _ReaderFontPickerSheet({this.onSettingChanged});
+  const _ReaderFontPickerSheet({required this.onSettingChanged});
 
-  final void Function(String setting, Object value)? onSettingChanged;
+  final void Function(String setting, Object value) onSettingChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,7 +78,7 @@ class _ReaderFontPickerSheet extends ConsumerWidget {
       final after = ref.read(readerSettingsProvider);
       if (after.fontFamily != before.fontFamily ||
           after.customFontFile != before.customFontFile) {
-        onSettingChanged?.call('font_family', after.fontFamily.name);
+        onSettingChanged('font_family', after.fontFamily.name);
       }
       Navigator.of(context).pop();
     }
@@ -152,7 +151,7 @@ class _ReaderFontPickerSheet extends ConsumerWidget {
           container
               .read(readerSettingsProvider.notifier)
               .setCustomFont(font.fileName);
-          onSettingChanged?.call('font_family', ReaderFontFamily.custom.name);
+          onSettingChanged('font_family', ReaderFontFamily.custom.name);
         case FileDialogFailed(:final failure):
           error = failure.message(l10n);
         case FileDialogCancelled():
@@ -172,8 +171,7 @@ class _ReaderFontPickerSheet extends ConsumerWidget {
       Navigator.of(context).pop();
       return;
     }
-    // A dialog, not a snack bar: in the reader this sheet sits on the
-    // quick-settings sheet, which would cover one.
+    // A dialog, not a snack bar: this sheet would cover one.
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(

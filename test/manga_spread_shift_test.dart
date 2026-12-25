@@ -27,8 +27,8 @@ void main() {
     await db.close();
   });
 
-  Future<Book> bookOf(int bookId) =>
-      (db.select(db.books)..where((t) => t.id.equals(bookId))).getSingle();
+  Future<Book> bookOf(int bookId) async =>
+      (await BookRepository(db).getBookById(bookId))!;
 
   Future<bool?> shiftOf(int bookId) async =>
       (await bookOf(bookId)).mangaSpreadShift;

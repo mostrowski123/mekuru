@@ -41,9 +41,8 @@ class FakeProUnlockedNotifier extends ProUnlockedNotifier {
   Future<bool> build() async => _unlocked;
 }
 
-/// Settings surfaces build rows lazily inside scrollables (the reader sheets
-/// are half-height draggable sheets); scroll until [finder] is built and
-/// visible before interacting with it.
+/// Settings surfaces build rows lazily inside scrollables; scroll until
+/// [finder] is built and visible before interacting with it.
 Future<void> scrollSettingsTo(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(
     finder,
@@ -53,39 +52,34 @@ Future<void> scrollSettingsTo(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// The rows of one box of a quick settings sheet, by the names people see:
-/// tiles by title, segmented rows by label, sliders by name.
-List<String?> scopeBoxRows(WidgetTester tester, String label) {
-  final box = find.ancestor(
-    of: find.text(label),
-    matching: find.byType(SettingsScopeBox),
-  );
-  String? nameOf(Widget widget) => switch (widget) {
-    SettingsSwitchRow(:final title) => title,
-    SettingsSliderRow(:final name) => name,
-    SettingsSegmentedRow(:final label, :final segments) =>
-      label ?? [for (final s in segments) (s.label! as Text).data].join(' | '),
-    ListTile(title: Text(:final data)) => data,
-    ListTile(title: SettingTitle(:final title)) => title,
-    _ => null,
-  };
-  return [
-    for (final element
-        in find
-            .descendant(
-              of: box,
-              matching: find.byWidgetPredicate(
-                (w) =>
-                    w is SettingsSwitchRow ||
-                    w is SettingsSliderRow ||
-                    w is SettingsSegmentedRow ||
-                    w is ListTile,
-              ),
-            )
-            .evaluate())
-      // A switch row is built from a ListTile: count it once.
-      if (element.widget is! ListTile ||
-          element.findAncestorWidgetOfExactType<SettingsSwitchRow>() == null)
-        nameOf(element.widget),
-  ];
+/// The rows of one box of a quick settings sheet, by the names people see.
+Set<String> scopeBoxRows(WidgetTester tester, String box) => {
+  for (final row
+      in find
+          .descendant(
+            of: find.ancestor(
+              of: find.text(box),
+              matching: find.byType(SettingsScopeBox),
+            ),
+            matching: find.byWidgetPredicate((_) => true),
+          )
+          .evaluate())
+    ?switch (row.widget) {
+      SettingsSliderRow(:final label) => label,
+      SettingsSegmentedRow(:final label?) => label,
+      SettingsSegmentedRow(:final segments) =>
+        segments.map((s) => (s.label! as Text).data).join(' | '),
+      // A switch row is built from a ListTile, so it counts here too.
+      ListTile(title: Text(:final data?)) => data,
+      ListTile(title: SettingTitle(:final title)) => title,
+      _ => null,
+    },
+};
+
+/// Shows a whole settings page or sheet at once.
+void useTallView(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(800, 3000)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }

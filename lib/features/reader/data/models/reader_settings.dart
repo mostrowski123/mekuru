@@ -72,13 +72,8 @@ extension FuriganaModeStorage on FuriganaMode {
 /// Manga page layout modes.
 enum MangaViewMode { singlePage, twoPageSpread, scroll }
 
-MangaViewMode mangaViewModeFromString(String? value) {
-  return switch (value) {
-    'twoPageSpread' => MangaViewMode.twoPageSpread,
-    'scroll' => MangaViewMode.scroll,
-    _ => MangaViewMode.singlePage,
-  };
-}
+MangaViewMode mangaViewModeFromString(String? value) =>
+    mangaBookViewMode(value) ?? MangaViewMode.singlePage;
 
 /// The view mode picked for one manga, or null while it follows the setting
 /// for all manga.

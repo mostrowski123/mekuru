@@ -2233,7 +2233,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mangaTransparentLookupSubtitle =>
-      'Hoja de diccionario translúcida';
+      'Hoja de diccionario translúcida, solo en manga';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => 'Zona lateral para pasar página';

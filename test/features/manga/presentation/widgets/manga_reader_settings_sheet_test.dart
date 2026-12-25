@@ -60,25 +60,24 @@ void main() {
   });
 
   testWidgets('each box has its settings, and no others', (tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    addTearDown(tester.view.reset);
+    useTallView(tester);
     final bookViewMode = ValueNotifier<MangaViewMode?>(null);
     addTearDown(bookViewMode.dispose);
     await _pumpSheet(tester, bookViewMode: bookViewMode);
 
-    expect(scopeBoxRows(tester, 'All books'), ['Brightness', 'Auto-Crop']);
-    expect(scopeBoxRows(tester, 'Only this book'), [
+    expect(scopeBoxRows(tester, 'All books'), {'Brightness', 'Auto-Crop'});
+    expect(scopeBoxRows(tester, 'Only this book'), {
       'View Mode',
       'Reading Direction',
-    ]);
+    });
 
     bookViewMode.value = MangaViewMode.twoPageSpread;
     await tester.pumpAndSettle();
-    expect(scopeBoxRows(tester, 'Only this book'), [
+    expect(scopeBoxRows(tester, 'Only this book'), {
       'View Mode',
       'Reading Direction',
       'Shift pairs by one page',
-    ]);
+    });
   });
 
   testWidgets('a manga picks its own direction', (tester) async {

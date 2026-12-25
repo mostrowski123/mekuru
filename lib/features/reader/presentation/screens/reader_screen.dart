@@ -166,7 +166,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   // Viewer rebuilds tear down and recreate the WebView, which never completes
   // its load handshake while the reader is covered by an opaque route (e.g.
-  // the Reading settings screen). Suppress rebuilds while covered and check
+  // the EPUB settings page). Suppress rebuilds while covered and check
   // the viewer again after returning ([_syncViewer]).
   bool _suppressViewerRebuilds = false;
 
@@ -1003,8 +1003,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _showFont(null);
     if (_userFontFailureShown) return;
     _userFontFailureShown = true;
-    // A dialog, not a snack bar: the quick-settings sheet the font was
-    // chosen from would cover one.
+    // A dialog, not a snack bar: a sheet over the reader would cover one.
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(

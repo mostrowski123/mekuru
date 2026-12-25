@@ -29,32 +29,36 @@ class FuriganaRows extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          key: const Key('reader-furigana-mode'),
-          leading: Icon(furiganaModeIcon(mode)),
-          title: Text(l10n.readerFuriganaTitle),
-          trailing: Text(
-            furiganaModeLabel(l10n, mode),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.primary,
+        // One stop for a screen reader, apart from the level below it.
+        Semantics(
+          container: true,
+          child: ListTile(
+            key: const Key('reader-furigana-mode'),
+            leading: Icon(furiganaModeIcon(mode)),
+            title: Text(l10n.readerFuriganaTitle),
+            trailing: Text(
+              furiganaModeLabel(l10n, mode),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
             ),
-          ),
-          onTap: () => showSettingsOptionPickerSheet<FuriganaMode>(
-            context: context,
-            title: l10n.readerFuriganaTitle,
-            values: FuriganaMode.values,
-            selected: mode,
-            labelOf: (mode) => furiganaModeLabel(l10n, mode),
-            iconOf: furiganaModeIcon,
-            onSelected: (chosen) {
-              notifier.setFuriganaMode(chosen);
-              onSettingChanged('furigana_mode', chosen.name);
-            },
+            onTap: () => showSettingsOptionPickerSheet<FuriganaMode>(
+              context: context,
+              title: l10n.readerFuriganaTitle,
+              values: FuriganaMode.values,
+              selected: mode,
+              labelOf: (mode) => furiganaModeLabel(l10n, mode),
+              iconOf: furiganaModeIcon,
+              onSelected: (chosen) {
+                notifier.setFuriganaMode(chosen);
+                onSettingChanged('furigana_mode', chosen.name);
+              },
+            ),
           ),
         ),
         if (mode == FuriganaMode.aboveLevel)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: SettingsSegmentedRow<int>(
               label: l10n.readerFuriganaJlptLevelTitle,
               segments: furiganaJlptLevelSegments(),
@@ -66,10 +70,7 @@ class FuriganaRows extends ConsumerWidget {
             ),
           ),
         if (mode == FuriganaMode.wanikani)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: WanikaniFuriganaRow(onSettingChanged: onSettingChanged),
-          ),
+          WanikaniFuriganaRow(onSettingChanged: onSettingChanged),
       ],
     );
   }

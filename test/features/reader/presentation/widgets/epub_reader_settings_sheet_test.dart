@@ -54,21 +54,40 @@ void main() {
   });
 
   testWidgets('each box has its settings, and no others', (tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    addTearDown(tester.view.reset);
+    useTallView(tester);
     await _pumpSheet(tester);
 
-    expect(scopeBoxRows(tester, 'All books'), [
+    expect(scopeBoxRows(tester, 'All books'), {
       'Font Size',
       'Normal | Sepia | Dark',
       'Brightness',
       'Scroll View',
       'Furigana',
-    ]);
-    expect(scopeBoxRows(tester, 'Only this book'), [
+    });
+    expect(scopeBoxRows(tester, 'Only this book'), {
       'Vertical Text',
       'Reading Direction',
-    ]);
+    });
+  });
+
+  testWidgets('a screen reader stops at each row of a box', (tester) async {
+    useTallView(tester);
+    final container = await _pumpSheet(tester);
+    container
+        .read(readerSettingsProvider.notifier)
+        .setFuriganaMode(FuriganaMode.aboveLevel);
+    await tester.pumpAndSettle();
+    for (final row in [
+      'All books',
+      'Scroll View',
+      'Furigana\nJLPT',
+      'Only this book',
+      'Vertical Text',
+      'Reading Direction',
+      'All settings',
+    ]) {
+      expect(find.semantics.byLabel(row), findsOne, reason: row);
+    }
   });
 
   testWidgets('All settings leads to the rest', (tester) async {
@@ -301,7 +320,7 @@ void main() {
     );
 
     // The row shows an icon and a value; its name is for screen readers.
-    final fontSizeSlider = find.bySemanticsLabel('Font Size');
+    final fontSizeSlider = find.bySemanticsLabel(RegExp('^Font Size'));
     await scrollSettingsTo(tester, fontSizeSlider);
     await tester.drag(fontSizeSlider, const Offset(60, 0));
     await tester.pumpAndSettle();

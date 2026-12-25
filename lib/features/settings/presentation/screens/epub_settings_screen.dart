@@ -37,21 +37,18 @@ class EpubSettingsScreen extends ConsumerWidget {
         children: [
           // ── Text ──
           SettingsSectionHeader(title: l10n.settingsReadingHeaderText),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSliderRow(
-              icon: Icons.text_fields,
-              label: l10n.settingsFontSizeTitle,
-              valueLabel: l10n.settingsPointsValue(
-                points: settings.fontSize.round(),
-              ),
-              value: settings.fontSize,
-              min: kMinReaderFontSize,
-              max: kMaxReaderFontSize,
-              divisions: kReaderFontSizeDivisions,
-              onChanged: notifier.setFontSize,
-              onChangeEnd: (value) => _changed('font_size', value.round()),
+          SettingsSliderRow(
+            icon: Icons.text_fields,
+            label: l10n.settingsFontSizeTitle,
+            valueLabel: l10n.settingsPointsValue(
+              points: settings.fontSize.round(),
             ),
+            value: settings.fontSize,
+            min: kMinReaderFontSize,
+            max: kMaxReaderFontSize,
+            divisions: kReaderFontSizeDivisions,
+            onChanged: notifier.setFontSize,
+            onChangeEnd: (value) => _changed('font_size', value.round()),
           ),
           ListTile(
             leading: const Icon(Icons.font_download_outlined),
@@ -71,44 +68,35 @@ class EpubSettingsScreen extends ConsumerWidget {
               );
             },
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                SettingsSliderRow(
-                  icon: Icons.format_line_spacing,
-                  label: l10n.settingsLineSpacingTitle,
-                  valueLabel: settings.lineHeight == kBookLineHeight
-                      ? l10n.settingsSpacingBook
-                      : l10n.settingsLineSpacingValue(
-                          value: settings.lineHeight,
-                        ),
-                  value: settings.lineHeight,
-                  min: kBookLineHeight,
-                  max: kMaxReaderLineHeight,
-                  divisions: kReaderLineHeightDivisions,
-                  onChanged: notifier.setLineHeight,
-                  onChangeEnd: (value) =>
-                      _changed('line_height', (value * 100).round()),
-                ),
-                SettingsSliderRow(
-                  icon: Icons.space_bar,
-                  label: l10n.settingsLetterSpacingTitle,
-                  valueLabel: settings.letterSpacing == 0
-                      ? l10n.settingsSpacingBook
-                      : l10n.settingsLetterSpacingValue(
-                          percent: (settings.letterSpacing * 100).round(),
-                        ),
-                  value: settings.letterSpacing,
-                  min: 0,
-                  max: kMaxReaderLetterSpacing,
-                  divisions: kReaderLetterSpacingDivisions,
-                  onChanged: notifier.setLetterSpacing,
-                  onChangeEnd: (value) =>
-                      _changed('letter_spacing', (value * 100).round()),
-                ),
-              ],
-            ),
+          SettingsSliderRow(
+            icon: Icons.format_line_spacing,
+            label: l10n.settingsLineSpacingTitle,
+            valueLabel: settings.lineHeight == kBookLineHeight
+                ? l10n.settingsSpacingBook
+                : l10n.settingsLineSpacingValue(value: settings.lineHeight),
+            value: settings.lineHeight,
+            min: kBookLineHeight,
+            max: kMaxReaderLineHeight,
+            divisions: kReaderLineHeightDivisions,
+            onChanged: notifier.setLineHeight,
+            onChangeEnd: (value) =>
+                _changed('line_height', (value * 100).round()),
+          ),
+          SettingsSliderRow(
+            icon: Icons.space_bar,
+            label: l10n.settingsLetterSpacingTitle,
+            valueLabel: settings.letterSpacing == 0
+                ? l10n.settingsSpacingBook
+                : l10n.settingsLetterSpacingValue(
+                    percent: (settings.letterSpacing * 100).round(),
+                  ),
+            value: settings.letterSpacing,
+            min: 0,
+            max: kMaxReaderLetterSpacing,
+            divisions: kReaderLetterSpacingDivisions,
+            onChanged: notifier.setLetterSpacing,
+            onChangeEnd: (value) =>
+                _changed('letter_spacing', (value * 100).round()),
           ),
           const Divider(),
 
@@ -137,49 +125,39 @@ class EpubSettingsScreen extends ConsumerWidget {
               );
             },
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                if (settings.colorMode == ColorMode.sepia)
-                  SettingsSliderRow(
-                    icon: Icons.coffee,
-                    label: l10n.settingsSepiaIntensityTitle,
-                    value: settings.sepiaIntensity,
-                    min: 0.0,
-                    max: 1.0,
-                    onChanged: notifier.setSepiaIntensity,
-                    onChangeEnd: (value) =>
-                        _changed('sepia_intensity', (value * 100).round()),
-                  ),
-                SettingsSliderRow(
-                  label: l10n.settingsHorizontalMarginValue(
-                    pixels: settings.horizontalPadding,
-                  ),
-                  value: settings.horizontalPadding.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  onChanged: (value) =>
-                      notifier.setHorizontalPadding(value.round()),
-                  onChangeEnd: (value) =>
-                      _changed('horizontal_margin', value.round()),
-                ),
-                SettingsSliderRow(
-                  label: l10n.settingsVerticalMarginValue(
-                    pixels: settings.verticalPadding,
-                  ),
-                  value: settings.verticalPadding.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  onChanged: (value) =>
-                      notifier.setVerticalPadding(value.round()),
-                  onChangeEnd: (value) =>
-                      _changed('vertical_margin', value.round()),
-                ),
-              ],
+          if (settings.colorMode == ColorMode.sepia)
+            SettingsSliderRow(
+              icon: Icons.coffee,
+              label: l10n.settingsSepiaIntensityTitle,
+              value: settings.sepiaIntensity,
+              min: 0.0,
+              max: 1.0,
+              onChanged: notifier.setSepiaIntensity,
+              onChangeEnd: (value) =>
+                  _changed('sepia_intensity', (value * 100).round()),
             ),
+          SettingsSliderRow(
+            label: l10n.settingsHorizontalMarginValue(
+              pixels: settings.horizontalPadding,
+            ),
+            value: settings.horizontalPadding.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 20,
+            onChanged: (value) => notifier.setHorizontalPadding(value.round()),
+            onChangeEnd: (value) =>
+                _changed('horizontal_margin', value.round()),
+          ),
+          SettingsSliderRow(
+            label: l10n.settingsVerticalMarginValue(
+              pixels: settings.verticalPadding,
+            ),
+            value: settings.verticalPadding.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 20,
+            onChanged: (value) => notifier.setVerticalPadding(value.round()),
+            onChangeEnd: (value) => _changed('vertical_margin', value.round()),
           ),
           SettingsSwitchRow(
             icon: Icons.swipe_outlined,
@@ -236,23 +214,20 @@ class EpubSettingsScreen extends ConsumerWidget {
 
           // ── Controls ──
           SettingsSectionHeader(title: l10n.settingsReadingHeaderControls),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSliderRow(
-              icon: Icons.swipe,
-              label: l10n.settingsSwipeSensitivityTitle,
-              valueLabel: l10n.settingsPercentValue(
-                percent: (settings.swipeSensitivity * 100).round(),
-              ),
-              value: settings.swipeSensitivity,
-              min: 0.01,
-              max: 0.20,
-              divisions: 19,
-              helperText: l10n.settingsSwipeSensitivityHint,
-              onChanged: notifier.setSwipeSensitivity,
-              onChangeEnd: (value) =>
-                  _changed('swipe_sensitivity', (value * 100).round()),
+          SettingsSliderRow(
+            icon: Icons.swipe,
+            label: l10n.settingsSwipeSensitivityTitle,
+            valueLabel: l10n.settingsPercentValue(
+              percent: (settings.swipeSensitivity * 100).round(),
             ),
+            value: settings.swipeSensitivity,
+            min: 0.01,
+            max: 0.20,
+            divisions: 19,
+            helperText: l10n.settingsSwipeSensitivityHint,
+            onChanged: notifier.setSwipeSensitivity,
+            onChangeEnd: (value) =>
+                _changed('swipe_sensitivity', (value * 100).round()),
           ),
           SettingsSwitchRow(
             icon: Icons.link_off,

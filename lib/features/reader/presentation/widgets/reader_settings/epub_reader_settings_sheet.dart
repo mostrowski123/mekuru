@@ -34,55 +34,42 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
       children: [
         SettingsScopeBox.allBooks(
           children: [
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: SettingsSliderRow(
-                name: l10n.settingsFontSizeTitle,
-                leadingSliderIcon: Icons.text_fields,
-                trailing: Text('${settings.fontSize.round()}'),
-                value: settings.fontSize,
-                min: kMinReaderFontSize,
-                max: kMaxReaderFontSize,
-                divisions: kReaderFontSizeDivisions,
-                sliderLabel: '${settings.fontSize.round()}',
-                onChanged: notifier.setFontSize,
-                // onChangeEnd so a drag logs once, not per tick.
-                onChangeEnd: (value) =>
-                    onSettingChanged('font_size', value.round()),
-              ),
+            SettingsSliderRow(
+              compact: true,
+              icon: Icons.text_fields,
+              label: l10n.settingsFontSizeTitle,
+              valueLabel: '${settings.fontSize.round()}',
+              value: settings.fontSize,
+              min: kMinReaderFontSize,
+              max: kMaxReaderFontSize,
+              divisions: kReaderFontSizeDivisions,
+              onChanged: notifier.setFontSize,
+              // onChangeEnd so a drag logs once, not per tick.
+              onChangeEnd: (value) =>
+                  onSettingChanged('font_size', value.round()),
             ),
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: SettingsSegmentedRow<ColorMode>(
-                segments: colorModeSegments(l10n),
-                selected: settings.colorMode,
-                onSelected: (mode) {
-                  notifier.setColorMode(mode);
-                  onSettingChanged('color_mode', mode.name);
-                },
-              ),
+            SettingsSegmentedRow<ColorMode>(
+              segments: colorModeSegments(l10n),
+              selected: settings.colorMode,
+              onSelected: (mode) {
+                notifier.setColorMode(mode);
+                onSettingChanged('color_mode', mode.name);
+              },
             ),
             if (settings.colorMode == ColorMode.sepia)
-              Padding(
-                padding: SettingsScopeBox.rowPadding,
-                child: SettingsSliderRow(
-                  name: l10n.settingsSepiaIntensityTitle,
-                  value: settings.sepiaIntensity,
-                  min: 0.0,
-                  max: 1.0,
-                  leadingSliderIcon: Icons.coffee,
-                  trailingSliderIcon: Icons.local_fire_department,
-                  onChanged: notifier.setSepiaIntensity,
-                  onChangeEnd: (value) => onSettingChanged(
-                    'sepia_intensity',
-                    (value * 100).round(),
-                  ),
-                ),
+              SettingsSliderRow(
+                compact: true,
+                icon: Icons.coffee,
+                label: l10n.settingsSepiaIntensityTitle,
+                value: settings.sepiaIntensity,
+                min: 0.0,
+                max: 1.0,
+                trailing: const Icon(Icons.local_fire_department),
+                onChanged: notifier.setSepiaIntensity,
+                onChangeEnd: (value) =>
+                    onSettingChanged('sepia_intensity', (value * 100).round()),
               ),
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: ReaderBrightnessRow(onSettingChanged: onSettingChanged),
-            ),
+            ReaderBrightnessRow(onSettingChanged: onSettingChanged),
             SettingsSwitchRow(
               icon: Icons.swipe_outlined,
               title: l10n.readerScrollViewTitle,
@@ -115,17 +102,14 @@ class EpubReaderSettingsSheet extends ConsumerWidget {
                     : l10n.readerHorizontalTextNonNativeWarning,
               ),
             const SizedBox(height: 4),
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: SettingsSegmentedRow<ReaderDirection>(
-                label: l10n.readerReadingDirectionTitle,
-                segments: readerDirectionSegments(l10n),
-                selected: settings.readingDirection,
-                onSelected: (direction) {
-                  notifier.setReadingDirection(direction);
-                  onSettingChanged('direction', direction.name);
-                },
-              ),
+            SettingsSegmentedRow<ReaderDirection>(
+              label: l10n.readerReadingDirectionTitle,
+              segments: readerDirectionSegments(l10n),
+              selected: settings.readingDirection,
+              onSelected: (direction) {
+                notifier.setReadingDirection(direction);
+                onSettingChanged('direction', direction.name);
+              },
             ),
           ],
         ),

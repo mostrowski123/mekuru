@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
-import 'package:mekuru/features/manga/presentation/widgets/manga_settings_rows.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_brightness_row.dart';
+import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_setting_segments.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
@@ -42,31 +42,37 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
 
   final VoidCallback onOpenAllSettings;
 
-  /// This book's own page direction; see [MangaReadingDirectionRow].
+  /// This book's own page direction. Null follows the setting for all manga,
+  /// until one is picked here.
   final ValueNotifier<ReaderDirection?> bookDirection;
 
-  /// This book's own view mode; see [MangaViewModeRow].
+  /// This book's own view mode, null like [bookDirection].
   final ValueNotifier<MangaViewMode?> bookViewMode;
 
   /// This book's "Shift pairs by one page", shown in Spread view only.
   final ValueNotifier<bool> spreadShift;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
+    listenable: Listenable.merge([bookViewMode, bookDirection, spreadShift]),
+    builder: (context, _) => _sheet(context, ref),
+  );
+
+  Widget _sheet(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final settings = ref.watch(readerSettingsProvider);
     final isProUnlocked = proUnlockedValue(ref.watch(proUnlockedProvider));
+
+    // A book without its own choice shows the one for all manga.
+    final viewMode = bookViewMode.value ?? settings.mangaViewMode;
 
     return ReaderSettingsSheetScaffold(
       onOpenAllSettings: onOpenAllSettings,
       children: [
         SettingsScopeBox.allBooks(
           children: [
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: ReaderBrightnessRow(onSettingChanged: onSettingChanged),
-            ),
+            ReaderBrightnessRow(onSettingChanged: onSettingChanged),
             if (isProUnlocked)
               SettingsSwitchRow(
                 icon: Icons.crop,
@@ -113,38 +119,36 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
         ),
         SettingsScopeBox.thisBook(
           children: [
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: MangaViewModeRow(
-                onSettingChanged: onSettingChanged,
-                bookViewMode: bookViewMode,
-              ),
+            SettingsSegmentedRow<MangaViewMode>(
+              label: l10n.mangaViewModeTitle,
+              segments: mangaViewModeSegments(l10n),
+              selected: viewMode,
+              onSelected: (mode) {
+                bookViewMode.value = mode;
+                onSettingChanged('view_mode', mode.name);
+              },
             ),
             const SizedBox(height: 12),
-            Padding(
-              padding: SettingsScopeBox.rowPadding,
-              child: MangaReadingDirectionRow(
-                onSettingChanged: onSettingChanged,
-                bookDirection: bookDirection,
+            SettingsSegmentedRow<ReaderDirection>(
+              label: l10n.readerReadingDirectionTitle,
+              segments: readerDirectionSegments(l10n),
+              selected: bookDirection.value ?? settings.mangaReadingDirection,
+              onSelected: (direction) {
+                bookDirection.value = direction;
+                onSettingChanged('book_direction', direction.name);
+              },
+            ),
+            if (viewMode == MangaViewMode.twoPageSpread)
+              SettingsSwitchRow(
+                icon: Icons.swap_horiz,
+                title: l10n.mangaShiftSpreadsTitle,
+                subtitle: l10n.mangaShiftSpreadsSubtitle,
+                value: spreadShift.value,
+                onChanged: (value) {
+                  spreadShift.value = value;
+                  onSettingChanged('shift_spreads', value);
+                },
               ),
-            ),
-            ListenableBuilder(
-              listenable: Listenable.merge([bookViewMode, spreadShift]),
-              builder: (_, _) =>
-                  (bookViewMode.value ?? settings.mangaViewMode) ==
-                      MangaViewMode.twoPageSpread
-                  ? SettingsSwitchRow(
-                      icon: Icons.swap_horiz,
-                      title: l10n.mangaShiftSpreadsTitle,
-                      subtitle: l10n.mangaShiftSpreadsSubtitle,
-                      value: spreadShift.value,
-                      onChanged: (value) {
-                        spreadShift.value = value;
-                        onSettingChanged('shift_spreads', value);
-                      },
-                    )
-                  : const SizedBox.shrink(),
-            ),
           ],
         ),
       ],

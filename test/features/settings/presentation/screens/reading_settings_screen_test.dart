@@ -333,29 +333,16 @@ void main() {
       'the Pro manga rows are ${pro ? 'shown with' : 'hidden without'}'
       ' Pro',
       (tester) async {
+        useTallView(tester);
         await _pumpScreen(
           tester,
           const MangaSettingsScreen(),
           proUnlocked: pro,
         );
-        // The last row: everything above it has been built on the way.
-        final seen = <String>{};
-        final last = find.text('Debug Word Overlay');
-        for (var i = 0; i < 30 && !tester.any(last); i++) {
-          for (final title in ['White Threshold', 'Custom OCR Server']) {
-            if (tester.any(find.text(title))) seen.add(title);
-          }
-          await tester.drag(
-            find.byType(Scrollable).first,
-            const Offset(0, -100),
-          );
-          await tester.pumpAndSettle();
-        }
+        expect(find.text('Debug Word Overlay'), findsOneWidget);
         for (final title in ['White Threshold', 'Custom OCR Server']) {
-          if (tester.any(find.text(title))) seen.add(title);
+          expect(find.text(title), pro ? findsOneWidget : findsNothing);
         }
-        expect(last, findsOneWidget);
-        expect(seen, pro ? {'White Threshold', 'Custom OCR Server'} : isEmpty);
       },
     );
   }

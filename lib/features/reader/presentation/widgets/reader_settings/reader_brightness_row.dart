@@ -23,11 +23,12 @@ class ReaderBrightnessRow extends ConsumerWidget {
     final brightnessNotifier = ref.read(readerBrightnessProvider.notifier);
 
     return SettingsSliderRow(
-      name: l10n.readerBrightnessTitle,
+      compact: true,
+      icon: Icons.brightness_6_outlined,
+      label: l10n.readerBrightnessTitle,
       value: brightness.sliderValue,
       min: 0.0,
       max: 1.0,
-      leadingSliderIcon: Icons.brightness_6_outlined,
       trailing: IconButton(
         tooltip: l10n.readerBrightnessFollowSystem,
         icon: Icon(

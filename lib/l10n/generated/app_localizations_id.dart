@@ -2217,7 +2217,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get mangaTransparentLookupTitle => 'Pencarian Transparan';
 
   @override
-  String get mangaTransparentLookupSubtitle => 'Lembar kamus tembus pandang';
+  String get mangaTransparentLookupSubtitle =>
+      'Lembar kamus tembus pandang, hanya di manga';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => 'Zona Tepi Balik Halaman';

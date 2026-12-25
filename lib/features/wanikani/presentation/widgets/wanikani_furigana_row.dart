@@ -40,8 +40,9 @@ class WanikaniFuriganaRow extends ConsumerWidget {
     final l10n = context.l10n;
     final hasKanji = ref.watch(wanikaniProvider.select((s) => s.hasKanji));
     if (!hasKanji) {
-      return Align(
+      return Container(
         alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: TextButton.icon(
           key: const Key('reader-wanikani-link-prompt'),
           onPressed: () {
@@ -65,7 +66,6 @@ class WanikaniFuriganaRow extends ConsumerWidget {
     );
     return ListTile(
       key: const Key('reader-wanikani-stage'),
-      contentPadding: EdgeInsets.zero,
       title: Text(l10n.readerFuriganaWanikaniStageTitle),
       trailing: Text(
         wanikaniStageLabel(l10n, minStage),

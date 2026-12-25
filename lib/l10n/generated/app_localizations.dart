@@ -2837,19 +2837,19 @@ abstract class AppLocalizations {
   /// **'Text size, colors, margins, and manga defaults'**
   String get settingsReadingSubtitle;
 
-  /// Section header on the reading settings screen for settings shared by both EPUB and manga readers.
+  /// Label of the box in the reader quick settings sheets with the settings that change every book. The other box is readerOnlyThisBook.
   ///
   /// In en, this message translates to:
   /// **'All books'**
   String get settingsReadingSectionShared;
 
-  /// Section header on the reading settings screen for EPUB-only settings.
+  /// Row in Reader Settings and title of its page: the settings of the EPUB reader.
   ///
   /// In en, this message translates to:
   /// **'EPUB'**
   String get settingsReadingSectionEpub;
 
-  /// Section header on the reading settings screen for manga-only settings.
+  /// Row in Reader Settings and title of its page: the settings of the manga reader.
   ///
   /// In en, this message translates to:
   /// **'Manga'**
@@ -3749,7 +3749,7 @@ abstract class AppLocalizations {
   /// Subtitle for the transparent lookup setting in the manga reader.
   ///
   /// In en, this message translates to:
-  /// **'See-through dictionary sheet'**
+  /// **'See-through dictionary sheet, in manga only'**
   String get mangaTransparentLookupSubtitle;
 
   /// Title for the page-turn edge zone width setting in the manga reader.

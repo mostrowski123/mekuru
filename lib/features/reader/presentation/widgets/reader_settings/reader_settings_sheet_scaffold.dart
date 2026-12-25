@@ -91,9 +91,6 @@ class SettingsScopeBox extends StatelessWidget {
   final bool _thisBookOnly;
   final List<Widget> children;
 
-  /// For rows without a padding of their own, to line up with the tiles.
-  static const rowPadding = EdgeInsets.symmetric(horizontal: 16);
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -120,7 +117,13 @@ class SettingsScopeBox extends StatelessWidget {
                     : l10n.settingsReadingSectionShared,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               ),
-              ...children,
+              // What a list gives each of its children: a row paints on its
+              // own, and is one stop for a screen reader instead of melting
+              // into the box.
+              for (final child in children)
+                RepaintBoundary(
+                  child: Semantics(container: true, child: child),
+                ),
             ],
           ),
         ),

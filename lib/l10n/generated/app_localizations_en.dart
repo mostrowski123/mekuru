@@ -2207,7 +2207,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mangaTransparentLookupTitle => 'Transparent Lookup';
 
   @override
-  String get mangaTransparentLookupSubtitle => 'See-through dictionary sheet';
+  String get mangaTransparentLookupSubtitle =>
+      'See-through dictionary sheet, in manga only';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => 'Page Turn Edge Zone';

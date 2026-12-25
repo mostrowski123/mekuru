@@ -2147,7 +2147,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mangaTransparentLookupTitle => '辞書検索の透過表示';
 
   @override
-  String get mangaTransparentLookupSubtitle => '辞書シートを半透明にする';
+  String get mangaTransparentLookupSubtitle => '辞書シートを半透明にする（マンガのみ）';
 
   @override
   String get mangaPageTurnEdgeZoneTitle => 'ページめくりエリア';
