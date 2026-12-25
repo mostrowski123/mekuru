@@ -13,8 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'shared/test_database.dart';
 
-/// The per-book "Shift pairs by one page" choice: saved on the book and
-/// carried by the light backup.
+/// What a manga keeps for itself, its view mode and "Shift pairs by one
+/// page": saved on the book and carried by the light backup.
 void main() {
   late AppDatabase db;
 
@@ -27,9 +27,11 @@ void main() {
     await db.close();
   });
 
-  Future<bool?> shiftOf(int bookId) async => (await (db.select(
-    db.books,
-  )..where((t) => t.id.equals(bookId))).getSingle()).mangaSpreadShift;
+  Future<Book> bookOf(int bookId) =>
+      (db.select(db.books)..where((t) => t.id.equals(bookId))).getSingle();
+
+  Future<bool?> shiftOf(int bookId) async =>
+      (await bookOf(bookId)).mangaSpreadShift;
 
   test('the repository saves and clears it', () async {
     final id = await db
@@ -51,6 +53,7 @@ void main() {
             title: '漫画',
             filePath: '/books/m',
             mangaSpreadShift: const Value(true),
+            mangaViewMode: const Value('scroll'),
           ),
         );
 
@@ -68,10 +71,11 @@ void main() {
       PendingBookDataRepository(db),
     ).applyBookData(targetId, decoded.books.single);
     expect(await shiftOf(targetId), isTrue);
+    expect((await bookOf(targetId)).mangaViewMode, 'scroll');
   });
 
   test(
-    'a backup made before the setting existed restores it as null',
+    'a backup made before the settings existed restores them as null',
     () async {
       await db
           .into(db.books)
@@ -80,6 +84,7 @@ void main() {
               title: '漫画',
               filePath: '/books/m',
               mangaSpreadShift: const Value(true),
+              mangaViewMode: const Value('scroll'),
             ),
           );
       final json =
@@ -89,10 +94,13 @@ void main() {
                 ),
               )
               as Map<String, dynamic>;
-      ((json['books'] as List).single as Map).remove('mangaSpreadShift');
+      ((json['books'] as List).single as Map)
+        ..remove('mangaSpreadShift')
+        ..remove('mangaViewMode');
 
       final decoded = BackupSerializer.decode(jsonEncode(json));
       expect(decoded.books.single.mangaSpreadShift, isNull);
+      expect(decoded.books.single.mangaViewMode, isNull);
     },
   );
 }

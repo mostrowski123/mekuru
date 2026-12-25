@@ -634,6 +634,36 @@ void main() {
     expect((await repo.getBookById(bookId))!.mangaSpreadShift, isTrue);
   });
 
+  test('adds books.manga_view_mode at schema 31', () async {
+    final tempDir = await Directory.systemTemp.createTemp('mekuru_view_mode_');
+    addTearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    final dbFile = File('${tempDir.path}/mekuru.sqlite');
+    final seedDb = AppDatabase(NativeDatabase(dbFile));
+    final bookId = await seedDb
+        .into(seedDb.books)
+        .insert(BooksCompanion.insert(title: '漫画', filePath: '/books/1'));
+    await seedDb.close();
+
+    // Rewind to v30: no manga_view_mode column.
+    final legacyDb = sqlite.sqlite3.open(dbFile.path);
+    legacyDb.execute('PRAGMA user_version = 30;');
+    legacyDb.execute('ALTER TABLE books DROP COLUMN manga_view_mode;');
+    legacyDb.close();
+
+    final migratedDb = AppDatabase(NativeDatabase(dbFile));
+    addTearDown(migratedDb.close);
+    final repo = BookRepository(migratedDb);
+    expect((await repo.getBookById(bookId))!.mangaViewMode, null);
+
+    await repo.updateMangaViewMode(bookId, 'scroll');
+    expect((await repo.getBookById(bookId))!.mangaViewMode, 'scroll');
+  });
+
   test('adds is_favorite to books and collections at schema 27', () async {
     final tempDir = await Directory.systemTemp.createTemp('mekuru_favorite_');
     addTearDown(() async {

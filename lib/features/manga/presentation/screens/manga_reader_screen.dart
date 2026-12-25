@@ -128,6 +128,16 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     ),
   );
 
+  /// This book's own view mode, picked in the settings sheet; null follows
+  /// the global setting. Read it through [_viewMode].
+  late final _bookViewMode = ValueNotifier<MangaViewMode?>(
+    mangaBookViewMode(widget.book.mangaViewMode),
+  );
+
+  /// The view mode in use. build() watches the global setting behind it.
+  MangaViewMode get _viewMode =>
+      _bookViewMode.value ?? ref.read(readerSettingsProvider).mangaViewMode;
+
   /// This book's "Shift pairs by one page" (Spread view).
   late final _spreadShift = ValueNotifier(
     widget.book.mangaSpreadShift ?? false,
@@ -161,6 +171,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
       onNoRoom: _showNoRoomForPlace,
     );
     _bookDirection.addListener(_onBookDirectionPicked);
+    _bookViewMode.addListener(_onBookViewModePicked);
     _spreadShift.addListener(_onSpreadShiftPicked);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -189,6 +200,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     _seekPrecacheHoldTimer?.cancel();
     _pageController.dispose();
     _bookDirection.dispose();
+    _bookViewMode.dispose();
     _spreadShift.dispose();
     unawaited(_brightnessNotifier.resetBrightness());
     WakelockPlus.disable();
@@ -337,8 +349,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     // Spread pages decode at half-screen width, so full-width precache
     // entries would never be hit; the PageView's implicit scrolling already
     // preloads the adjacent spreads at the width they render at.
-    final viewMode = ref.read(readerSettingsProvider).mangaViewMode;
-    if (viewMode == MangaViewMode.twoPageSpread) return;
+    if (_viewMode == MangaViewMode.twoPageSpread) return;
 
     final asyncBook = ref.read(mangaPagesProvider(widget.book.id));
     final mokuroBook = switch (asyncBook) {
@@ -513,7 +524,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     List<PageSpread> spreads, {
     required bool animate,
   }) {
-    switch (ref.read(readerSettingsProvider).mangaViewMode) {
+    switch (_viewMode) {
       case MangaViewMode.singlePage:
         _goToPage(page, totalPages, animate: animate);
       case MangaViewMode.twoPageSpread:
@@ -547,8 +558,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
 
   /// Navigate forward or backward by [delta] pages/spreads depending on mode.
   void _navigate(int delta, int totalPages, List<PageSpread> spreads) {
-    final viewMode = ref.read(readerSettingsProvider).mangaViewMode;
-    switch (viewMode) {
+    switch (_viewMode) {
       case MangaViewMode.singlePage:
         _goToPage(_currentPage + delta, totalPages, animate: _animatePageTurns);
       case MangaViewMode.twoPageSpread:
@@ -807,6 +817,18 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     );
   }
 
+  void _onBookViewModePicked() {
+    setState(() {});
+    unawaited(
+      ref
+          .read(bookRepositoryProvider)
+          .updateMangaViewMode(
+            widget.book.id,
+            _bookViewMode.value!.storageValue,
+          ),
+    );
+  }
+
   void _onSpreadShiftPicked() {
     setState(() {});
     unawaited(
@@ -840,7 +862,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
       centerZoneWidthFraction: mangaCenterTapZoneWidthFromEdgeZoneWidth(
         readerSettings.mangaPageTurnEdgeZoneWidthFraction,
       ),
-      scrollView: readerSettings.mangaViewMode == MangaViewMode.scroll,
+      scrollView: _viewMode == MangaViewMode.scroll,
     );
     _runIntent(intent, totalPages, spreads);
   }
@@ -882,6 +904,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
           unawaited(_openAllSettingsFromReader());
         },
         bookDirection: _bookDirection,
+        bookViewMode: _bookViewMode,
         spreadShift: _spreadShift,
       ),
     );
@@ -1194,7 +1217,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     // Select a record so unrelated settings churn (brightness, font size)
     // can't rebuild the whole reader behind an open settings sheet.
     final (
-      viewMode,
+      _, // mangaViewMode, read through _viewMode
       globalDirection,
       mangaAutoCropEnabled,
       _, // readerAnimations, read through _animatePageTurns
@@ -1214,6 +1237,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
         ),
       ),
     );
+    final viewMode = _viewMode;
     final animatePageTurns = _animatePageTurns;
     final isProUnlocked = proUnlockedValue(ref.watch(proUnlockedProvider));
     final autoCrop = isProUnlocked && mangaAutoCropEnabled;

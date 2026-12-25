@@ -18,6 +18,7 @@ Future<ProviderContainer> _pumpSheet(
   void Function(String, Object)? onSettingChanged,
   ValueChanged<bool>? onAutoCropToggled,
   ValueNotifier<ReaderDirection?>? bookDirection,
+  ValueNotifier<MangaViewMode?>? bookViewMode,
   ValueNotifier<bool>? spreadShift,
 }) async {
   final container = ProviderContainer(
@@ -42,6 +43,7 @@ Future<ProviderContainer> _pumpSheet(
             onUnlockPro: () {},
             onSettingChanged: onSettingChanged ?? (_, _) {},
             bookDirection: bookDirection ?? ValueNotifier(null),
+            bookViewMode: bookViewMode ?? ValueNotifier(null),
             spreadShift: spreadShift ?? ValueNotifier(false),
           ),
         ),
@@ -157,16 +159,31 @@ void main() {
     }
   });
 
-  testWidgets('view mode change fires telemetry', (tester) async {
+  testWidgets('a manga picks its own view mode', (tester) async {
+    // Null: the book follows the setting for all manga (single) for now.
+    final bookViewMode = ValueNotifier<MangaViewMode?>(null);
+    addTearDown(bookViewMode.dispose);
     final changes = <String>[];
-    await _pumpSheet(
+    final container = await _pumpSheet(
       tester,
+      bookViewMode: bookViewMode,
       onSettingChanged: (setting, value) => changes.add(setting),
     );
-    await scrollSettingsTo(tester, find.byType(SegmentedButton<MangaViewMode>));
+    final row = find.byType(SegmentedButton<MangaViewMode>);
+    await scrollSettingsTo(tester, row);
+    expect(tester.widget<SegmentedButton<MangaViewMode>>(row).selected, {
+      MangaViewMode.singlePage,
+    });
+
     await tester.tap(find.text('Scroll'));
     await tester.pumpAndSettle();
-    expect(changes, contains('view_mode'));
+
+    expect(bookViewMode.value, MangaViewMode.scroll);
+    expect(
+      container.read(readerSettingsProvider).mangaViewMode,
+      MangaViewMode.singlePage,
+    );
+    expect(changes, ['view_mode']);
   });
 
   testWidgets('spread detection switch turns it off', (tester) async {
@@ -190,17 +207,17 @@ void main() {
     tester,
   ) async {
     final shift = ValueNotifier(false);
+    final bookViewMode = ValueNotifier<MangaViewMode?>(null);
     addTearDown(shift.dispose);
-    final container = await _pumpSheet(tester, spreadShift: shift);
+    addTearDown(bookViewMode.dispose);
+    await _pumpSheet(tester, spreadShift: shift, bookViewMode: bookViewMode);
     final row = find.widgetWithText(
       SettingsSwitchRow,
       'Shift pairs by one page',
     );
     expect(row, findsNothing);
 
-    container
-        .read(readerSettingsProvider.notifier)
-        .setMangaViewMode(MangaViewMode.twoPageSpread);
+    bookViewMode.value = MangaViewMode.twoPageSpread;
     await tester.pumpAndSettle();
     await scrollSettingsTo(tester, row);
     await tester.tap(row);

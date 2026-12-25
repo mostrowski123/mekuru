@@ -187,6 +187,10 @@ class BackupBookEntry {
   /// before it existed.
   final bool? mangaSpreadShift;
 
+  /// A manga's own view mode (Books.mangaViewMode); null where it follows the
+  /// setting for all manga, and in backups up to 1.83.3.
+  final String? mangaViewMode;
+
   /// Favorite on the library page (Books.isFavorite); null in backups made
   /// before favorites existed, which a restore leaves as it is.
   final bool? favorite;
@@ -222,6 +226,7 @@ class BackupBookEntry {
     this.overrideVerticalText,
     this.overrideReadingDirection,
     this.mangaSpreadShift,
+    this.mangaViewMode,
     this.favorite,
     required this.bookmarks,
     required this.highlights,
@@ -247,6 +252,7 @@ class BackupBookEntry {
         overrideVerticalText: overrideVerticalText,
         overrideReadingDirection: overrideReadingDirection,
         mangaSpreadShift: mangaSpreadShift,
+        mangaViewMode: mangaViewMode,
         favorite: favorite,
         bookmarks: bookmarks,
         highlights: highlights,

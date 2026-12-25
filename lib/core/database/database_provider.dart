@@ -98,6 +98,8 @@ class AppDatabase extends _$AppDatabase {
     // The file a book came from (schema 30), repair-only like v27.
     'source_fingerprint':
         'ALTER TABLE books ADD COLUMN source_fingerprint TEXT NULL',
+    // A manga's own view mode (schema 31), repair-only like v30.
+    'manga_view_mode': 'ALTER TABLE books ADD COLUMN manga_view_mode TEXT NULL',
   };
 
   /// Favorite folders (schema 27), repair-only. A database older than
@@ -124,7 +126,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The schema this build writes. Static so code that must not open a
   /// database (the boot-time full restore) can still compare versions.
-  static const int latestSchemaVersion = 30;
+  static const int latestSchemaVersion = 31;
 
   @override
   int get schemaVersion => latestSchemaVersion;
@@ -241,11 +243,11 @@ class AppDatabase extends _$AppDatabase {
       // v18 (search_text), v20 (has_vertical_css), v23 (server sync), v24
       // (dictionary revision, dictionary_media), v25 (books.source_id), v26
       // (books.manga_spread_shift), v27 (is_favorite on books and
-      // collections) and v30's books.source_fingerprint have no migration
-      // blocks: the repair
-      // pass in beforeOpen adds the columns via the repair-column maps and
-      // creates the tables, which also covers databases that missed
-      // migrations entirely.
+      // collections), v30's books.source_fingerprint and v31
+      // (books.manga_view_mode) have no migration blocks: the repair pass in
+      // beforeOpen adds the columns via the repair-column maps and creates
+      // the tables, which also covers databases that missed migrations
+      // entirely.
       if (from < 28) {
         // Hidden rows are the JPDB frequency copies the user could never
         // switch. Frequency ranks now follow the switch, so list them, on.

@@ -421,6 +421,7 @@ class RestoreService {
         overrideVerticalText: Value(entry.overrideVerticalText),
         overrideReadingDirection: Value(entry.overrideReadingDirection),
         mangaSpreadShift: Value(entry.mangaSpreadShift),
+        mangaViewMode: Value(entry.mangaViewMode),
         // Null in a backup from before favorites: keep what the book has.
         isFavorite: Value.absentIfNull(entry.favorite),
         serverConnectionId: entry.serverLink != null

@@ -1014,6 +1014,12 @@ class BookRepository {
         BooksCompanion(mangaSpreadShift: Value(shift)),
       );
 
+  /// Saves the view mode picked for a manga, as its storage value.
+  Future<void> updateMangaViewMode(int bookId, String mode) =>
+      (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
+        BooksCompanion(mangaViewMode: Value(mode)),
+      );
+
   Future<void> setFavorite(int bookId, bool favorite) =>
       (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
         BooksCompanion(isFavorite: Value(favorite)),

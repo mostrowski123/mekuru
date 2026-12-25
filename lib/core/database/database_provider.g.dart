@@ -295,6 +295,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
       'CHECK ("manga_spread_shift" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _mangaViewModeMeta = const VerificationMeta(
+    'mangaViewMode',
+  );
+  @override
+  late final GeneratedColumn<String> mangaViewMode = GeneratedColumn<String>(
+    'manga_view_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
     'isFavorite',
   );
@@ -337,6 +348,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     sourceId,
     sourceFingerprint,
     mangaSpreadShift,
+    mangaViewMode,
     isFavorite,
   ];
   @override
@@ -550,6 +562,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         ),
       );
     }
+    if (data.containsKey('manga_view_mode')) {
+      context.handle(
+        _mangaViewModeMeta,
+        mangaViewMode.isAcceptableOrUnknown(
+          data['manga_view_mode']!,
+          _mangaViewModeMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_favorite')) {
       context.handle(
         _isFavoriteMeta,
@@ -665,6 +686,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.bool,
         data['${effectivePrefix}manga_spread_shift'],
       ),
+      mangaViewMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manga_view_mode'],
+      ),
       isFavorite: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_favorite'],
@@ -712,9 +737,8 @@ class Book extends DataClass implements Insertable<Book> {
   /// `null` means "use the book's default" (based on language/ppd).
   final String? overrideReadingDirection;
 
-  /// User's per-book override for furigana mode (stored as the enum's
-  /// [FuriganaModeStorage.storageValue]). `null` means "use the global
-  /// default from ReaderSettings".
+  /// Unused since 1.84.0, when furigana became one setting for every book
+  /// (`ReaderSettings.furiganaMode`). Columns are never dropped.
   final String? furiganaMode;
 
   /// ServerConnections row this book is linked to for sync; null for purely
@@ -749,6 +773,11 @@ class Book extends DataClass implements Insertable<Book> {
   /// page"), for books whose pages pair up wrongly. Null is off.
   final bool? mangaSpreadShift;
 
+  /// Manga: the view mode picked for this book (stored as the enum's
+  /// `MangaViewModeStorage.storageValue`). Null follows the setting for all
+  /// manga (`ReaderSettings.mangaViewMode`).
+  final String? mangaViewMode;
+
   /// Favorites come first on the library page, ahead of the selected sort.
   /// Not shown or offered inside a folder, which has its own manual order.
   final bool isFavorite;
@@ -778,6 +807,7 @@ class Book extends DataClass implements Insertable<Book> {
     this.sourceId,
     this.sourceFingerprint,
     this.mangaSpreadShift,
+    this.mangaViewMode,
     required this.isFavorite,
   });
   @override
@@ -848,6 +878,9 @@ class Book extends DataClass implements Insertable<Book> {
     if (!nullToAbsent || mangaSpreadShift != null) {
       map['manga_spread_shift'] = Variable<bool>(mangaSpreadShift);
     }
+    if (!nullToAbsent || mangaViewMode != null) {
+      map['manga_view_mode'] = Variable<String>(mangaViewMode);
+    }
     map['is_favorite'] = Variable<bool>(isFavorite);
     return map;
   }
@@ -915,6 +948,9 @@ class Book extends DataClass implements Insertable<Book> {
       mangaSpreadShift: mangaSpreadShift == null && nullToAbsent
           ? const Value.absent()
           : Value(mangaSpreadShift),
+      mangaViewMode: mangaViewMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mangaViewMode),
       isFavorite: Value(isFavorite),
     );
   }
@@ -962,6 +998,7 @@ class Book extends DataClass implements Insertable<Book> {
         json['sourceFingerprint'],
       ),
       mangaSpreadShift: serializer.fromJson<bool?>(json['mangaSpreadShift']),
+      mangaViewMode: serializer.fromJson<String?>(json['mangaViewMode']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
     );
   }
@@ -998,6 +1035,7 @@ class Book extends DataClass implements Insertable<Book> {
       'sourceId': serializer.toJson<String?>(sourceId),
       'sourceFingerprint': serializer.toJson<String?>(sourceFingerprint),
       'mangaSpreadShift': serializer.toJson<bool?>(mangaSpreadShift),
+      'mangaViewMode': serializer.toJson<String?>(mangaViewMode),
       'isFavorite': serializer.toJson<bool>(isFavorite),
     };
   }
@@ -1028,6 +1066,7 @@ class Book extends DataClass implements Insertable<Book> {
     Value<String?> sourceId = const Value.absent(),
     Value<String?> sourceFingerprint = const Value.absent(),
     Value<bool?> mangaSpreadShift = const Value.absent(),
+    Value<String?> mangaViewMode = const Value.absent(),
     bool? isFavorite,
   }) => Book(
     id: id ?? this.id,
@@ -1075,6 +1114,9 @@ class Book extends DataClass implements Insertable<Book> {
     mangaSpreadShift: mangaSpreadShift.present
         ? mangaSpreadShift.value
         : this.mangaSpreadShift,
+    mangaViewMode: mangaViewMode.present
+        ? mangaViewMode.value
+        : this.mangaViewMode,
     isFavorite: isFavorite ?? this.isFavorite,
   );
   Book copyWithCompanion(BooksCompanion data) {
@@ -1138,6 +1180,9 @@ class Book extends DataClass implements Insertable<Book> {
       mangaSpreadShift: data.mangaSpreadShift.present
           ? data.mangaSpreadShift.value
           : this.mangaSpreadShift,
+      mangaViewMode: data.mangaViewMode.present
+          ? data.mangaViewMode.value
+          : this.mangaViewMode,
       isFavorite: data.isFavorite.present
           ? data.isFavorite.value
           : this.isFavorite,
@@ -1172,6 +1217,7 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('sourceId: $sourceId, ')
           ..write('sourceFingerprint: $sourceFingerprint, ')
           ..write('mangaSpreadShift: $mangaSpreadShift, ')
+          ..write('mangaViewMode: $mangaViewMode, ')
           ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
@@ -1204,6 +1250,7 @@ class Book extends DataClass implements Insertable<Book> {
     sourceId,
     sourceFingerprint,
     mangaSpreadShift,
+    mangaViewMode,
     isFavorite,
   ]);
   @override
@@ -1235,6 +1282,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.sourceId == this.sourceId &&
           other.sourceFingerprint == this.sourceFingerprint &&
           other.mangaSpreadShift == this.mangaSpreadShift &&
+          other.mangaViewMode == this.mangaViewMode &&
           other.isFavorite == this.isFavorite);
 }
 
@@ -1264,6 +1312,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String?> sourceId;
   final Value<String?> sourceFingerprint;
   final Value<bool?> mangaSpreadShift;
+  final Value<String?> mangaViewMode;
   final Value<bool> isFavorite;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1291,6 +1340,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.sourceId = const Value.absent(),
     this.sourceFingerprint = const Value.absent(),
     this.mangaSpreadShift = const Value.absent(),
+    this.mangaViewMode = const Value.absent(),
     this.isFavorite = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1319,6 +1369,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.sourceId = const Value.absent(),
     this.sourceFingerprint = const Value.absent(),
     this.mangaSpreadShift = const Value.absent(),
+    this.mangaViewMode = const Value.absent(),
     this.isFavorite = const Value.absent(),
   }) : title = Value(title),
        filePath = Value(filePath);
@@ -1348,6 +1399,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? sourceId,
     Expression<String>? sourceFingerprint,
     Expression<bool>? mangaSpreadShift,
+    Expression<String>? mangaViewMode,
     Expression<bool>? isFavorite,
   }) {
     return RawValuesInsertable({
@@ -1382,6 +1434,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (sourceId != null) 'source_id': sourceId,
       if (sourceFingerprint != null) 'source_fingerprint': sourceFingerprint,
       if (mangaSpreadShift != null) 'manga_spread_shift': mangaSpreadShift,
+      if (mangaViewMode != null) 'manga_view_mode': mangaViewMode,
       if (isFavorite != null) 'is_favorite': isFavorite,
     });
   }
@@ -1412,6 +1465,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String?>? sourceId,
     Value<String?>? sourceFingerprint,
     Value<bool?>? mangaSpreadShift,
+    Value<String?>? mangaViewMode,
     Value<bool>? isFavorite,
   }) {
     return BooksCompanion(
@@ -1442,6 +1496,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       sourceId: sourceId ?? this.sourceId,
       sourceFingerprint: sourceFingerprint ?? this.sourceFingerprint,
       mangaSpreadShift: mangaSpreadShift ?? this.mangaSpreadShift,
+      mangaViewMode: mangaViewMode ?? this.mangaViewMode,
       isFavorite: isFavorite ?? this.isFavorite,
     );
   }
@@ -1532,6 +1587,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (mangaSpreadShift.present) {
       map['manga_spread_shift'] = Variable<bool>(mangaSpreadShift.value);
     }
+    if (mangaViewMode.present) {
+      map['manga_view_mode'] = Variable<String>(mangaViewMode.value);
+    }
     if (isFavorite.present) {
       map['is_favorite'] = Variable<bool>(isFavorite.value);
     }
@@ -1566,6 +1624,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('sourceId: $sourceId, ')
           ..write('sourceFingerprint: $sourceFingerprint, ')
           ..write('mangaSpreadShift: $mangaSpreadShift, ')
+          ..write('mangaViewMode: $mangaViewMode, ')
           ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
@@ -7897,6 +7956,7 @@ typedef $$BooksTableCreateCompanionBuilder =
       Value<String?> sourceId,
       Value<String?> sourceFingerprint,
       Value<bool?> mangaSpreadShift,
+      Value<String?> mangaViewMode,
       Value<bool> isFavorite,
     });
 typedef $$BooksTableUpdateCompanionBuilder =
@@ -7926,6 +7986,7 @@ typedef $$BooksTableUpdateCompanionBuilder =
       Value<String?> sourceId,
       Value<String?> sourceFingerprint,
       Value<bool?> mangaSpreadShift,
+      Value<String?> mangaViewMode,
       Value<bool> isFavorite,
     });
 
@@ -8120,6 +8181,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<bool> get mangaSpreadShift => $composableBuilder(
     column: $table.mangaSpreadShift,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mangaViewMode => $composableBuilder(
+    column: $table.mangaViewMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8338,6 +8404,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get mangaViewMode => $composableBuilder(
+    column: $table.mangaViewMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isFavorite => $composableBuilder(
     column: $table.isFavorite,
     builder: (column) => ColumnOrderings(column),
@@ -8459,6 +8530,11 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<bool> get mangaSpreadShift => $composableBuilder(
     column: $table.mangaSpreadShift,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mangaViewMode => $composableBuilder(
+    column: $table.mangaViewMode,
     builder: (column) => column,
   );
 
@@ -8600,6 +8676,7 @@ class $$BooksTableTableManager
                 Value<String?> sourceId = const Value.absent(),
                 Value<String?> sourceFingerprint = const Value.absent(),
                 Value<bool?> mangaSpreadShift = const Value.absent(),
+                Value<String?> mangaViewMode = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -8627,6 +8704,7 @@ class $$BooksTableTableManager
                 sourceId: sourceId,
                 sourceFingerprint: sourceFingerprint,
                 mangaSpreadShift: mangaSpreadShift,
+                mangaViewMode: mangaViewMode,
                 isFavorite: isFavorite,
               ),
           createCompanionCallback:
@@ -8656,6 +8734,7 @@ class $$BooksTableTableManager
                 Value<String?> sourceId = const Value.absent(),
                 Value<String?> sourceFingerprint = const Value.absent(),
                 Value<bool?> mangaSpreadShift = const Value.absent(),
+                Value<String?> mangaViewMode = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -8683,6 +8762,7 @@ class $$BooksTableTableManager
                 sourceId: sourceId,
                 sourceFingerprint: sourceFingerprint,
                 mangaSpreadShift: mangaSpreadShift,
+                mangaViewMode: mangaViewMode,
                 isFavorite: isFavorite,
               ),
           withReferenceMapper: (p0) => p0

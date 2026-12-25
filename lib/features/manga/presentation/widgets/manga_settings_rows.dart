@@ -12,24 +12,42 @@ import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 /// callback used by the in-reader sheet.
 
 class MangaViewModeRow extends ConsumerWidget {
-  const MangaViewModeRow({super.key, this.onSettingChanged});
+  const MangaViewModeRow({super.key, this.onSettingChanged, this.bookViewMode});
 
   final void Function(String setting, Object value)? onSettingChanged;
+
+  /// Set in the reader, for the open book's own view mode: the row shows and
+  /// changes it instead of the global manga setting. Null inside means the
+  /// book follows the global setting until one is picked.
+  final ValueNotifier<MangaViewMode?>? bookViewMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final viewMode = ref.watch(
+    final global = ref.watch(
       readerSettingsProvider.select((s) => s.mangaViewMode),
     );
-    return SettingsSegmentedRow<MangaViewMode>(
-      label: l10n.mangaViewModeTitle,
-      segments: mangaViewModeSegments(l10n),
-      selected: viewMode,
-      onSelected: (mode) {
-        ref.read(readerSettingsProvider.notifier).setMangaViewMode(mode);
-        onSettingChanged?.call('view_mode', mode.name);
-      },
+    Widget row(MangaViewMode selected, ValueChanged<MangaViewMode> pick) =>
+        SettingsSegmentedRow<MangaViewMode>(
+          label: l10n.mangaViewModeTitle,
+          segments: mangaViewModeSegments(l10n),
+          selected: selected,
+          onSelected: (mode) {
+            pick(mode);
+            onSettingChanged?.call('view_mode', mode.name);
+          },
+        );
+    final own = bookViewMode;
+    if (own == null) {
+      return row(
+        global,
+        ref.read(readerSettingsProvider.notifier).setMangaViewMode,
+      );
+    }
+    return ValueListenableBuilder(
+      valueListenable: own,
+      builder: (_, mode, _) =>
+          row(mode ?? global, (picked) => own.value = picked),
     );
   }
 }

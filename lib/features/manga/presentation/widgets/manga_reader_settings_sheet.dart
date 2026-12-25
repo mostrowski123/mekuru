@@ -25,6 +25,7 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
     required this.onSettingChanged,
     this.onOpenAllSettings,
     required this.bookDirection,
+    required this.bookViewMode,
     required this.spreadShift,
   });
 
@@ -48,6 +49,9 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
   /// This book's own page direction; see [MangaReadingDirectionRow].
   final ValueNotifier<ReaderDirection?> bookDirection;
 
+  /// This book's own view mode; see [MangaViewModeRow].
+  final ValueNotifier<MangaViewMode?> bookViewMode;
+
   /// This book's "Shift pairs by one page", shown in Spread view only.
   final ValueNotifier<bool> spreadShift;
 
@@ -66,30 +70,36 @@ class MangaReaderSettingsSheet extends ConsumerWidget {
       children: [
         // ── This book ──
         SettingsSectionHeader.sheet(title: l10n.readerThisBook),
+        MangaViewModeRow(
+          onSettingChanged: onSettingChanged,
+          bookViewMode: bookViewMode,
+        ),
+        const SizedBox(height: 8),
         MangaReadingDirectionRow(
           onSettingChanged: onSettingChanged,
           bookDirection: bookDirection,
         ),
-        if (settings.mangaViewMode == MangaViewMode.twoPageSpread)
-          ValueListenableBuilder(
-            valueListenable: spreadShift,
-            builder: (_, shift, _) => SettingsSwitchRow(
-              icon: Icons.swap_horiz,
-              title: l10n.mangaShiftSpreadsTitle,
-              subtitle: l10n.mangaShiftSpreadsSubtitle,
-              value: shift,
-              onChanged: (value) {
-                spreadShift.value = value;
-                onSettingChanged('shift_spreads', value);
-              },
-            ),
-          ),
+        ListenableBuilder(
+          listenable: Listenable.merge([bookViewMode, spreadShift]),
+          builder: (_, _) =>
+              (bookViewMode.value ?? settings.mangaViewMode) ==
+                  MangaViewMode.twoPageSpread
+              ? SettingsSwitchRow(
+                  icon: Icons.swap_horiz,
+                  title: l10n.mangaShiftSpreadsTitle,
+                  subtitle: l10n.mangaShiftSpreadsSubtitle,
+                  value: spreadShift.value,
+                  onChanged: (value) {
+                    spreadShift.value = value;
+                    onSettingChanged('shift_spreads', value);
+                  },
+                )
+              : const SizedBox.shrink(),
+        ),
 
         // ── Display ──
         SettingsSectionHeader.sheet(title: l10n.readerSettingsSectionDisplay),
         ReaderBrightnessRow(onSettingChanged: onSettingChanged),
-        const SizedBox(height: 8),
-        MangaViewModeRow(onSettingChanged: onSettingChanged),
         MangaDetectSpreadsRow(onSettingChanged: onSettingChanged),
         MangaBackgroundRow(onSettingChanged: onSettingChanged),
 

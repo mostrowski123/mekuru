@@ -119,6 +119,7 @@ class BackupService {
           overrideVerticalText: book.overrideVerticalText,
           overrideReadingDirection: book.overrideReadingDirection,
           mangaSpreadShift: book.mangaSpreadShift,
+          mangaViewMode: book.mangaViewMode,
           favorite: book.isFavorite,
           collections: collectionRefsByBook[book.id] ?? const [],
           sourceFingerprint: book.sourceFingerprint,

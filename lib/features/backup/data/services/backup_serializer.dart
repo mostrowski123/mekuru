@@ -273,6 +273,7 @@ class BackupSerializer {
       'overrideVerticalText': entry.overrideVerticalText,
       'overrideReadingDirection': entry.overrideReadingDirection,
       'mangaSpreadShift': entry.mangaSpreadShift,
+      'mangaViewMode': entry.mangaViewMode,
       'favorite': entry.favorite,
       'collections': entry.collections
           .map((c) => {'name': c.name, 'position': c.position})
@@ -425,6 +426,7 @@ class BackupSerializer {
       overrideVerticalText: item['overrideVerticalText'] as bool?,
       overrideReadingDirection: item['overrideReadingDirection'] as String?,
       mangaSpreadShift: item['mangaSpreadShift'] as bool?,
+      mangaViewMode: item['mangaViewMode'] as String?,
       favorite: item['favorite'] as bool?,
       collections: [
         for (final c in item['collections'] as List? ?? const [])

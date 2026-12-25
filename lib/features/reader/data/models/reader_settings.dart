@@ -80,6 +80,11 @@ MangaViewMode mangaViewModeFromString(String? value) {
   };
 }
 
+/// The view mode picked for one manga, or null while it follows the setting
+/// for all manga.
+MangaViewMode? mangaBookViewMode(String? stored) =>
+    MangaViewMode.values.asNameMap()[stored];
+
 extension MangaViewModeStorage on MangaViewMode {
   String get storageValue => name;
 }
@@ -263,10 +268,12 @@ class ReaderSettings {
   /// `null` means follow the system brightness.
   final double? brightness;
 
-  /// Manga: page layout mode (single page, two-page spread, or scroll).
+  /// Manga: page layout mode (single page, two-page spread, or scroll) of
+  /// books without their own.
   final MangaViewMode mangaViewMode;
 
-  /// Manga: reading direction for page turns and spread ordering.
+  /// Manga: reading direction for page turns and spread ordering, of books
+  /// without their own.
   final ReaderDirection mangaReadingDirection;
 
   /// Manga: whether pages are cropped to their detected content bounds

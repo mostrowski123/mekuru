@@ -72,6 +72,11 @@ class Books extends Table {
   /// page"), for books whose pages pair up wrongly. Null is off.
   BoolColumn get mangaSpreadShift => boolean().nullable()();
 
+  /// Manga: the view mode picked for this book (stored as the enum's
+  /// `MangaViewModeStorage.storageValue`). Null follows the setting for all
+  /// manga (`ReaderSettings.mangaViewMode`).
+  TextColumn get mangaViewMode => text().nullable()();
+
   /// Favorites come first on the library page, ahead of the selected sort.
   /// Not shown or offered inside a folder, which has its own manual order.
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
