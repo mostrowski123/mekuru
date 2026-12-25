@@ -88,9 +88,7 @@ class CustomEpubViewer extends StatefulWidget {
     this.verticalTextBlocks = 1,
     this.scrollView = false,
     this.twoPageMinWidth,
-    required this.furiganaMode,
-    this.furiganaJlptLevel = 3,
-    this.furiganaKnownKanji = const {},
+    required this.furiganaRule,
     this.smallKanaFurigana = false,
     this.onLoaded,
     this.onChaptersLoaded,
@@ -151,17 +149,9 @@ class CustomEpubViewer extends StatefulWidget {
   /// again at the place on screen; no new viewer is needed.
   final double? twoPageMinWidth;
 
-  /// Initial furigana mode. Passed to the JS viewer so the first rendered
-  /// section applies the mode immediately.
-  final FuriganaMode furiganaMode;
-
-  /// JLPT threshold used while [furiganaMode] is [FuriganaMode.aboveLevel].
-  /// Read at generateFurigana time, so rebuilds keep it current.
-  final int furiganaJlptLevel;
-
-  /// Known kanji (runes) used while [furiganaMode] is
-  /// [FuriganaMode.wanikani]. Read per bridge call like [furiganaJlptLevel].
-  final Set<int> furiganaKnownKanji;
+  /// The furigana rule at the time of the call. A getter, because this widget
+  /// isn't rebuilt while a screen covers the reader.
+  final ValueGetter<FuriganaRule> furiganaRule;
 
   /// Show the book's own furigana with its small kana from the first
   /// section on; later changes go through the controller.
@@ -660,12 +650,11 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
         final inputs = raw.map((e) => e?.toString() ?? '').toList();
         // The webview plugin awaits this future before resolving the JS
         // promise, so the reply blocks until MeCab is ready (or null).
-        // Built per call: mode, JLPT level and known kanji can change
-        // mid-session.
+        final rule = widget.furiganaRule();
         return furiganaGeneratorFor(
-          widget.furiganaMode,
-          widget.furiganaJlptLevel,
-          knownKanji: widget.furiganaKnownKanji,
+          rule.mode,
+          rule.jlptLevel,
+          knownKanji: rule.knownKanji,
         ).generate(inputs);
       },
     );
@@ -675,12 +664,12 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
       callback: (data) {
         final raw = _batchArg(data);
         // Pure character-level check — no MeCab, so it answers immediately.
-        // Built per call so the mode's current threshold applies; an
-        // unfiltered mode (null) keeps every authored ruby visible.
+        // An unfiltered mode (null) keeps every authored ruby visible.
+        final rule = widget.furiganaRule();
         final needsFurigana = furiganaWordFilter(
-          widget.furiganaMode,
-          widget.furiganaJlptLevel,
-          knownKanji: widget.furiganaKnownKanji,
+          rule.mode,
+          rule.jlptLevel,
+          knownKanji: rule.knownKanji,
         );
         return [
           for (final e in raw) needsFurigana?.call(e?.toString() ?? '') ?? true,
@@ -768,7 +757,7 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
         ? jsonEncode(widget.customCss)
         : 'null';
 
-    final furiganaParam = jsonEncode(widget.furiganaMode.storageValue);
+    final furiganaParam = jsonEncode(widget.furiganaRule().mode.storageValue);
 
     // Ship the book to the WebView in bounded base64 chunks streamed from
     // disk — an unbounded transfer OOMs on large EPUBs (MEKURU-1B). Bail out

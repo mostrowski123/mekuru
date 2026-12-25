@@ -3,6 +3,14 @@ import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/shared/widgets/furigana_text.dart';
 
+/// What decides which words get furigana: the mode, and the thresholds the
+/// filtered modes use.
+typedef FuriganaRule = ({
+  FuriganaMode mode,
+  int jlptLevel,
+  Set<int> knownKanji,
+});
+
 /// The per-word rule of a filtered mode — true when [word] still needs
 /// furigana — or null for modes that annotate everything (or nothing).
 /// [FuriganaMode.aboveLevel] keys off the JLPT threshold,

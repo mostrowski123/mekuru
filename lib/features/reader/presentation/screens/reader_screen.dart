@@ -22,6 +22,7 @@ import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
 import 'package:mekuru/features/reader/data/services/book_search_session.dart';
 import 'package:mekuru/features/reader/data/services/epub_file_resolver.dart';
 import 'package:mekuru/features/reader/data/services/epub_image_zoom.dart';
+import 'package:mekuru/features/reader/data/services/furigana_generator.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/features/reader/data/services/reader_progress_persistence.dart';
 import 'package:mekuru/features/reader/data/services/reading_place_saver.dart';
@@ -130,6 +131,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   // Latest settings snapshot, cached so the session summary emitted from
   // dispose() never has to reach back through `ref` while unmounting.
   ReaderSettings? _lastSettings;
+
+  /// Read when the page asks, not in build: while a screen covers the
+  /// reader, build doesn't run.
+  FuriganaRule _furiganaRule() {
+    final settings = ref.read(readerSettingsProvider);
+    return (
+      mode: settings.furiganaMode,
+      jlptLevel: settings.furiganaJlptLevel,
+      knownKanji: ref.read(wanikaniKnownKanjiProvider),
+    );
+  }
 
   String? _epubPath;
 
@@ -400,7 +412,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final settings = ref.watch(readerSettingsProvider);
     _lastSettings = settings;
     final isProUnlocked = proUnlockedValue(ref.watch(proUnlockedProvider));
-    final wanikaniKnownKanji = ref.watch(wanikaniKnownKanjiProvider);
 
     // The known set folds in both the threshold and background syncs, so
     // this is the one WaniKani trigger: re-pushing the mode makes the JS
@@ -408,7 +419,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     ref.listen<Set<int>>(wanikaniKnownKanjiProvider, (previous, next) {
       // A sync that changed nothing must not re-annotate the open page.
       if (previous == null || setEquals(previous, next)) return;
-      if (settings.furiganaMode == FuriganaMode.wanikani && _bookShown) {
+      if (_furiganaRule().mode == FuriganaMode.wanikani && _bookShown) {
         _epubController.setFuriganaMode(FuriganaMode.wanikani.storageValue);
       }
     });
@@ -568,9 +579,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                               twoPage: settings.epubTwoPage,
                               scrollView: viewer.layout.scrollView,
                             ),
-                            furiganaMode: settings.furiganaMode,
-                            furiganaJlptLevel: settings.furiganaJlptLevel,
-                            furiganaKnownKanji: wanikaniKnownKanji,
+                            furiganaRule: _furiganaRule,
                             smallKanaFurigana: settings.smallKanaFurigana,
                             userFont: _userFont,
                             onUserFontFailed: _onUserFontFailed,

@@ -741,6 +741,15 @@ void main() {
     await closeReader(tester);
   });
 
+  Future<void> openQuickSettings(WidgetTester tester) async {
+    // A tap in the middle of the page brings up the controls.
+    readerViewer(tester).onTouchDown!(0.5, 0.5, null);
+    readerViewer(tester).onTouchUp!(0.5, 0.5, false, false, null);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await settle(tester);
+  }
+
   /// Taps the last row of the open quick settings sheet.
   Future<void> tapAllSettings(WidgetTester tester) async {
     final row = find.text('All settings');
@@ -761,12 +770,7 @@ void main() {
     await tester.pump();
     final oldKey = readerViewer(tester).key;
 
-    // A tap in the middle of the page brings up the controls.
-    readerViewer(tester).onTouchDown!(0.5, 0.5, null);
-    readerViewer(tester).onTouchUp!(0.5, 0.5, false, false, null);
-    await settle(tester);
-    await tester.tap(find.byTooltip('Settings'));
-    await settle(tester);
+    await openQuickSettings(tester);
     await tapAllSettings(tester);
     expect(find.byType(EpubSettingsScreen), findsOneWidget);
 
@@ -781,6 +785,32 @@ void main() {
     await closeReader(tester);
   });
 
+  testWidgets('a furigana change on the settings page decides which words the '
+      'page behind it annotates', (tester) async {
+    await openReader(tester);
+    readerViewer(tester).onLoaded!();
+    await tester.pump();
+    await openQuickSettings(tester);
+    await tapAllSettings(tester);
+    expect(find.byType(EpubSettingsScreen), findsOneWidget);
+
+    // Once the page covers the reader, nothing there is rebuilt.
+    await tester.pump(const Duration(seconds: 1));
+
+    // The page behind hears of each change at once and asks right back.
+    container.read(readerSettingsProvider.notifier)
+      ..setFuriganaMode(FuriganaMode.aboveLevel)
+      ..setFuriganaJlptLevel(1);
+    await tester.pump();
+    final rule = readerViewer(tester).furiganaRule();
+    expect(rule.mode, FuriganaMode.aboveLevel);
+    expect(rule.jlptLevel, 1);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+    await closeReader(tester);
+  });
+
   testWidgets('a reading-mode change under the full settings screen while a '
       'new viewer loads is applied once it loads', (tester) async {
     await openReader(tester);
@@ -789,11 +819,7 @@ void main() {
 
     // The quick settings sheet stays open over the reader while the new
     // viewer loads; its "All settings" button opens the full screen.
-    readerViewer(tester).onTouchDown!(0.5, 0.5, null);
-    readerViewer(tester).onTouchUp!(0.5, 0.5, false, false, null);
-    await settle(tester);
-    await tester.tap(find.byTooltip('Settings'));
-    await settle(tester);
+    await openQuickSettings(tester);
     container.read(readerSettingsProvider.notifier).setScrollView(true);
     await settle(tester);
     final loading = readerViewer(tester);
