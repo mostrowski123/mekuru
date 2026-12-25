@@ -1,4 +1,4 @@
-import 'package:mekuru/features/free_books/data/catalog_search.dart';
+import 'package:mekuru/core/utils/search_key.dart';
 
 /// Where every Aozora card page and XHTML file lives; catalog paths are
 /// relative to this.

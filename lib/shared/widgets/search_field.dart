@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 
-/// A Free books tab's search box. [onChanged] runs once typing pauses for
-/// 250 ms, so a fast typist doesn't refilter the catalog per keystroke.
-class FreeBooksSearchField extends StatefulWidget {
-  const FreeBooksSearchField({
+/// The search box above a list. [onChanged] runs once typing pauses for
+/// 250 ms, so a fast typist doesn't refilter the list per keystroke.
+class SearchField extends StatefulWidget {
+  const SearchField({
     super.key,
     required this.initialText,
     required this.hintText,
@@ -18,10 +18,10 @@ class FreeBooksSearchField extends StatefulWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  State<FreeBooksSearchField> createState() => _FreeBooksSearchFieldState();
+  State<SearchField> createState() => _SearchFieldState();
 }
 
-class _FreeBooksSearchFieldState extends State<FreeBooksSearchField> {
+class _SearchFieldState extends State<SearchField> {
   late final _controller = TextEditingController(text: widget.initialText);
   late var _sent = widget.initialText;
   Timer? _debounce;

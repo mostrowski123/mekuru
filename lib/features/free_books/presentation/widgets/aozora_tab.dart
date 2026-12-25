@@ -7,12 +7,12 @@ import 'package:mekuru/features/free_books/data/models/aozora_work.dart';
 import 'package:mekuru/features/free_books/data/services/aozora_catalog.dart';
 import 'package:mekuru/features/free_books/presentation/providers/free_books_providers.dart';
 import 'package:mekuru/features/free_books/presentation/widgets/free_book_actions.dart';
-import 'package:mekuru/features/free_books/presentation/widgets/free_books_search_field.dart';
 import 'package:mekuru/features/stats/presentation/stats_formatting.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
+import 'package:mekuru/shared/widgets/search_field.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
 /// Aozora Bunko: search, filters and sort over the bundled catalog.
@@ -25,7 +25,7 @@ class AozoraTab extends ConsumerWidget {
     final results = ref.watch(aozoraResultsProvider);
     return Column(
       children: [
-        FreeBooksSearchField(
+        SearchField(
           initialText: ref.read(aozoraQueryProvider).text,
           hintText: l10n.freeBooksSearchHint,
           onChanged: (text) => ref

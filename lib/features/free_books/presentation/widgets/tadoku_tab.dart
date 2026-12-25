@@ -5,13 +5,13 @@ import 'package:mekuru/core/platform/image_convert.dart';
 import 'package:mekuru/features/free_books/data/models/tadoku_book.dart';
 import 'package:mekuru/features/free_books/presentation/providers/free_books_providers.dart';
 import 'package:mekuru/features/free_books/presentation/widgets/free_book_actions.dart';
-import 'package:mekuru/features/free_books/presentation/widgets/free_books_search_field.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/scroll_end_inset.dart';
+import 'package:mekuru/shared/widgets/search_field.dart';
 
 /// Graded readers by NPO Tadoku Supporters: level chips, search and a grid
 /// of covers.
@@ -24,7 +24,7 @@ class TadokuTab extends ConsumerWidget {
     final results = ref.watch(tadokuResultsProvider);
     return Column(
       children: [
-        FreeBooksSearchField(
+        SearchField(
           initialText: ref.read(tadokuQueryProvider).text,
           hintText: l10n.freeBooksTadokuSearchHint,
           onChanged: (text) => ref
