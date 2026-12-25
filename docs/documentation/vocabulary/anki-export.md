@@ -41,7 +41,7 @@ You need the [AnkiDroid](https://play.google.com/store/apps/details?id=com.ichi2
 
 #### Set up AnkiDroid
 
-1. Go to **You › Settings › AnkiDroid Integration**. It is in the **Vocabulary & Export** section.
+1. Go to **You › Settings › AnkiDroid Integration**. It is in the **Connected apps** section.
 2. When Android asks, allow Mekuru to use AnkiDroid.
 3. Under **Note Type**, tap **Anki Note Type** and choose a note type.
 4. Under **Default Deck**, tap **Target Deck** and choose a deck.

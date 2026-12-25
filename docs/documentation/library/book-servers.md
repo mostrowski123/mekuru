@@ -16,7 +16,7 @@ Mekuru keeps your key or password only on this device. It is never put in a back
 
 ## Add a server
 
-1. Go to **You › Settings › Book servers**. It is in the **Server sync** section.
+1. Go to **You › Settings › Book servers**. It is in the **Connected apps** section.
 2. Tap **Add server**.
 3. Choose **Komga** or **Kavita**.
 4. Optional: enter a **Name**. If you leave it empty, Mekuru uses "Komga" or "Kavita".

@@ -98,7 +98,7 @@ Tap the gear icon at the top of the reader to open **Quick Settings**. It has tw
 - **Custom OCR Server** (Pro): see [Custom OCR Server](custom-server.md).
 - **Debug Word Overlay**: draws a box around every word Mekuru found on the page. Use it to check where the text is when a tap picks the wrong word.
 
-The text size and transparency of the lookup sheet are in **You › Settings › Reader Settings › Dictionary Popup**.
+The text size, transparency and translation of the lookup sheet are in **You › Settings › Reader Settings › Dictionary Popup**.
 
 ## Trim empty margins with Auto-Crop (Pro)
 

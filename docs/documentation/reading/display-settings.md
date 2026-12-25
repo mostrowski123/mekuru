@@ -86,8 +86,10 @@ This page has the settings of the manga reader. For what each one does, see [Rea
 
 ### Dictionary Popup
 
-- **Lookup Font Size** sets the text size in the lookup sheet, furigana included, from 12 to 32. The default is 16.
+- **Lookup Font Size** sets the text size in the lookup sheet, furigana included, from 12 to 32. The default is 16. The **Dictionary** tab uses the same size.
 - **Transparent Lookup** makes the lookup sheet see-through in the manga reader, so you can still see the page behind it. It is on by default.
+- **Sentence translation** sets what the **Sentence** tab of the lookup sheet does with its translation: **Show translation**, **Hide until tapped** or **Off**. See [Sentence Translation](../dictionary/sentence-translation.md).
+- **Translation model** (Android only) is **Standard**, or **High quality**, a larger model (about 2.6 GB to download) that translates better on phones with plenty of memory. On iPhone and iPad, the **Sentence** tab always uses Apple's translation.
 
 ### Both Readers
 

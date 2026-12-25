@@ -35,7 +35,7 @@ When a word has long definitions, its header (the word, badge and buttons) stays
 
 To look up something you see in the sheet, tap a kanji in the word, or a Japanese word in a definition. Mekuru opens a dictionary search for it.
 
-To change the text size in the sheet, go to **You › Settings › Reader Settings › Dictionary Popup** and use **Lookup Font Size**.
+To change the text size in the sheet, go to **You › Settings › Reader Settings › Dictionary Popup** and use **Lookup Font Size**. It also sets the text size in the **Dictionary** tab.
 
 ## Conjugated words and compound words
 
@@ -53,7 +53,7 @@ When Mekuru knows the sentence around the word, the lookup sheet has two tabs:
 - **Dictionary** shows the definitions.
 - **Sentence** shows the whole sentence, with your word marked, and a translation. See [Sentence Translation](sentence-translation.md).
 
-If **You › Settings › Sentence translation** is **Off**, the sheet shows only the definitions.
+If **Sentence translation** in **You › Settings › Reader Settings › Dictionary Popup** is **Off**, the sheet shows only the definitions.
 
 ## Copy, save or send a word
 

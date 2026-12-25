@@ -49,7 +49,7 @@ The other app may send the sentence to its own server.
 
 ## Show or hide translations
 
-Go to **You › Settings › Sentence translation** and pick one:
+Go to **You › Settings › Reader Settings › Dictionary Popup › Sentence translation** and pick one:
 
 - **Show translation** shows it right away. This is the default.
 - **Hide until tapped** covers it. Tap "Tap to show translation" when you want to see it. This lets you try the sentence yourself first.
@@ -72,7 +72,7 @@ High quality gives better translations. It loads into memory before its first tr
 
 ### Switch to High quality
 
-1. Go to **You › Settings › Translation model**.
+1. Go to **You › Settings › Reader Settings › Dictionary Popup › Translation model**.
 2. Tap **High quality (2.6 GB)**.
 3. If your phone has little memory, Mekuru warns that it may be slow or close. Tap **Continue** to go ahead, or **Use Standard**.
 4. If you are on mobile data or a hotspot, Mekuru asks before it downloads.
@@ -89,7 +89,7 @@ So keep Standard downloaded too. It is the backup whenever High quality is still
 
 ### Go back to Standard
 
-Go to **You › Settings › Translation model** and tap **Standard**. The High quality model stays on your phone, so you can switch back without a new download.
+Go to **You › Settings › Reader Settings › Dictionary Popup › Translation model** and tap **Standard**. The High quality model stays on your phone, so you can switch back without a new download.
 
 To stop a High quality download that is still running, go to **You › Settings › Downloads** and tap **Cancel** next to **High-quality translation (Gemma 4)**. Mekuru keeps the part already downloaded, so the next download picks up where it stopped.
 
