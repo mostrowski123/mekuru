@@ -2879,6 +2879,78 @@ abstract class AppLocalizations {
   /// **'Manga'**
   String get settingsReadingSectionManga;
 
+  /// Subtitle of the EPUB row in Reader Settings: names the groups on that page (settingsReadingHeaderText, settingsReadingHeaderPage, readerFuriganaTitle, settingsReadingHeaderControls).
+  ///
+  /// In en, this message translates to:
+  /// **'Text, page, furigana and controls'**
+  String get settingsReadingEpubSubtitle;
+
+  /// Subtitle of the Manga row in Reader Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'View mode, background and page turns'**
+  String get settingsReadingMangaSubtitle;
+
+  /// Row in Reader Settings and title of its page: the sheet that opens when a word is tapped in a book.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary Popup'**
+  String get settingsReadingLookupTitle;
+
+  /// Subtitle of the Dictionary Popup row in Reader Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size and transparency'**
+  String get settingsReadingLookupSubtitle;
+
+  /// Row in Reader Settings and title of its page: settings shared by the EPUB reader and the manga reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Readers'**
+  String get settingsReadingBothTitle;
+
+  /// Subtitle of the Both Readers row in Reader Settings on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen, animations and volume buttons'**
+  String get settingsReadingBothSubtitle;
+
+  /// Subtitle of the Both Readers row in Reader Settings on iOS, which has no volume button setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen and animations'**
+  String get settingsReadingBothSubtitleIos;
+
+  /// Section header on the EPUB settings page: font size, font and spacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get settingsReadingHeaderText;
+
+  /// Section header on the EPUB and Manga settings pages: how the page looks.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get settingsReadingHeaderPage;
+
+  /// Section header on the EPUB and Manga settings pages: swipes, taps and links.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get settingsReadingHeaderControls;
+
+  /// Section header on the Manga settings page: the view mode and reading direction of manga without their own.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults'**
+  String get settingsReadingHeaderDefaults;
+
+  /// Text under the Defaults header of the Manga settings page. View mode and reading direction picked in the reader are saved for that manga only.
+  ///
+  /// In en, this message translates to:
+  /// **'A manga keeps its own choice once you pick one while reading it.'**
+  String get settingsReadingMangaDefaultsHint;
+
   /// Title for the per-book vertical text setting.
   ///
   /// In en, this message translates to:
@@ -3686,10 +3758,10 @@ abstract class AppLocalizations {
   /// **'Remove empty margins'**
   String get mangaAutoCropSubtitle;
 
-  /// Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings › Reader Settings) and the Re-run Auto-Crop row with their own labels: keep them matching settingsTitle, settingsReadingTitle, settingsWhiteThresholdTitle and mangaAutoCropRerunTitle. Keep it short.
+  /// Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings › Reader Settings › Manga) and the Re-run Auto-Crop row with their own labels: keep them matching settingsTitle, settingsReadingTitle, settingsReadingSectionManga, settingsWhiteThresholdTitle and mangaAutoCropRerunTitle. Keep it short.
   ///
   /// In en, this message translates to:
-  /// **'Trims the white margins around each page so the art fills more of the screen. Your image files aren\'t changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings, then tap Re-run Auto-Crop.'**
+  /// **'Trims the white margins around each page so the art fills more of the screen. Your image files aren\'t changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings › Manga, then tap Re-run Auto-Crop.'**
   String get mangaAutoCropInfo;
 
   /// Title for re-running manga auto-crop.

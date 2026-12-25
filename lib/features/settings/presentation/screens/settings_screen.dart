@@ -61,7 +61,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final libraryColumns = ref.watch(libraryColumnsProvider);
     final homeTabs = ref.watch(homeTabsProvider);
     final startupScreen = ref.watch(effectiveStartupScreenProvider);
-    final lookupFontSize = ref.watch(lookupFontSizeProvider);
     final lowRamMode = ref.watch(lowRamModeProvider);
     final (wanikaniLinked, wanikaniUsername) = ref.watch(
       wanikaniProvider.select((s) => (s.linked, s.snapshot?.username)),
@@ -280,27 +279,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               );
             },
-          ),
-          ListTile(
-            leading: Icon(Icons.text_fields, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsLookupFontSizeTitle),
-            subtitle: Text(
-              l10n.settingsPointsValue(points: lookupFontSize.round()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
-              value: lookupFontSize,
-              min: LookupFontSizeNotifier.minSize,
-              max: LookupFontSizeNotifier.maxSize,
-              divisions: LookupFontSizeNotifier.divisions,
-              label: lookupFontSize.round().toString(),
-              onChanged: (value) {
-                AppHaptics.light();
-                ref.read(lookupFontSizeProvider.notifier).setFontSize(value);
-              },
-            ),
           ),
           if (!lowRamMode)
             ListTile(

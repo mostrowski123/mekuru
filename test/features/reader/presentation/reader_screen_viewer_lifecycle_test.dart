@@ -24,7 +24,7 @@ import 'package:mekuru/features/reader/data/services/reader_settings_storage.dar
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
 import 'package:mekuru/features/reader/presentation/screens/reader_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
 import 'package:mekuru/features/wanikani/presentation/providers/wanikani_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
@@ -755,7 +755,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byIcon(Icons.tune));
     await settle(tester);
-    expect(find.byType(ReadingSettingsScreen), findsOneWidget);
+    expect(find.byType(EpubSettingsScreen), findsOneWidget);
 
     container.read(readerSettingsProvider.notifier).setScrollView(true);
     await settle(tester);
@@ -788,7 +788,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.tune));
     await settle(tester);
-    expect(find.byType(ReadingSettingsScreen), findsOneWidget);
+    expect(find.byType(EpubSettingsScreen), findsOneWidget);
     container.read(readerSettingsProvider.notifier).setScrollView(false);
     await settle(tester);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();

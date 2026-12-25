@@ -29,6 +29,7 @@ import 'package:mekuru/features/manga/presentation/widgets/manga_scroll_view.dar
 import 'package:mekuru/features/manga/presentation/widgets/manga_spread_view.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/reader_session_tracker.dart';
+import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
 import 'package:mekuru/features/reader/data/services/reading_place_saver.dart';
 import 'package:mekuru/features/reader/data/services/mecab_service.dart';
 import 'package:mekuru/features/manga/presentation/providers/ocr_progress_provider.dart';
@@ -39,7 +40,7 @@ import 'package:mekuru/features/reader/presentation/widgets/contents_sheet.dart'
 import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/manga_settings_screen.dart';
 import 'package:mekuru/features/stats/data/repositories/stats_repository.dart';
 import 'package:mekuru/features/stats/presentation/providers/stats_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
@@ -915,18 +916,20 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
   Future<void> _openAllSettingsFromReader() async {
     await setReaderSystemBarsVisible(true);
     if (!mounted) return;
-    await Navigator.of(context).push(
-      namedRoute('reading_settings', (_) => const ReadingSettingsScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(namedRoute('manga_settings', (_) => const MangaSettingsScreen()));
     if (!mounted) return;
     await setReaderSystemBarsVisible(_showControls);
   }
 
   void _recordSettingChanged(String setting, Object value) {
     _sessionTracker.recordSettingsChanged();
-    logUsage(
-      'reader.settings_changed',
-      attrs: {'setting': setting, 'value': value, 'format': 'manga'},
+    logReaderSettingChanged(
+      setting,
+      value,
+      format: 'manga',
+      source: ReaderSettingSource.sheet,
     );
   }
 

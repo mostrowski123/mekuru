@@ -9,7 +9,6 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/backup/data/services/backup_service.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
 import 'package:mekuru/features/library/presentation/screens/library_screen.dart';
-import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/widgets/local_ocr_widgets.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_ocr_ios_download_tile.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
@@ -19,7 +18,7 @@ import 'package:mekuru/features/settings/data/services/app_settings_storage.dart
 import 'package:mekuru/features/settings/data/services/enhanced_furigana_dict_download_service.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/both_readers_settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/widgets/low_ram_mode_prompts.dart';
 import 'package:mekuru/features/stats/presentation/providers/stats_providers.dart';
@@ -397,13 +396,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            proUnlockedProvider.overrideWith(
-              () => FakeProUnlockedNotifier(false),
-            ),
-            _modeOn,
-          ],
-          child: buildLocalizedTestApp(home: const ReadingSettingsScreen()),
+          overrides: [_modeOn],
+          child: buildLocalizedTestApp(home: const BothReadersSettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();
@@ -416,7 +410,7 @@ void main() {
       expect(row.subtitle, 'Off in Low RAM mode');
       // The setting itself stays, for when the mode is turned off.
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(ReadingSettingsScreen)),
+        tester.element(find.byType(BothReadersSettingsScreen)),
       );
       expect(container.read(readerSettingsProvider).readerAnimations, isTrue);
     });

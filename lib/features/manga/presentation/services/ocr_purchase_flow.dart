@@ -3,7 +3,7 @@ import 'package:mekuru/core/services/secret_store.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
 import 'package:mekuru/features/settings/data/services/ocr_server_config.dart'
     as ocr_server_config;
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/manga_settings_screen.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 
@@ -123,10 +123,10 @@ class OcrPurchaseFlow {
       return _openSettingsScreenOverride(context);
     }
 
-    // The custom OCR server tile lives on the Reading settings subpage.
-    return Navigator.of(context).push(
-      namedRoute('reading_settings', (_) => const ReadingSettingsScreen()),
-    );
+    // The page with the custom OCR server row.
+    return Navigator.of(
+      context,
+    ).push(namedRoute('manga_settings', (_) => const MangaSettingsScreen()));
   }
 
   Future<_ServerSetupDialogAction?> _showCustomServerRequiredDialog(

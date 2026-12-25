@@ -1639,6 +1639,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsReadingSectionManga => 'マンガ';
 
   @override
+  String get settingsReadingEpubSubtitle => '文字、ページ、ふりがな、操作';
+
+  @override
+  String get settingsReadingMangaSubtitle => '表示モード、背景、ページめくり';
+
+  @override
+  String get settingsReadingLookupTitle => '辞書シート';
+
+  @override
+  String get settingsReadingLookupSubtitle => '文字サイズと透過表示';
+
+  @override
+  String get settingsReadingBothTitle => 'EPUB・マンガ共通';
+
+  @override
+  String get settingsReadingBothSubtitle => '画面、アニメーション、音量ボタン';
+
+  @override
+  String get settingsReadingBothSubtitleIos => '画面とアニメーション';
+
+  @override
+  String get settingsReadingHeaderText => '文字';
+
+  @override
+  String get settingsReadingHeaderPage => 'ページ';
+
+  @override
+  String get settingsReadingHeaderControls => '操作';
+
+  @override
+  String get settingsReadingHeaderDefaults => '初期設定';
+
+  @override
+  String get settingsReadingMangaDefaultsHint =>
+      '読んでいるときに変更すると、そのマンガだけの設定として保存されます。';
+
+  @override
   String get readerVerticalTextTitle => '縦書き';
 
   @override
@@ -2116,7 +2153,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      '各ページの周りの白い余白を取り除いて、絵を画面に大きく表示します。画像ファイルは変更されません。\n\n切り取りすぎたり足りなかったりする場合は、「設定 › リーダー設定」の「白のしきい値」を調整してから、「自動トリミングを再実行」をタップしてください。';
+      '各ページの周りの白い余白を取り除いて、絵を画面に大きく表示します。画像ファイルは変更されません。\n\n切り取りすぎたり足りなかったりする場合は、「設定 › リーダー設定 › マンガ」の「白のしきい値」を調整してから、「自動トリミングを再実行」をタップしてください。';
 
   @override
   String get mangaAutoCropRerunTitle => '自動トリミングを再実行';

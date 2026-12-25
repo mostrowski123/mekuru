@@ -1733,6 +1733,18 @@
   "@settingsReadingSectionManga": {
     "description": "Section header on the reading settings screen for manga-only settings."
   },
+  "settingsReadingEpubSubtitle": "Teks, halaman, furigana, dan kontrol",
+  "settingsReadingMangaSubtitle": "Mode tampilan, latar belakang, dan balik halaman",
+  "settingsReadingLookupTitle": "Lembar Kamus",
+  "settingsReadingLookupSubtitle": "Ukuran teks dan transparansi",
+  "settingsReadingBothTitle": "Kedua Pembaca",
+  "settingsReadingBothSubtitle": "Layar, animasi, dan tombol volume",
+  "settingsReadingBothSubtitleIos": "Layar dan animasi",
+  "settingsReadingHeaderText": "Teks",
+  "settingsReadingHeaderPage": "Halaman",
+  "settingsReadingHeaderControls": "Kontrol",
+  "settingsReadingHeaderDefaults": "Default",
+  "settingsReadingMangaDefaultsHint": "Manga menyimpan pilihannya sendiri setelah Anda memilihnya saat membaca.",
   "readerVerticalTextTitle": "Teks Vertikal",
   "@readerVerticalTextTitle": {
     "description": "Title for the per-book vertical text setting."
@@ -2169,7 +2181,7 @@
   "@mangaAutoCropSubtitle": {
     "description": "Subtitle for the manga auto-crop setting."
   },
-  "mangaAutoCropInfo": "Memangkas margin putih di sekitar setiap halaman sehingga gambar mengisi lebih banyak layar. File gambar Anda tidak diubah.\n\nJika terpotong terlalu banyak atau terlalu sedikit, sesuaikan Ambang Putih di Pengaturan › Pengaturan Pembaca, lalu ketuk Jalankan Ulang Pemotongan Otomatis.",
+  "mangaAutoCropInfo": "Memangkas margin putih di sekitar setiap halaman sehingga gambar mengisi lebih banyak layar. File gambar Anda tidak diubah.\n\nJika terpotong terlalu banyak atau terlalu sedikit, sesuaikan Ambang Putih di Pengaturan › Pengaturan Pembaca › Manga, lalu ketuk Jalankan Ulang Pemotongan Otomatis.",
   "mangaAutoCropRerunTitle": "Jalankan Ulang Pemotongan Otomatis",
   "@mangaAutoCropRerunTitle": {
     "description": "Title for re-running manga auto-crop."

@@ -5,6 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
+import 'package:mekuru/features/settings/presentation/screens/both_readers_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/lookup_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/manga_settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +18,8 @@ import '../../../../shared/reader_settings_test_helpers.dart';
 import '../../../../test_app.dart';
 
 Future<ProviderContainer> _pumpScreen(
-  WidgetTester tester, {
+  WidgetTester tester,
+  Widget screen, {
   bool proUnlocked = false,
 }) async {
   final container = ProviderContainer(
@@ -28,7 +34,7 @@ Future<ProviderContainer> _pumpScreen(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: buildLocalizedTestApp(home: const ReadingSettingsScreen()),
+      child: buildLocalizedTestApp(home: screen),
     ),
   );
   await tester.pumpAndSettle();
@@ -40,19 +46,36 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('renders the three section headers', (tester) async {
-    await _pumpScreen(tester);
-    expect(find.text('All books'), findsOneWidget);
-    await scrollSettingsTo(tester, find.text('EPUB'));
-    expect(find.text('EPUB'), findsOneWidget);
-    await scrollSettingsTo(tester, find.text('Manga'));
-    expect(find.text('Manga'), findsOneWidget);
+  for (final (row, page) in [
+    ('EPUB', EpubSettingsScreen),
+    ('Manga', MangaSettingsScreen),
+    ('Dictionary Popup', LookupSettingsScreen),
+    ('Both Readers', BothReadersSettingsScreen),
+  ]) {
+    testWidgets('$row opens its page', (tester) async {
+      await _pumpScreen(tester, const ReadingSettingsScreen());
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget);
+    });
+  }
+
+  testWidgets('Both Readers names the volume buttons only on Android', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, const ReadingSettingsScreen());
+    expect(find.textContaining('volume buttons'), findsOneWidget);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _pumpScreen(tester, const ReadingSettingsScreen());
+    expect(find.textContaining('volume buttons'), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('font size slider writes through the shared provider', (
     tester,
   ) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(tester, const EpubSettingsScreen());
     final before = container.read(readerSettingsProvider).fontSize;
 
     await tester.drag(find.byType(Slider).first, const Offset(80, 0));
@@ -64,7 +87,7 @@ void main() {
   testWidgets(
     "line and letter spacing start at the book's own and write through",
     (tester) async {
-      final container = await _pumpScreen(tester);
+      final container = await _pumpScreen(tester, const EpubSettingsScreen());
       for (final (title, value) in [
         ('Line Spacing', (ReaderSettings s) => s.lineHeight),
         ('Letter Spacing', (ReaderSettings s) => s.letterSpacing),
@@ -93,7 +116,7 @@ void main() {
   testWidgets('scroll view writes through and disables split text', (
     tester,
   ) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(tester, const EpubSettingsScreen());
     final scrollFinder = find.widgetWithText(SettingsSwitchRow, 'Scroll View');
     await scrollSettingsTo(tester, scrollFinder);
     await tester.tap(
@@ -113,7 +136,7 @@ void main() {
   testWidgets('two pages on wide screens is off and writes through', (
     tester,
   ) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(tester, const EpubSettingsScreen());
     final row = find.widgetWithText(
       SettingsSwitchRow,
       'Two pages on wide screens',
@@ -134,7 +157,7 @@ void main() {
     );
 
     testWidgets('is off, and turns on for every book', (tester) async {
-      final container = await _pumpScreen(tester);
+      final container = await _pumpScreen(tester, const EpubSettingsScreen());
       await scrollSettingsTo(tester, row);
       expect(tester.widget<SettingsSwitchRow>(row).value, isFalse);
 
@@ -145,7 +168,7 @@ void main() {
     });
 
     testWidgets('its info button says what it changes', (tester) async {
-      await _pumpScreen(tester);
+      await _pumpScreen(tester, const EpubSettingsScreen());
       await scrollSettingsTo(tester, row);
 
       await tester.tap(
@@ -164,7 +187,7 @@ void main() {
   testWidgets('the manga background row shows and sets the choice', (
     tester,
   ) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(tester, const MangaSettingsScreen());
     final row = find.widgetWithText(ListTile, 'Background');
     await scrollSettingsTo(tester, row);
     expect(
@@ -188,7 +211,7 @@ void main() {
   });
 
   testWidgets('spread detection writes through', (tester) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(tester, const MangaSettingsScreen());
     final row = find.widgetWithText(
       SettingsSwitchRow,
       'Detect two-page spreads',
@@ -203,7 +226,10 @@ void main() {
   testWidgets('volume buttons choice writes through on Android', (
     tester,
   ) async {
-    final container = await _pumpScreen(tester);
+    final container = await _pumpScreen(
+      tester,
+      const BothReadersSettingsScreen(),
+    );
     expect(
       container.read(readerSettingsProvider).volumeKeyPageTurn,
       VolumeKeyPageTurn.downNext,
@@ -220,22 +246,88 @@ void main() {
 
   testWidgets('volume buttons choice is hidden on iOS', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    await _pumpScreen(tester);
+    await _pumpScreen(tester, const BothReadersSettingsScreen());
     expect(find.text('Volume buttons turn pages'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('Pro manga tiles are hidden without Pro', (tester) async {
-    await _pumpScreen(tester);
-    await scrollSettingsTo(tester, find.text('Manga'));
-    // Scroll to the very bottom to be sure the Pro tiles would have built.
-    await tester.drag(
-      find.byType(Scrollable).first,
-      const Offset(0, -1200),
-      warnIfMissed: false,
-    );
+  testWidgets('furigana is on the EPUB page, for every book', (tester) async {
+    final container = await _pumpScreen(tester, const EpubSettingsScreen());
+    final row = find.byKey(const Key('reader-furigana-mode'));
+    await scrollSettingsTo(tester, row);
+    await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(find.text('White Threshold'), findsNothing);
-    expect(find.text('Custom OCR Server'), findsNothing);
+    await tester.tap(find.text('JLPT'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(readerSettingsProvider).furiganaMode,
+      FuriganaMode.aboveLevel,
+    );
+    expect(find.text('Furigana for kanji above'), findsOneWidget);
   });
+
+  testWidgets('the manga page sets the view mode and direction of manga '
+      'without their own', (tester) async {
+    final container = await _pumpScreen(tester, const MangaSettingsScreen());
+    expect(find.textContaining('keeps its own choice'), findsOneWidget);
+
+    await tester.tap(find.text('Scroll'));
+    await tester.tap(find.text('Left to Right'));
+    await tester.pumpAndSettle();
+
+    final settings = container.read(readerSettingsProvider);
+    expect(settings.mangaViewMode, MangaViewMode.scroll);
+    expect(settings.mangaReadingDirection, ReaderDirection.ltr);
+  });
+
+  testWidgets('the dictionary popup page sets its text size and transparency', (
+    tester,
+  ) async {
+    final container = await _pumpScreen(tester, const LookupSettingsScreen());
+    await tester.drag(find.byType(Slider), const Offset(80, 0));
+    await tester.tap(find.text('Transparent Lookup'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(lookupFontSizeProvider),
+      greaterThan(LookupFontSizeNotifier.defaultSize),
+    );
+    expect(
+      container.read(readerSettingsProvider).mangaTransparentLookup,
+      isFalse,
+    );
+  });
+
+  for (final pro in [true, false]) {
+    testWidgets(
+      'the Pro manga rows are ${pro ? 'shown with' : 'hidden without'}'
+      ' Pro',
+      (tester) async {
+        await _pumpScreen(
+          tester,
+          const MangaSettingsScreen(),
+          proUnlocked: pro,
+        );
+        // The last row: everything above it has been built on the way.
+        final seen = <String>{};
+        final last = find.text('Debug Word Overlay');
+        for (var i = 0; i < 30 && !tester.any(last); i++) {
+          for (final title in ['White Threshold', 'Custom OCR Server']) {
+            if (tester.any(find.text(title))) seen.add(title);
+          }
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, -100),
+          );
+          await tester.pumpAndSettle();
+        }
+        for (final title in ['White Threshold', 'Custom OCR Server']) {
+          if (tester.any(find.text(title))) seen.add(title);
+        }
+        expect(last, findsOneWidget);
+        expect(seen, pro ? {'White Threshold', 'Custom OCR Server'} : isEmpty);
+      },
+    );
+  }
 }

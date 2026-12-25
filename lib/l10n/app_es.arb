@@ -1733,6 +1733,18 @@
   "@settingsReadingSectionManga": {
     "description": "Section header on the reading settings screen for manga-only settings."
   },
+  "settingsReadingEpubSubtitle": "Texto, página, furigana y controles",
+  "settingsReadingMangaSubtitle": "Modo de visualización, fondo y paso de página",
+  "settingsReadingLookupTitle": "Hoja del diccionario",
+  "settingsReadingLookupSubtitle": "Tamaño del texto y transparencia",
+  "settingsReadingBothTitle": "Ambos lectores",
+  "settingsReadingBothSubtitle": "Pantalla, animaciones y botones de volumen",
+  "settingsReadingBothSubtitleIos": "Pantalla y animaciones",
+  "settingsReadingHeaderText": "Texto",
+  "settingsReadingHeaderPage": "Página",
+  "settingsReadingHeaderControls": "Controles",
+  "settingsReadingHeaderDefaults": "Valores predeterminados",
+  "settingsReadingMangaDefaultsHint": "Un manga conserva su propia opción cuando la eliges mientras lo lees.",
   "readerVerticalTextTitle": "Texto vertical",
   "@readerVerticalTextTitle": {
     "description": "Title for the per-book vertical text setting."
@@ -2169,7 +2181,7 @@
   "@mangaAutoCropSubtitle": {
     "description": "Subtitle for the manga auto-crop setting."
   },
-  "mangaAutoCropInfo": "Recorta los márgenes blancos de cada página para que el dibujo ocupe más pantalla. Tus archivos de imagen no cambian.\n\nSi recorta demasiado o demasiado poco, ajusta el Umbral de blanco en Configuración › Ajustes del lector y luego toca Volver a ejecutar Auto-Recorte.",
+  "mangaAutoCropInfo": "Recorta los márgenes blancos de cada página para que el dibujo ocupe más pantalla. Tus archivos de imagen no cambian.\n\nSi recorta demasiado o demasiado poco, ajusta el Umbral de blanco en Configuración › Ajustes del lector › Manga y luego toca Volver a ejecutar Auto-Recorte.",
   "mangaAutoCropRerunTitle": "Volver a ejecutar Auto-Recorte",
   "@mangaAutoCropRerunTitle": {
     "description": "Title for re-running manga auto-crop."

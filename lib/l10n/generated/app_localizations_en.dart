@@ -1684,6 +1684,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsReadingSectionManga => 'Manga';
 
   @override
+  String get settingsReadingEpubSubtitle => 'Text, page, furigana and controls';
+
+  @override
+  String get settingsReadingMangaSubtitle =>
+      'View mode, background and page turns';
+
+  @override
+  String get settingsReadingLookupTitle => 'Dictionary Popup';
+
+  @override
+  String get settingsReadingLookupSubtitle => 'Text size and transparency';
+
+  @override
+  String get settingsReadingBothTitle => 'Both Readers';
+
+  @override
+  String get settingsReadingBothSubtitle =>
+      'Screen, animations and volume buttons';
+
+  @override
+  String get settingsReadingBothSubtitleIos => 'Screen and animations';
+
+  @override
+  String get settingsReadingHeaderText => 'Text';
+
+  @override
+  String get settingsReadingHeaderPage => 'Page';
+
+  @override
+  String get settingsReadingHeaderControls => 'Controls';
+
+  @override
+  String get settingsReadingHeaderDefaults => 'Defaults';
+
+  @override
+  String get settingsReadingMangaDefaultsHint =>
+      'A manga keeps its own choice once you pick one while reading it.';
+
+  @override
   String get readerVerticalTextTitle => 'Vertical Text';
 
   @override
@@ -2173,7 +2212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'Trims the white margins around each page so the art fills more of the screen. Your image files aren\'t changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings, then tap Re-run Auto-Crop.';
+      'Trims the white margins around each page so the art fills more of the screen. Your image files aren\'t changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings › Manga, then tap Re-run Auto-Crop.';
 
   @override
   String get mangaAutoCropRerunTitle => 'Re-run Auto-Crop';

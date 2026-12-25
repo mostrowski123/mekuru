@@ -1733,6 +1733,18 @@
   "@settingsReadingSectionManga": {
     "description": "Section header on the reading settings screen for manga-only settings."
   },
+  "settingsReadingEpubSubtitle": "文字、页面、振假名和操作",
+  "settingsReadingMangaSubtitle": "浏览模式、背景和翻页",
+  "settingsReadingLookupTitle": "词典面板",
+  "settingsReadingLookupSubtitle": "字号和透明度",
+  "settingsReadingBothTitle": "EPUB 和漫画通用",
+  "settingsReadingBothSubtitle": "屏幕、动画效果和音量键",
+  "settingsReadingBothSubtitleIos": "屏幕和动画效果",
+  "settingsReadingHeaderText": "文字",
+  "settingsReadingHeaderPage": "页面",
+  "settingsReadingHeaderControls": "操作",
+  "settingsReadingHeaderDefaults": "默认设置",
+  "settingsReadingMangaDefaultsHint": "阅读某部漫画时更改后，该漫画会保留自己的设置。",
   "readerVerticalTextTitle": "竖排文本",
   "@readerVerticalTextTitle": {
     "description": "Title for the per-book vertical text setting."
@@ -2169,7 +2181,7 @@
   "@mangaAutoCropSubtitle": {
     "description": "Subtitle for the manga auto-crop setting."
   },
-  "mangaAutoCropInfo": "去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置”中调整“白色阈值”，然后点按“重新执行自动裁边”。",
+  "mangaAutoCropInfo": "去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置 › 漫画”中调整“白色阈值”，然后点按“重新执行自动裁边”。",
   "mangaAutoCropRerunTitle": "重新执行自动裁边",
   "@mangaAutoCropRerunTitle": {
     "description": "Title for re-running manga auto-crop."

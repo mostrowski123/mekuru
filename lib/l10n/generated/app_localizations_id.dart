@@ -1693,6 +1693,45 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsReadingSectionManga => 'Manga';
 
   @override
+  String get settingsReadingEpubSubtitle =>
+      'Teks, halaman, furigana, dan kontrol';
+
+  @override
+  String get settingsReadingMangaSubtitle =>
+      'Mode tampilan, latar belakang, dan balik halaman';
+
+  @override
+  String get settingsReadingLookupTitle => 'Lembar Kamus';
+
+  @override
+  String get settingsReadingLookupSubtitle => 'Ukuran teks dan transparansi';
+
+  @override
+  String get settingsReadingBothTitle => 'Kedua Pembaca';
+
+  @override
+  String get settingsReadingBothSubtitle => 'Layar, animasi, dan tombol volume';
+
+  @override
+  String get settingsReadingBothSubtitleIos => 'Layar dan animasi';
+
+  @override
+  String get settingsReadingHeaderText => 'Teks';
+
+  @override
+  String get settingsReadingHeaderPage => 'Halaman';
+
+  @override
+  String get settingsReadingHeaderControls => 'Kontrol';
+
+  @override
+  String get settingsReadingHeaderDefaults => 'Default';
+
+  @override
+  String get settingsReadingMangaDefaultsHint =>
+      'Manga menyimpan pilihannya sendiri setelah Anda memilihnya saat membaca.';
+
+  @override
   String get readerVerticalTextTitle => 'Teks Vertikal';
 
   @override
@@ -2183,7 +2222,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'Memangkas margin putih di sekitar setiap halaman sehingga gambar mengisi lebih banyak layar. File gambar Anda tidak diubah.\n\nJika terpotong terlalu banyak atau terlalu sedikit, sesuaikan Ambang Putih di Pengaturan › Pengaturan Pembaca, lalu ketuk Jalankan Ulang Pemotongan Otomatis.';
+      'Memangkas margin putih di sekitar setiap halaman sehingga gambar mengisi lebih banyak layar. File gambar Anda tidak diubah.\n\nJika terpotong terlalu banyak atau terlalu sedikit, sesuaikan Ambang Putih di Pengaturan › Pengaturan Pembaca › Manga, lalu ketuk Jalankan Ulang Pemotongan Otomatis.';
 
   @override
   String get mangaAutoCropRerunTitle => 'Jalankan Ulang Pemotongan Otomatis';

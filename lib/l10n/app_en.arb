@@ -2145,6 +2145,54 @@
   "@settingsReadingSectionManga": {
     "description": "Section header on the reading settings screen for manga-only settings."
   },
+  "settingsReadingEpubSubtitle": "Text, page, furigana and controls",
+  "@settingsReadingEpubSubtitle": {
+    "description": "Subtitle of the EPUB row in Reader Settings: names the groups on that page (settingsReadingHeaderText, settingsReadingHeaderPage, readerFuriganaTitle, settingsReadingHeaderControls)."
+  },
+  "settingsReadingMangaSubtitle": "View mode, background and page turns",
+  "@settingsReadingMangaSubtitle": {
+    "description": "Subtitle of the Manga row in Reader Settings."
+  },
+  "settingsReadingLookupTitle": "Dictionary Popup",
+  "@settingsReadingLookupTitle": {
+    "description": "Row in Reader Settings and title of its page: the sheet that opens when a word is tapped in a book."
+  },
+  "settingsReadingLookupSubtitle": "Text size and transparency",
+  "@settingsReadingLookupSubtitle": {
+    "description": "Subtitle of the Dictionary Popup row in Reader Settings."
+  },
+  "settingsReadingBothTitle": "Both Readers",
+  "@settingsReadingBothTitle": {
+    "description": "Row in Reader Settings and title of its page: settings shared by the EPUB reader and the manga reader."
+  },
+  "settingsReadingBothSubtitle": "Screen, animations and volume buttons",
+  "@settingsReadingBothSubtitle": {
+    "description": "Subtitle of the Both Readers row in Reader Settings on Android."
+  },
+  "settingsReadingBothSubtitleIos": "Screen and animations",
+  "@settingsReadingBothSubtitleIos": {
+    "description": "Subtitle of the Both Readers row in Reader Settings on iOS, which has no volume button setting."
+  },
+  "settingsReadingHeaderText": "Text",
+  "@settingsReadingHeaderText": {
+    "description": "Section header on the EPUB settings page: font size, font and spacing."
+  },
+  "settingsReadingHeaderPage": "Page",
+  "@settingsReadingHeaderPage": {
+    "description": "Section header on the EPUB and Manga settings pages: how the page looks."
+  },
+  "settingsReadingHeaderControls": "Controls",
+  "@settingsReadingHeaderControls": {
+    "description": "Section header on the EPUB and Manga settings pages: swipes, taps and links."
+  },
+  "settingsReadingHeaderDefaults": "Defaults",
+  "@settingsReadingHeaderDefaults": {
+    "description": "Section header on the Manga settings page: the view mode and reading direction of manga without their own."
+  },
+  "settingsReadingMangaDefaultsHint": "A manga keeps its own choice once you pick one while reading it.",
+  "@settingsReadingMangaDefaultsHint": {
+    "description": "Text under the Defaults header of the Manga settings page. View mode and reading direction picked in the reader are saved for that manga only."
+  },
   "readerVerticalTextTitle": "Vertical Text",
   "@readerVerticalTextTitle": {
     "description": "Title for the per-book vertical text setting."
@@ -2784,9 +2832,9 @@
   "@mangaAutoCropSubtitle": {
     "description": "Subtitle for the manga auto-crop setting."
   },
-  "mangaAutoCropInfo": "Trims the white margins around each page so the art fills more of the screen. Your image files aren't changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings, then tap Re-run Auto-Crop.",
+  "mangaAutoCropInfo": "Trims the white margins around each page so the art fills more of the screen. Your image files aren't changed.\n\nIf it cuts too much or too little, adjust White Threshold in Settings › Reader Settings › Manga, then tap Re-run Auto-Crop.",
   "@mangaAutoCropInfo": {
-    "description": "Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings › Reader Settings) and the Re-run Auto-Crop row with their own labels: keep them matching settingsTitle, settingsReadingTitle, settingsWhiteThresholdTitle and mangaAutoCropRerunTitle. Keep it short."
+    "description": "Explanation shown by the info button of the manga Auto-Crop setting. Names the White Threshold row (Settings › Reader Settings › Manga) and the Re-run Auto-Crop row with their own labels: keep them matching settingsTitle, settingsReadingTitle, settingsReadingSectionManga, settingsWhiteThresholdTitle and mangaAutoCropRerunTitle. Keep it short."
   },
   "mangaAutoCropRerunTitle": "Re-run Auto-Crop",
   "@mangaAutoCropRerunTitle": {

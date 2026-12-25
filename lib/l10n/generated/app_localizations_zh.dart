@@ -1613,6 +1613,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsReadingSectionManga => '漫画';
 
   @override
+  String get settingsReadingEpubSubtitle => '文字、页面、振假名和操作';
+
+  @override
+  String get settingsReadingMangaSubtitle => '浏览模式、背景和翻页';
+
+  @override
+  String get settingsReadingLookupTitle => '词典面板';
+
+  @override
+  String get settingsReadingLookupSubtitle => '字号和透明度';
+
+  @override
+  String get settingsReadingBothTitle => 'EPUB 和漫画通用';
+
+  @override
+  String get settingsReadingBothSubtitle => '屏幕、动画效果和音量键';
+
+  @override
+  String get settingsReadingBothSubtitleIos => '屏幕和动画效果';
+
+  @override
+  String get settingsReadingHeaderText => '文字';
+
+  @override
+  String get settingsReadingHeaderPage => '页面';
+
+  @override
+  String get settingsReadingHeaderControls => '操作';
+
+  @override
+  String get settingsReadingHeaderDefaults => '默认设置';
+
+  @override
+  String get settingsReadingMangaDefaultsHint => '阅读某部漫画时更改后，该漫画会保留自己的设置。';
+
+  @override
   String get readerVerticalTextTitle => '竖排文本';
 
   @override
@@ -2084,7 +2120,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
+      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置 › 漫画”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
 
   @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';
@@ -6311,6 +6347,42 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsReadingSectionManga => '漫画';
 
   @override
+  String get settingsReadingEpubSubtitle => '文字、页面、振假名和操作';
+
+  @override
+  String get settingsReadingMangaSubtitle => '浏览模式、背景和翻页';
+
+  @override
+  String get settingsReadingLookupTitle => '词典面板';
+
+  @override
+  String get settingsReadingLookupSubtitle => '字号和透明度';
+
+  @override
+  String get settingsReadingBothTitle => 'EPUB 和漫画通用';
+
+  @override
+  String get settingsReadingBothSubtitle => '屏幕、动画效果和音量键';
+
+  @override
+  String get settingsReadingBothSubtitleIos => '屏幕和动画效果';
+
+  @override
+  String get settingsReadingHeaderText => '文字';
+
+  @override
+  String get settingsReadingHeaderPage => '页面';
+
+  @override
+  String get settingsReadingHeaderControls => '操作';
+
+  @override
+  String get settingsReadingHeaderDefaults => '默认设置';
+
+  @override
+  String get settingsReadingMangaDefaultsHint => '阅读某部漫画时更改后，该漫画会保留自己的设置。';
+
+  @override
   String get readerVerticalTextTitle => '竖排文本';
 
   @override
@@ -6782,7 +6854,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mangaAutoCropInfo =>
-      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
+      '去掉每页四周的白色边距，让画面占据更多屏幕。你的图片文件不会被修改。\n\n如果裁得太多或太少，请在“设置 › 阅读器设置 › 漫画”中调整“白色阈值”，然后点按“重新执行自动裁边”。';
 
   @override
   String get mangaAutoCropRerunTitle => '重新执行自动裁边';

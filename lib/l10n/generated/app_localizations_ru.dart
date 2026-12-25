@@ -1705,6 +1705,46 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsReadingSectionManga => 'Манга';
 
   @override
+  String get settingsReadingEpubSubtitle =>
+      'Текст, страница, фуригана и управление';
+
+  @override
+  String get settingsReadingMangaSubtitle =>
+      'Вид страниц, фон и перелистывание';
+
+  @override
+  String get settingsReadingLookupTitle => 'Окно словаря';
+
+  @override
+  String get settingsReadingLookupSubtitle => 'Размер текста и прозрачность';
+
+  @override
+  String get settingsReadingBothTitle => 'Для EPUB и манги';
+
+  @override
+  String get settingsReadingBothSubtitle =>
+      'Экран, анимация и кнопки громкости';
+
+  @override
+  String get settingsReadingBothSubtitleIos => 'Экран и анимация';
+
+  @override
+  String get settingsReadingHeaderText => 'Текст';
+
+  @override
+  String get settingsReadingHeaderPage => 'Страница';
+
+  @override
+  String get settingsReadingHeaderControls => 'Управление';
+
+  @override
+  String get settingsReadingHeaderDefaults => 'По умолчанию';
+
+  @override
+  String get settingsReadingMangaDefaultsHint =>
+      'Если выбрать другой вариант во время чтения, он сохранится только для этой манги.';
+
+  @override
   String get readerVerticalTextTitle => 'Вертикальный текст';
 
   @override
@@ -2199,7 +2239,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'Обрезает белые поля вокруг страниц, чтобы рисунок занимал больше места на экране. Файлы изображений не меняются.\n\nЕсли обрезается слишком много или слишком мало, измените «Порог белого» в разделе «Настройки» › «Настройки чтения», а затем нажмите «Повторить автообрезку».';
+      'Обрезает белые поля вокруг страниц, чтобы рисунок занимал больше места на экране. Файлы изображений не меняются.\n\nЕсли обрезается слишком много или слишком мало, измените «Порог белого» в разделе «Настройки» › «Настройки чтения» › «Манга», а затем нажмите «Повторить автообрезку».';
 
   @override
   String get mangaAutoCropRerunTitle => 'Повторить автообрезку';

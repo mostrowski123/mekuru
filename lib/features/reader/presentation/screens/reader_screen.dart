@@ -18,6 +18,7 @@ import 'package:mekuru/features/reader/data/models/book_reading_config.dart';
 import 'package:mekuru/features/reader/data/models/epub_models.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/reader_session_tracker.dart';
+import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
 import 'package:mekuru/features/reader/data/services/book_search_session.dart';
 import 'package:mekuru/features/reader/data/services/epub_file_resolver.dart';
 import 'package:mekuru/features/reader/data/services/epub_image_zoom.dart';
@@ -43,7 +44,7 @@ import 'package:mekuru/features/reader/presentation/widgets/highlights_sheet.dar
 import 'package:mekuru/features/reader/presentation/widgets/lookup_sheet.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_page_navigation.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
 import 'package:mekuru/features/stats/data/repositories/stats_repository.dart';
 import 'package:mekuru/features/stats/presentation/providers/stats_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
@@ -379,9 +380,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _recordSettingChanged(String setting, Object value) {
     _sessionTracker.recordSettingsChanged();
-    logUsage(
-      'reader.settings_changed',
-      attrs: {'setting': setting, 'value': value, 'format': 'epub'},
+    logReaderSettingChanged(
+      setting,
+      value,
+      format: 'epub',
+      source: ReaderSettingSource.sheet,
     );
   }
 
@@ -1020,9 +1023,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _suppressViewerRebuilds = true;
     await setReaderSystemBarsVisible(true);
     if (!mounted) return;
-    await Navigator.of(context).push(
-      namedRoute('reading_settings', (_) => const ReadingSettingsScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(namedRoute('epub_settings', (_) => const EpubSettingsScreen()));
     _suppressViewerRebuilds = false;
     if (!mounted) return;
     unawaited(setReaderSystemBarsVisible(_showControls));

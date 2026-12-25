@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_setting_segments.dart';
@@ -139,7 +140,10 @@ class MangaReadingDirectionRow extends ConsumerWidget {
           selected: selected,
           onSelected: (direction) {
             pick(direction);
-            onSettingChanged?.call('book_direction', direction.name);
+            onSettingChanged?.call(
+              bookDirection == null ? 'direction' : 'book_direction',
+              direction.name,
+            );
           },
         );
     final own = bookDirection;
@@ -187,6 +191,28 @@ class MangaEdgeZoneRow extends ConsumerWidget {
           .setMangaPageTurnEdgeZoneWidthFraction,
       onChangeEnd: (value) =>
           onSettingChanged?.call('edge_zone', (value * 100).round()),
+    );
+  }
+}
+
+/// Boxes around the recognized words, until the app is closed.
+class MangaDebugWordOverlayRow extends ConsumerWidget {
+  const MangaDebugWordOverlayRow({super.key, this.onSettingChanged});
+
+  final void Function(String setting, Object value)? onSettingChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return SettingsSwitchRow(
+      icon: Icons.grid_on,
+      title: l10n.mangaDebugWordOverlayTitle,
+      subtitle: l10n.mangaDebugWordOverlaySubtitle,
+      value: ref.watch(mangaDebugWordOverlayProvider),
+      onChanged: (value) {
+        ref.read(mangaDebugWordOverlayProvider.notifier).setEnabled(value);
+        onSettingChanged?.call('debug_overlay', value);
+      },
     );
   }
 }

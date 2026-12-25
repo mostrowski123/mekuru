@@ -1705,6 +1705,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsReadingSectionManga => 'Manga';
 
   @override
+  String get settingsReadingEpubSubtitle =>
+      'Texto, página, furigana y controles';
+
+  @override
+  String get settingsReadingMangaSubtitle =>
+      'Modo de visualización, fondo y paso de página';
+
+  @override
+  String get settingsReadingLookupTitle => 'Hoja del diccionario';
+
+  @override
+  String get settingsReadingLookupSubtitle =>
+      'Tamaño del texto y transparencia';
+
+  @override
+  String get settingsReadingBothTitle => 'Ambos lectores';
+
+  @override
+  String get settingsReadingBothSubtitle =>
+      'Pantalla, animaciones y botones de volumen';
+
+  @override
+  String get settingsReadingBothSubtitleIos => 'Pantalla y animaciones';
+
+  @override
+  String get settingsReadingHeaderText => 'Texto';
+
+  @override
+  String get settingsReadingHeaderPage => 'Página';
+
+  @override
+  String get settingsReadingHeaderControls => 'Controles';
+
+  @override
+  String get settingsReadingHeaderDefaults => 'Valores predeterminados';
+
+  @override
+  String get settingsReadingMangaDefaultsHint =>
+      'Un manga conserva su propia opción cuando la eliges mientras lo lees.';
+
+  @override
   String get readerVerticalTextTitle => 'Texto vertical';
 
   @override
@@ -2196,7 +2237,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mangaAutoCropInfo =>
-      'Recorta los márgenes blancos de cada página para que el dibujo ocupe más pantalla. Tus archivos de imagen no cambian.\n\nSi recorta demasiado o demasiado poco, ajusta el Umbral de blanco en Configuración › Ajustes del lector y luego toca Volver a ejecutar Auto-Recorte.';
+      'Recorta los márgenes blancos de cada página para que el dibujo ocupe más pantalla. Tus archivos de imagen no cambian.\n\nSi recorta demasiado o demasiado poco, ajusta el Umbral de blanco en Configuración › Ajustes del lector › Manga y luego toca Volver a ejecutar Auto-Recorte.';
 
   @override
   String get mangaAutoCropRerunTitle => 'Volver a ejecutar Auto-Recorte';
