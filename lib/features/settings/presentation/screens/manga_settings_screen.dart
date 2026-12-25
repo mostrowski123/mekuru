@@ -110,7 +110,10 @@ class MangaSettingsScreen extends ConsumerWidget {
               );
             },
           ),
-          if (isProUnlocked) const _WhiteThresholdRow(),
+          if (isProUnlocked) ...[
+            const _WhiteThresholdRow(),
+            const SizedBox(height: 16),
+          ],
           const Divider(),
 
           // ── Controls ──

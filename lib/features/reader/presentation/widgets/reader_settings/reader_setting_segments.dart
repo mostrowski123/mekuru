@@ -66,17 +66,14 @@ List<ButtonSegment<MangaViewMode>> mangaViewModeSegments(
   return [
     ButtonSegment(
       value: MangaViewMode.singlePage,
-      icon: const Icon(Icons.looks_one),
       label: Text(l10n.mangaViewModeSingle),
     ),
     ButtonSegment(
       value: MangaViewMode.twoPageSpread,
-      icon: const Icon(Icons.looks_two),
       label: Text(l10n.mangaViewModeSpread),
     ),
     ButtonSegment(
       value: MangaViewMode.scroll,
-      icon: const Icon(Icons.view_day),
       label: Text(l10n.mangaViewModeScroll),
     ),
   ];
@@ -97,11 +94,7 @@ IconData colorModeIcon(ColorMode mode) => switch (mode) {
 List<ButtonSegment<ColorMode>> colorModeSegments(AppLocalizations l10n) {
   return [
     for (final mode in ColorMode.values)
-      ButtonSegment(
-        value: mode,
-        icon: Icon(colorModeIcon(mode)),
-        label: Text(colorModeLabel(l10n, mode)),
-      ),
+      ButtonSegment(value: mode, label: Text(colorModeLabel(l10n, mode))),
   ];
 }
 

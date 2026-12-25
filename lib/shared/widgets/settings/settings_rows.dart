@@ -101,42 +101,48 @@ class SettingsSliderRow extends StatelessWidget {
       ),
     );
 
-    return Padding(
-      padding: _tileInset,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!compact)
+    return IconTheme.merge(
+      // A ListTile's icon colour.
+      data: IconThemeData(color: theme.colorScheme.onSurfaceVariant),
+      child: Padding(
+        padding: _tileInset,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!compact)
+              Row(
+                children: [
+                  if (icon != null) ...[Icon(icon), const SizedBox(width: 16)],
+                  Expanded(child: Text(label)),
+                  if (valueLabel != null) ...[
+                    const SizedBox(width: 16),
+                    Text(valueLabel!),
+                  ],
+                ],
+              ),
             Row(
               children: [
-                if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
-                Text(label),
-                const Spacer(),
-                if (valueLabel != null) Text(valueLabel!),
+                if (compact && icon != null)
+                  Tooltip(
+                    message: label,
+                    excludeFromSemantics: true,
+                    child: Icon(icon),
+                  ),
+                Expanded(child: slider),
+                if (compact && valueLabel != null)
+                  ExcludeSemantics(child: Text(valueLabel!)),
+                ?trailing,
               ],
             ),
-          Row(
-            children: [
-              if (compact && icon != null)
-                Tooltip(
-                  message: label,
-                  excludeFromSemantics: true,
-                  child: Icon(icon),
+            if (helperText != null)
+              Text(
+                helperText!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-              Expanded(child: slider),
-              if (compact && valueLabel != null)
-                ExcludeSemantics(child: Text(valueLabel!)),
-              ?trailing,
-            ],
-          ),
-          if (helperText != null)
-            Text(
-              helperText!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -144,6 +150,9 @@ class SettingsSliderRow extends StatelessWidget {
 
 /// A full-width segmented control with an optional label above, inset like a
 /// [ListTile]. Fires a medium haptic per selection.
+///
+/// Segments are words without icons: a third of a phone's width has no room
+/// for both in every language.
 class SettingsSegmentedRow<T> extends StatelessWidget {
   const SettingsSegmentedRow({
     super.key,
@@ -160,6 +169,10 @@ class SettingsSegmentedRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      segments.every((segment) => segment.icon == null),
+      'A segment has no room for an icon beside its label',
+    );
     final theme = Theme.of(context);
     return Padding(
       padding: _tileInset,

@@ -2212,7 +2212,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mangaViewModeSpread => 'Dos páginas';
 
   @override
-  String get mangaViewModeScroll => 'Desplazamiento';
+  String get mangaViewModeScroll => 'Continuo';
 
   @override
   String get mangaAutoCropSubtitle => 'Eliminar márgenes vacíos';

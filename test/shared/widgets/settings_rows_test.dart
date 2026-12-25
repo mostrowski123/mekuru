@@ -41,6 +41,30 @@ void main() {
       expect(find.byIcon(Icons.text_fields), findsOneWidget);
     });
 
+    testWidgets('a long name wraps and leaves the value in view', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _wrap(
+          SettingsSliderRow(
+            icon: Icons.manage_search,
+            label: 'Tamaño de fuente para búsquedas',
+            valueLabel: '16 pt',
+            value: 16,
+            min: 12,
+            max: 32,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      // A row that overflows also fails the test by itself.
+      expect(tester.getBottomRight(find.text('16 pt')).dx, 320 - 16);
+    });
+
     testWidgets('fires onChanged and onChangeEnd on drag', (tester) async {
       double? changed;
       double? changeEnded;

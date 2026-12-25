@@ -2146,7 +2146,7 @@
   "@mangaViewModeSpread": {
     "description": "Label for the two-page spread manga view mode."
   },
-  "mangaViewModeScroll": "Desplazamiento",
+  "mangaViewModeScroll": "Continuo",
   "@mangaViewModeScroll": {
     "description": "Label for the scrolling manga view mode."
   },
