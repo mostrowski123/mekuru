@@ -183,10 +183,6 @@ class BackupBookEntry {
   final bool? overrideVerticalText;
   final String? overrideReadingDirection;
 
-  /// Per-book furigana mode override (FuriganaMode storage value), null =
-  /// follow the global setting.
-  final String? furiganaMode;
-
   /// Manga Spread view shift (Books.mangaSpreadShift); null in backups made
   /// before it existed.
   final bool? mangaSpreadShift;
@@ -225,7 +221,6 @@ class BackupBookEntry {
     this.lastReadAt,
     this.overrideVerticalText,
     this.overrideReadingDirection,
-    this.furiganaMode,
     this.mangaSpreadShift,
     this.favorite,
     required this.bookmarks,
@@ -251,7 +246,6 @@ class BackupBookEntry {
         lastReadAt: lastReadAt,
         overrideVerticalText: overrideVerticalText,
         overrideReadingDirection: overrideReadingDirection,
-        furiganaMode: furiganaMode,
         mangaSpreadShift: mangaSpreadShift,
         favorite: favorite,
         bookmarks: bookmarks,

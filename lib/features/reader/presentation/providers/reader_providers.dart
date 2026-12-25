@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mekuru/core/database/database_provider.dart';
@@ -24,7 +23,7 @@ final readerSettingsStorageProvider = Provider<ReaderSettingsStorage>((ref) {
 /// Manages reader display settings.
 ///
 /// Settings are split into two layers:
-/// - **Global** settings (font size, color mode, margins, etc.) are stored in
+/// - **Global** settings (font size, color mode, furigana, etc.) are stored in
 ///   SharedPreferences and shared across all books.
 /// - **Per-book** overrides (`verticalText`, `readingDirection`) are stored in
 ///   the Books table and remembered for each book individually.
@@ -43,10 +42,6 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
 
   bool? get styledVerticalForCurrentBook => _styledVertical;
 
-  /// The furigana mode of books without their own: the last one the user
-  /// picked. [state] holds the open book's mode, which may be its override.
-  FuriganaMode _defaultFuriganaMode = const ReaderSettings().furiganaMode;
-
   @override
   ReaderSettings build() => const ReaderSettings();
 
@@ -61,19 +56,17 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
         .load();
     if (persistedSettings != null) {
       state = persistedSettings;
-      _defaultFuriganaMode = persistedSettings.furiganaMode;
     }
   }
 
   /// Applies [next], persists it globally, and — this is the single place
   /// the global vs. per-book split is enforced — writes per-book overrides
-  /// whenever one of the per-book fields (verticalText, readingDirection,
-  /// furiganaMode) changed while a book is open.
+  /// whenever one of the per-book fields (verticalText, readingDirection)
+  /// changed while a book is open.
   void _update(ReaderSettings next) {
     final perBookFieldChanged =
         next.verticalText != state.verticalText ||
-        next.readingDirection != state.readingDirection ||
-        next.furiganaMode != state.furiganaMode;
+        next.readingDirection != state.readingDirection;
     state = next;
     _persistSettings();
     if (perBookFieldChanged) {
@@ -227,7 +220,6 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   }
 
   void setFuriganaMode(FuriganaMode mode) {
-    _defaultFuriganaMode = mode;
     _update(state.copyWith(furiganaMode: mode));
   }
 
@@ -256,7 +248,6 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
     bool? hasVerticalCss,
     bool? overrideVerticalText,
     String? overrideReadingDirection,
-    String? overrideFuriganaMode,
   }) {
     _currentBookId = bookId;
 
@@ -282,14 +273,9 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
             pageProgressionDirection: pageProgressionDirection,
           );
 
-    final effectiveFuriganaMode = overrideFuriganaMode != null
-        ? furiganaModeFromString(overrideFuriganaMode)
-        : _defaultFuriganaMode;
-
     state = state.copyWith(
       verticalText: effectiveVerticalText,
       readingDirection: effectiveDirection,
-      furiganaMode: effectiveFuriganaMode,
     );
   }
 
@@ -302,11 +288,7 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   }
 
   void _persistSettings() {
-    unawaited(
-      ref
-          .read(readerSettingsStorageProvider)
-          .save(state.copyWith(furiganaMode: _defaultFuriganaMode)),
-    );
+    unawaited(ref.read(readerSettingsStorageProvider).save(state));
   }
 
   /// Persist the current verticalText and readingDirection as per-book
@@ -323,7 +305,6 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
             bookId,
             verticalText: state.verticalText,
             readingDirection: state.readingDirection.storageValue,
-            furiganaMode: Value(state.furiganaMode.storageValue),
           ),
     );
   }

@@ -36,9 +36,8 @@ class Books extends Table {
   /// `null` means "use the book's default" (based on language/ppd).
   TextColumn get overrideReadingDirection => text().nullable()();
 
-  /// User's per-book override for furigana mode (stored as the enum's
-  /// [FuriganaModeStorage.storageValue]). `null` means "use the global
-  /// default from ReaderSettings".
+  /// Unused since 1.84.0, when furigana became one setting for every book
+  /// (`ReaderSettings.furiganaMode`). Columns are never dropped.
   TextColumn get furiganaMode => text().nullable()();
 
   /// ServerConnections row this book is linked to for sync; null for purely

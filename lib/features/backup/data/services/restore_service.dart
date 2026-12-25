@@ -420,7 +420,6 @@ class RestoreService {
         lastReadProgression: const Value(null),
         overrideVerticalText: Value(entry.overrideVerticalText),
         overrideReadingDirection: Value(entry.overrideReadingDirection),
-        furiganaMode: Value(entry.furiganaMode),
         mangaSpreadShift: Value(entry.mangaSpreadShift),
         // Null in a backup from before favorites: keep what the book has.
         isFavorite: Value.absentIfNull(entry.favorite),

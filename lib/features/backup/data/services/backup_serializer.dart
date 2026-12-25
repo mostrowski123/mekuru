@@ -272,7 +272,6 @@ class BackupSerializer {
       'lastReadAt': entry.lastReadAt?.toUtc().toIso8601String(),
       'overrideVerticalText': entry.overrideVerticalText,
       'overrideReadingDirection': entry.overrideReadingDirection,
-      'furiganaMode': entry.furiganaMode,
       'mangaSpreadShift': entry.mangaSpreadShift,
       'favorite': entry.favorite,
       'collections': entry.collections
@@ -425,7 +424,6 @@ class BackupSerializer {
           : null,
       overrideVerticalText: item['overrideVerticalText'] as bool?,
       overrideReadingDirection: item['overrideReadingDirection'] as String?,
-      furiganaMode: item['furiganaMode'] as String?,
       mangaSpreadShift: item['mangaSpreadShift'] as bool?,
       favorite: item['favorite'] as bool?,
       collections: [

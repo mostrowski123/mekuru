@@ -267,7 +267,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             hasVerticalCss: widget.book.hasVerticalCss,
             overrideVerticalText: widget.book.overrideVerticalText,
             overrideReadingDirection: widget.book.overrideReadingDirection,
-            overrideFuriganaMode: widget.book.furiganaMode,
           );
 
       final settings = ref.read(readerSettingsProvider);
@@ -859,7 +858,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                 hasVerticalCss: metadata.hasVerticalCss,
                 overrideVerticalText: widget.book.overrideVerticalText,
                 overrideReadingDirection: widget.book.overrideReadingDirection,
-                overrideFuriganaMode: widget.book.furiganaMode,
               );
         } catch (_) {
           // Best effort — continue with null language (assumes Japanese).

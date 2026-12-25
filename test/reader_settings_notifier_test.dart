@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
@@ -32,7 +31,6 @@ class _SpyBookRepository extends BookRepository {
 
   bool? lastVerticalText;
   String? lastReadingDirection;
-  Value<String?> lastFuriganaMode = const Value.absent();
   int? lastBookId;
   int updateDisplayOverridesCalls = 0;
 
@@ -41,13 +39,11 @@ class _SpyBookRepository extends BookRepository {
     int bookId, {
     required bool? verticalText,
     required String? readingDirection,
-    Value<String?> furiganaMode = const Value.absent(),
   }) async {
     updateDisplayOverridesCalls += 1;
     lastBookId = bookId;
     lastVerticalText = verticalText;
     lastReadingDirection = readingDirection;
-    lastFuriganaMode = furiganaMode;
     // Do not call super because these tests only need the write intent.
   }
 }
@@ -505,49 +501,37 @@ void main() {
       expect(spyRepo.updateDisplayOverridesCalls, 0);
     });
 
-    test('persists per-book furigana override when mode is changed', () async {
+    test('furigana is one setting for every book', () async {
       final db = createTestDatabase();
       final spyRepo = _SpyBookRepository(db);
-      final harness = _createHarness(bookRepo: spyRepo);
+      final fakeStorage = _FakeReaderSettingsStorage(
+        initialSettings: const ReaderSettings(furiganaMode: FuriganaMode.hide),
+      );
+      final harness = _createHarness(storage: fakeStorage, bookRepo: spyRepo);
       addTearDown(() async {
         await harness.dispose();
         await db.close();
       });
 
       final notifier = harness.container.read(readerSettingsProvider.notifier);
-      notifier.applyBookDefaults(bookId: 42, language: 'ja');
+      await notifier.loadPersistedSettings();
+      notifier.applyBookDefaults(bookId: 1, language: 'ja');
+      expect(
+        harness.container.read(readerSettingsProvider).furiganaMode,
+        FuriganaMode.hide,
+      );
+
       notifier.setFuriganaMode(FuriganaMode.all);
-
       await Future<void>.delayed(Duration.zero);
+      expect(fakeStorage.savedSettings!.furiganaMode, FuriganaMode.all);
+      expect(spyRepo.updateDisplayOverridesCalls, 0);
 
-      expect(spyRepo.updateDisplayOverridesCalls, 1);
-      expect(spyRepo.lastBookId, 42);
-      expect(spyRepo.lastFuriganaMode.present, isTrue);
-      expect(spyRepo.lastFuriganaMode.value, 'all');
-
-      // hide must persist as its own storage string, not legacy 'off'.
-      notifier.setFuriganaMode(FuriganaMode.hide);
-      await Future<void>.delayed(Duration.zero);
-      expect(spyRepo.updateDisplayOverridesCalls, 2);
-      expect(spyRepo.lastFuriganaMode.value, 'hide');
-    });
-
-    test('wanikani mode persists as a per-book override string', () async {
-      final db = createTestDatabase();
-      final spyRepo = _SpyBookRepository(db);
-      final harness = _createHarness(bookRepo: spyRepo);
-      addTearDown(() async {
-        await harness.dispose();
-        await db.close();
-      });
-
-      final notifier = harness.container.read(readerSettingsProvider.notifier);
-      notifier.applyBookDefaults(bookId: 42, language: 'ja');
-      notifier.setFuriganaMode(FuriganaMode.wanikani);
-
-      await Future<void>.delayed(Duration.zero);
-
-      expect(spyRepo.lastFuriganaMode.value, 'wanikani');
+      notifier.clearCurrentBook();
+      notifier.applyBookDefaults(bookId: 2, language: 'ja');
+      expect(
+        harness.container.read(readerSettingsProvider).furiganaMode,
+        FuriganaMode.all,
+      );
     });
 
     test('the WaniKani stage is global: it clamps, persists, and never '
@@ -582,24 +566,6 @@ void main() {
         harness.container.read(readerSettingsProvider).furiganaWanikaniMinStage,
         9,
       );
-    });
-
-    test('re-selecting the default book mode writes no override', () async {
-      final db = createTestDatabase();
-      final spyRepo = _SpyBookRepository(db);
-      final harness = _createHarness(bookRepo: spyRepo);
-      addTearDown(() async {
-        await harness.dispose();
-        await db.close();
-      });
-
-      final notifier = harness.container.read(readerSettingsProvider.notifier);
-      notifier.applyBookDefaults(bookId: 42, language: 'ja');
-      notifier.setFuriganaMode(FuriganaMode.book);
-
-      await Future<void>.delayed(Duration.zero);
-
-      expect(spyRepo.updateDisplayOverridesCalls, 0);
     });
 
     test('clearCurrentBook stops later per-book override writes', () async {
@@ -640,78 +606,6 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(spyRepo.updateDisplayOverridesCalls, 0);
-    });
-
-    test('per-book furigana override is remembered on reopen', () {
-      final harness = _createHarness();
-      addTearDown(harness.dispose);
-      final container = harness.container;
-
-      final notifier = container.read(readerSettingsProvider.notifier);
-      notifier.applyBookDefaults(
-        bookId: 42,
-        language: 'ja',
-        overrideFuriganaMode: 'all',
-      );
-
-      expect(
-        container.read(readerSettingsProvider).furiganaMode,
-        FuriganaMode.all,
-      );
-    });
-
-    test("a book's furigana override does not carry over to the next book "
-        'or the global default', () async {
-      final fakeStorage = _FakeReaderSettingsStorage(
-        initialSettings: const ReaderSettings(furiganaMode: FuriganaMode.hide),
-      );
-      final db = createTestDatabase();
-      final spyRepo = _SpyBookRepository(db);
-      final harness = _createHarness(storage: fakeStorage, bookRepo: spyRepo);
-      addTearDown(() async {
-        await harness.dispose();
-        await db.close();
-      });
-
-      final notifier = harness.container.read(readerSettingsProvider.notifier);
-      await notifier.loadPersistedSettings();
-      notifier.applyBookDefaults(
-        bookId: 1,
-        language: 'ja',
-        overrideFuriganaMode: 'all',
-      );
-      notifier.setFontSize(20); // saves the global settings while A is open
-      notifier.clearCurrentBook();
-
-      notifier.applyBookDefaults(bookId: 2, language: 'ja');
-      expect(
-        harness.container.read(readerSettingsProvider).furiganaMode,
-        FuriganaMode.hide,
-      );
-
-      notifier.setVerticalText(false); // writes book B's overrides
-      await Future<void>.delayed(Duration.zero);
-      expect(fakeStorage.savedSettings!.furiganaMode, FuriganaMode.hide);
-      expect(spyRepo.lastBookId, 2);
-      expect(spyRepo.lastFuriganaMode.value, 'hide');
-    });
-
-    test('a legacy off per-book override resolves to book', () {
-      final harness = _createHarness();
-      addTearDown(harness.dispose);
-      final container = harness.container;
-
-      final notifier = container.read(readerSettingsProvider.notifier);
-      notifier.applyBookDefaults(
-        bookId: 42,
-        language: 'ja',
-        overrideFuriganaMode: 'off',
-      );
-
-      expect(
-        container.read(readerSettingsProvider).furiganaMode,
-        FuriganaMode.book,
-      );
     });
 
     test('per-book override is remembered on simulated reopen', () {

@@ -57,8 +57,7 @@ FuriganaMode furiganaModeFromString(String? value) {
     'all' => FuriganaMode.all,
     'aboveLevel' => FuriganaMode.aboveLevel,
     'wanikani' => FuriganaMode.wanikani,
-    // Deliberately no 'off' case: versions <= 1.25.x persisted 'off' (both
-    // the global preference and per-book Books.furigana_mode overrides) as a
+    // Deliberately no 'off' case: versions <= 1.25.x persisted 'off' as a
     // hide-everything default most users never chose. Letting 'off' fall
     // through to `book` retroactively converts those installs with no
     // migration. Do not add an 'off' case.

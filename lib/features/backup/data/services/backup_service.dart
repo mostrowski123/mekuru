@@ -118,7 +118,6 @@ class BackupService {
           lastReadAt: book.lastReadAt,
           overrideVerticalText: book.overrideVerticalText,
           overrideReadingDirection: book.overrideReadingDirection,
-          furiganaMode: book.furiganaMode,
           mangaSpreadShift: book.mangaSpreadShift,
           favorite: book.isFavorite,
           collections: collectionRefsByBook[book.id] ?? const [],
