@@ -143,7 +143,7 @@ If something goes wrong before the last step, nothing on your device changes and
 - Book servers (Komga and Kavita) come back turned off. Enter their keys or passwords again to turn them on.
 - A linked WaniKani account comes back without its API token. Open **You › Settings › WaniKani** and link it again.
 - Pro is not part of the backup. Mekuru asks the store for your purchase after the restore. If Pro is still locked, open **You › Settings › Pro** and tap **Restore Purchase**.
-- The key of a custom OCR server is not part of the backup. Enter it again in **You › Settings › Reader Settings › Custom OCR Server**.
+- The key of a custom OCR server is not part of the backup. Enter it again in **You › Settings › Reader Settings › Manga › Custom OCR Server**.
 - Manga that were linked from a folder outside Mekuru come back as ordinary manga stored inside Mekuru. You no longer need the old folder.
 
 ### What is inside the file

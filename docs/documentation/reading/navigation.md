@@ -52,7 +52,7 @@ In the table, "swipe right" means moving your finger from left to right.
 | Previous page | Tap the right edge, swipe left, or press the Right arrow key | Tap the left edge, swipe right, or press the Left arrow key |
 
 - Taps: the outer quarter of the screen on each side turns pages. Tap an empty spot there. A tap on or close to text looks up a word instead, so on a full page it is easier to swipe.
-- Swipes: you can swipe anywhere, also over text. To change how far you must drag, set **Swipe Sensitivity** in **You › Settings › Reader Settings**.
+- Swipes: you can swipe anywhere, also over text. To change how far you must drag, set **Swipe Sensitivity** in **You › Settings › Reader Settings › EPUB**.
 
 ### Keyboard and page turners
 
@@ -69,7 +69,7 @@ On Android, the volume buttons turn pages while a book is open. By default, volu
 
 To change this:
 
-1. Go to **You › Settings › Reader Settings**.
+1. Go to **You › Settings › Reader Settings › Both Readers**.
 2. Under **Volume buttons turn pages**, pick **Off**, **Down: next** or **Up: next**.
 
 The setting also applies to the manga reader.

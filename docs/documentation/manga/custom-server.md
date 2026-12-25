@@ -12,8 +12,8 @@ You need:
 
 ## Connect Mekuru to your server
 
-1. Open **You › Settings › Reader Settings**.
-2. In the **Manga** section, tap **Custom OCR Server**.
+1. Open **You › Settings › Reader Settings › Manga**.
+2. Tap **Custom OCR Server**.
 3. In **Server URL**, enter the server's full address, starting with `http://` or `https://`. For example: `http://192.168.1.100:8000`.
 4. Tap **Test connection**. Mekuru checks that it can reach the server.
 5. In **Custom shared key**, enter the same key as the server's `AUTH_API_KEY`.

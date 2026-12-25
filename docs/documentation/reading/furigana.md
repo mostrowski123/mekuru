@@ -13,10 +13,10 @@ Choose which kanji show furigana (small kana above kanji that show how to read t
 
 1. While reading, tap an empty spot in the middle of the page to show the controls.
 2. Tap **Settings** (gear icon).
-3. Under **This book**, tap **Furigana**.
+3. Under **All books**, tap **Furigana**.
 4. Pick a mode.
 
-Mekuru remembers the mode you pick for each book. A book where you have not picked one uses the mode you picked last.
+The mode applies to every EPUB book. The same setting is in **You › Settings › Reader Settings › EPUB**.
 
 | Mode | What you see |
 |-|-|
@@ -74,8 +74,8 @@ In **JLPT** and **WaniKani** modes, the same rule applies to the furigana printe
 
 Some older books print furigana in full-size kana, so 一緒 reads いつしよ instead of いっしょ.
 
-1. Go to **You › Settings › Reader Settings**.
-2. Under **EPUB**, turn on **Small kana in furigana**.
+1. Go to **You › Settings › Reader Settings › EPUB**.
+2. Turn on **Small kana in furigana**.
 
 Mekuru then makes those kana small wherever its own reading of the word agrees with the book. Other furigana stays as printed, and the book file is not changed. The setting is off by default and applies to all books.
 

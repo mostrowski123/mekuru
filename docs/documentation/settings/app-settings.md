@@ -51,13 +51,12 @@ Turn Low RAM mode off to use them again.
 
 ## Reading
 
-- **Reader Settings**: the settings for every book, in three sections: **All books**, **EPUB** and **Manga**. With Pro, the **Manga** section also has **Custom OCR Server**. See [Display Settings](../reading/display-settings.md#reader-settings).
+- **Reader Settings**: the settings for every book, on four pages: **EPUB**, **Manga**, **Dictionary Popup** and **Both Readers**. With Pro, the **Manga** page also has **Custom OCR Server**. See [Display Settings](../reading/display-settings.md#reader-settings).
 - **WaniKani**: link your WaniKani account to hide furigana (small kana over kanji that show the reading) for kanji you have already learned. Once linked, the row shows **Linked as** and your user name. See [Furigana](../reading/furigana.md).
 
 ## Dictionary
 
 - **Manage Dictionaries**: import, reorder, turn on or off, and delete dictionaries. See [Managing Dictionaries](../dictionary/management.md).
-- **Lookup Font Size**: the text size in the lookup sheet.
 - **Sentence translation**: what the **Sentence** tab of the lookup sheet does with its translation: **Show translation**, **Hide until tapped** or **Off**.
 - **Translation model**: **Standard**, or **High quality**, a larger model (about 2.6 GB to download) that translates better on phones with plenty of memory.
 - **Hide English Headwords**: hides the English words of an English-Japanese dictionary from the **Dictionary** tab search, so that searching for "dog" lists 犬 and not **dog**. See [Looking Up Words](../dictionary/lookups.md#hide-english-headwords).
@@ -92,7 +91,7 @@ To get Pro back after you reinstall Mekuru or move to a new phone, open this scr
 The OCR settings are in three places:
 
 - the OCR models, in **Downloads**;
-- **Custom OCR Server**, in **Reader Settings** (in the **Manga** section);
+- **Custom OCR Server**, in **Reader Settings › Manga**;
 - **Test device speed**, on the Pro screen and in **Downloads** (Android only).
 
 See [On-device OCR](../manga/on-device-ocr.md) and [Remote OCR (Pro)](../manga/cloud-ocr.md).
