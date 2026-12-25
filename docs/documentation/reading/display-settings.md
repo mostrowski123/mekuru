@@ -7,7 +7,7 @@ Change how books look and behave in the EPUB reader: text size, font, colors, br
 There are two places:
 
 - **Quick Settings** is a short sheet inside the reader with the settings you change while you read. To open it, show the controls and tap **Settings** (gear icon).
-- **Reader Settings** has everything else. To open it, go to **You › Settings › Reader Settings** and pick **EPUB**, **Manga**, **Dictionary Popup** or **Both Readers**. In a book, **All settings** at the end of Quick Settings opens the page for that kind of book.
+- **Reader Settings** has everything else. To open it, go to **You › Settings › Reader Settings** and pick **EPUB**, **Manga**, **Dictionary Popup** or **Both Readers**. In a book, **All settings** at the end of Quick Settings opens the page for that kind of book. If you know a setting's name, the [search in Settings](../settings/app-settings.md#find-a-setting) takes you to it.
 
 ## This book or all books
 

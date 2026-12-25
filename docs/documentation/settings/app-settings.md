@@ -15,6 +15,16 @@ If you hid the **You** tab, tap the **Settings** tab instead. With both of them 
 
 The sections below follow the order of the **Settings** screen.
 
+## Find a setting
+
+Type in the **Search settings** field at the top of the screen. You can type the name of a setting, one of its choices (**sepia**), or a word from its description (**deck**). Each result shows where the setting is.
+
+Tap a result to go to it. Mekuru opens the right page, scrolls to the setting and highlights it for a moment.
+
+The search looks through **Settings**, the four **Reader Settings** pages, **Downloads** and **Backup & Restore**. It works in every language Mekuru has. If nothing matches in the language you use, it looks in the others too, so you can type **font** while Mekuru is in Japanese.
+
+Settings that are only in the reader's quick settings, such as brightness, are not in the search. See [Display Settings](../reading/display-settings.md).
+
 ## Reading
 
 - **Reader Settings**: the settings for every book, on four pages: **EPUB**, **Manga**, **Dictionary Popup** and **Both Readers**. With Pro, the **Manga** page also has **Custom OCR Server**. See [Display Settings](../reading/display-settings.md#reader-settings).
