@@ -896,6 +896,10 @@
   "@settingsTitle": {
     "description": "Title for the settings screen."
   },
+  "settingsSearchHint": "Buscar en la configuración",
+  "settingsSearchNoMatches": "Ningún ajuste coincide con \"{query}\"",
+  "settingsThemeSearchWords": "modo oscuro, modo nocturno",
+  "settingsFontSizeSearchWords": "tamaño del texto, tamaño de letra",
   "settingsSectionGeneral": "General",
   "@settingsSectionGeneral": {
     "description": "Settings section header for general preferences."

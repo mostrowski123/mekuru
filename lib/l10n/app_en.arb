@@ -1189,6 +1189,27 @@
   "@settingsTitle": {
     "description": "Title for the settings screen."
   },
+  "settingsSearchHint": "Search settings",
+  "@settingsSearchHint": {
+    "description": "Hint in the search field at the top of Settings, which finds a setting by its name."
+  },
+  "settingsSearchNoMatches": "No settings match \"{query}\"",
+  "@settingsSearchNoMatches": {
+    "description": "Shown under the search field of Settings when no setting matches what was typed.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeSearchWords": "dark mode, night mode",
+  "@settingsThemeSearchWords": {
+    "description": "Never shown. Other words people type in the search of Settings to find the Theme setting (settingsThemeTitle), separated by commas. Use what your language's phones and apps call it, not a translation."
+  },
+  "settingsFontSizeSearchWords": "text size",
+  "@settingsFontSizeSearchWords": {
+    "description": "Never shown. Other words people type in the search of Settings to find the Font Size setting (settingsFontSizeTitle), separated by commas. Use what your language's phones and apps call it, not a translation."
+  },
   "settingsSectionGeneral": "General",
   "@settingsSectionGeneral": {
     "description": "Settings section header for general preferences."

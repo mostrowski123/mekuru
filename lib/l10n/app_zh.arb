@@ -896,6 +896,10 @@
   "@settingsTitle": {
     "description": "Title for the settings screen."
   },
+  "settingsSearchHint": "搜索设置",
+  "settingsSearchNoMatches": "没有与“{query}”匹配的设置",
+  "settingsThemeSearchWords": "深色模式、夜间模式、暗黑模式",
+  "settingsFontSizeSearchWords": "字号、文字大小",
   "settingsSectionGeneral": "通用",
   "@settingsSectionGeneral": {
     "description": "Settings section header for general preferences."

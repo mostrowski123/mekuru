@@ -160,6 +160,7 @@ extension SettingUi on SettingId {
     ]),
     SettingId.theme => SettingTexts(l.settingsThemeTitle, [
       for (final mode in ThemeMode.values) themeModeLabel(l, mode),
+      l.settingsThemeSearchWords,
     ]),
     SettingId.pureBlack => SettingTexts(l.settingsPureBlackTitle, [
       l.settingsPureBlackSubtitle,
@@ -218,7 +219,9 @@ extension SettingUi on SettingId {
     ]),
 
     // Reader Settings › EPUB
-    SettingId.fontSize => SettingTexts(l.settingsFontSizeTitle),
+    SettingId.fontSize => SettingTexts(l.settingsFontSizeTitle, [
+      l.settingsFontSizeSearchWords,
+    ]),
     SettingId.font => SettingTexts(l.settingsFontFamilyTitle, [
       for (final family in builtInReaderFontFamilies)
         readerFontFamilyLabel(l, family),
@@ -376,9 +379,7 @@ extension SettingUi on SettingId {
     SettingId.importBackup => SettingTexts(l.backupImportFileTitle, [
       l.backupImportFileSubtitle,
     ]),
-    SettingId.exportFullBackup => SettingTexts(l.backupFullExportTitle, [
-      l.backupFullScopeBody,
-    ]),
+    SettingId.exportFullBackup => SettingTexts(l.backupFullExportTitle),
     SettingId.restoreFullBackup => SettingTexts(l.backupFullRestoreTitle),
   };
 

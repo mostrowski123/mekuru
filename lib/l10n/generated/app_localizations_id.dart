@@ -941,6 +941,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsTitle => 'Pengaturan';
 
   @override
+  String get settingsSearchHint => 'Cari pengaturan';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return 'Tidak ada pengaturan yang cocok dengan \"$query\"';
+  }
+
+  @override
+  String get settingsThemeSearchWords => 'mode gelap, mode malam';
+
+  @override
+  String get settingsFontSizeSearchWords => 'ukuran teks';
+
+  @override
   String get settingsSectionGeneral => 'Umum';
 
   @override

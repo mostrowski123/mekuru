@@ -948,6 +948,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTitle => 'Configuración';
 
   @override
+  String get settingsSearchHint => 'Buscar en la configuración';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return 'Ningún ajuste coincide con \"$query\"';
+  }
+
+  @override
+  String get settingsThemeSearchWords => 'modo oscuro, modo nocturno';
+
+  @override
+  String get settingsFontSizeSearchWords => 'tamaño del texto, tamaño de letra';
+
+  @override
   String get settingsSectionGeneral => 'General';
 
   @override

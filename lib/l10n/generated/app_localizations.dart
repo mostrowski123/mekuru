@@ -1622,6 +1622,30 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTitle;
 
+  /// Hint in the search field at the top of Settings, which finds a setting by its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get settingsSearchHint;
+
+  /// Shown under the search field of Settings when no setting matches what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'No settings match \"{query}\"'**
+  String settingsSearchNoMatches({required String query});
+
+  /// Never shown. Other words people type in the search of Settings to find the Theme setting (settingsThemeTitle), separated by commas. Use what your language's phones and apps call it, not a translation.
+  ///
+  /// In en, this message translates to:
+  /// **'dark mode, night mode'**
+  String get settingsThemeSearchWords;
+
+  /// Never shown. Other words people type in the search of Settings to find the Font Size setting (settingsFontSizeTitle), separated by commas. Use what your language's phones and apps call it, not a translation.
+  ///
+  /// In en, this message translates to:
+  /// **'text size'**
+  String get settingsFontSizeSearchWords;
+
   /// Settings section header for general preferences.
   ///
   /// In en, this message translates to:

@@ -896,6 +896,10 @@
   "@settingsTitle": {
     "description": "Title for the settings screen."
   },
+  "settingsSearchHint": "Cari pengaturan",
+  "settingsSearchNoMatches": "Tidak ada pengaturan yang cocok dengan \"{query}\"",
+  "settingsThemeSearchWords": "mode gelap, mode malam",
+  "settingsFontSizeSearchWords": "ukuran teks",
   "settingsSectionGeneral": "Umum",
   "@settingsSectionGeneral": {
     "description": "Settings section header for general preferences."

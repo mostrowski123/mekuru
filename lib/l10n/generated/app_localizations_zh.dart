@@ -896,6 +896,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTitle => '设置';
 
   @override
+  String get settingsSearchHint => '搜索设置';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return '没有与“$query”匹配的设置';
+  }
+
+  @override
+  String get settingsThemeSearchWords => '深色模式、夜间模式、暗黑模式';
+
+  @override
+  String get settingsFontSizeSearchWords => '字号、文字大小';
+
+  @override
   String get settingsSectionGeneral => '通用';
 
   @override
@@ -5604,6 +5618,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsTitle => '设置';
+
+  @override
+  String get settingsSearchHint => '搜索设置';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return '没有与“$query”匹配的设置';
+  }
+
+  @override
+  String get settingsThemeSearchWords => '深色模式、夜间模式、暗黑模式';
+
+  @override
+  String get settingsFontSizeSearchWords => '字号、文字大小';
 
   @override
   String get settingsSectionGeneral => '通用';

@@ -912,6 +912,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsTitle => '設定';
 
   @override
+  String get settingsSearchHint => '設定を検索';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return '「$query」に一致する設定はありません';
+  }
+
+  @override
+  String get settingsThemeSearchWords => 'ダークモード、ナイトモード、夜間モード';
+
+  @override
+  String get settingsFontSizeSearchWords => 'フォントサイズ、文字の大きさ';
+
+  @override
   String get settingsSectionGeneral => '一般';
 
   @override

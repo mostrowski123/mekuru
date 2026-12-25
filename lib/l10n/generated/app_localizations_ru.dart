@@ -946,6 +946,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsTitle => 'Настройки';
 
   @override
+  String get settingsSearchHint => 'Поиск настроек';
+
+  @override
+  String settingsSearchNoMatches({required String query}) {
+    return 'Нет настроек по запросу «$query»';
+  }
+
+  @override
+  String get settingsThemeSearchWords => 'тёмный режим, ночной режим';
+
+  @override
+  String get settingsFontSizeSearchWords => 'размер текста';
+
+  @override
   String get settingsSectionGeneral => 'Общие';
 
   @override
