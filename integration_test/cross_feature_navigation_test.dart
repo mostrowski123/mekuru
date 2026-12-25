@@ -140,7 +140,7 @@ void main() {
     await tester.tap(find.text(l10n.settingsTitle));
     await pumpUntilVisible(
       tester,
-      find.text(l10n.settingsSectionGeneral),
+      find.text(l10n.settingsSectionReading),
       timeout: const Duration(seconds: 10),
     );
   });

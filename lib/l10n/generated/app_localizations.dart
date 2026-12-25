@@ -1688,17 +1688,11 @@ abstract class AppLocalizations {
   /// **'Dictionary'**
   String get settingsSectionDictionary;
 
-  /// Settings section header for vocabulary export settings.
+  /// Settings section header over Anki, WaniKani and book servers
   ///
   /// In en, this message translates to:
-  /// **'Vocabulary & Export'**
-  String get settingsSectionVocabularyExport;
-
-  /// Settings section header for self-hosted server sync.
-  ///
-  /// In en, this message translates to:
-  /// **'Server sync'**
-  String get settingsSectionServerSync;
+  /// **'Connected apps'**
+  String get settingsSectionConnectedApps;
 
   /// Settings entry for managing Komga/Kavita server connections.
   ///
@@ -1711,24 +1705,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Browse and sync with Komga or Kavita'**
   String get settingsServerSyncSubtitle;
-
-  /// Settings section header for Pro settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Pro'**
-  String get settingsSectionPro;
-
-  /// Settings section header for downloads.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloads'**
-  String get settingsSectionDownloads;
-
-  /// Settings section header for backup settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup & Restore'**
-  String get settingsSectionBackupRestore;
 
   /// Settings section header for about and feedback links.
   ///
@@ -6898,11 +6874,11 @@ abstract class AppLocalizations {
   /// **'This phone may struggle'**
   String get sentenceTranslationLowMemoryTitle;
 
-  /// Dialog body on a phone with little memory. "Settings › Sentence translation" names the screen and the setting where it can be turned off; keep them matching settingsTitle and settingsSentenceTranslationTitle.
+  /// Dialog body on a phone with little memory. The path leads to the setting, e.g. Settings › Reader Settings › Dictionary Popup › Sentence translation.
   ///
   /// In en, this message translates to:
-  /// **'Sentence translation needs about 250 MB of memory. On this phone it may be slow or close Mekuru. If that happens, turn it off in Settings › Sentence translation.'**
-  String get sentenceTranslationLowMemoryBody;
+  /// **'Sentence translation needs about 250 MB of memory. On this phone it may be slow or close Mekuru. If that happens, turn it off in {path}.'**
+  String sentenceTranslationLowMemoryBody({required String path});
 
   /// Dialog button: switches sentence translation off (the Sentence tab disappears).
   ///
@@ -6994,11 +6970,11 @@ abstract class AppLocalizations {
   /// **'High quality couldn\'t load. Download Standard to translate this sentence.'**
   String get translationHighQualityNeedsStandard;
 
-  /// Dialog body before High quality is set up on a phone with under 8 GB of memory or under 3 GB free. "Settings › Translation model" names the screen and the setting; keep them matching settingsTitle and settingsTranslationModelTitle.
+  /// Dialog body before High quality is set up on a phone with under 8 GB of memory or under 3 GB free. The path leads to the setting, e.g. Settings › Reader Settings › Dictionary Popup › Translation model.
   ///
   /// In en, this message translates to:
-  /// **'The high-quality model needs about 2 GB of memory. On this phone it may be slow or close Mekuru. If that happens, switch back in Settings › Translation model.'**
-  String get translationHighQualityLowMemoryBody;
+  /// **'The high-quality model needs about 2 GB of memory. On this phone it may be slow or close Mekuru. If that happens, switch back in {path}.'**
+  String translationHighQualityLowMemoryBody({required String path});
 
   /// Dialog button: keeps the standard translation model instead of setting up High quality.
   ///

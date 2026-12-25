@@ -5,6 +5,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 
+import '../test/shared/reader_settings_test_helpers.dart';
 import 'shared/test_infrastructure.dart';
 import 'test_helpers.dart';
 
@@ -51,6 +52,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.settingsTitle));
     await tester.pumpAndSettle();
+    await scrollSettingsTo(tester, find.text(l10n.settingsNavBarTitle));
     await tester.tap(find.text(l10n.settingsNavBarTitle));
     await tester.pumpAndSettle();
 
@@ -85,6 +87,7 @@ void main() {
     // Back in Settings, the hidden Vocabulary opens from Hidden tabs.
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await scrollSettingsTo(tester, find.text(l10n.navVocabulary));
     expect(find.text(l10n.settingsSectionHiddenTabs), findsOneWidget);
     await tester.tap(find.text(l10n.navVocabulary));
     await pumpUntilVisible(tester, find.text(l10n.vocabularyEmptyTitle));

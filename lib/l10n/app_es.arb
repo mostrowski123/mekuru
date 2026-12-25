@@ -939,22 +939,7 @@
   "@settingsSectionDictionary": {
     "description": "Settings section header for dictionary settings."
   },
-  "settingsSectionVocabularyExport": "Vocabulario y exportación",
-  "@settingsSectionVocabularyExport": {
-    "description": "Settings section header for vocabulary export settings."
-  },
-  "settingsSectionPro": "Pro",
-  "@settingsSectionPro": {
-    "description": "Settings section header for Pro settings."
-  },
-  "settingsSectionDownloads": "Descargas",
-  "@settingsSectionDownloads": {
-    "description": "Settings section header for downloads."
-  },
-  "settingsSectionBackupRestore": "Copia de seguridad y restauración",
-  "@settingsSectionBackupRestore": {
-    "description": "Settings section header for backup settings."
-  },
+  "settingsSectionConnectedApps": "Apps conectadas",
   "settingsSectionAboutFeedback": "Acerca de y comentarios",
   "@settingsSectionAboutFeedback": {
     "description": "Settings section header for about and feedback links."
@@ -2492,7 +2477,6 @@
   "dictionaryManagerPendingBackupWarningTitle": "¿Sobrescribir los ajustes actuales de diccionarios?",
   "dictionaryManagerPendingBackupWarningBody": "Esto sobrescribirá el orden actual y el estado activado o desactivado de los diccionarios coincidentes. Los diccionarios que falten se omitirán.",
   "dictionaryManagerPendingBackupApplied": "Se aplicaron los ajustes de la copia a {applied} diccionarios. Se omitieron {missing} diccionarios no encontrados.",
-  "settingsSectionServerSync": "Sincronización con servidores",
   "settingsServerSyncTitle": "Servidores de libros",
   "settingsServerSyncSubtitle": "Explora y sincroniza con Komga o Kavita",
   "serverSettingsSyncNow": "Sincronizar ahora",
@@ -2909,7 +2893,7 @@
   "attributionFirefoxTranslationsTitle": "Firefox Translations",
   "attributionFirefoxTranslationsDescription": "En Android, la traducción de frases usa el motor y los modelos Firefox Translations de Mozilla en tu dispositivo.",
   "sentenceTranslationLowMemoryTitle": "Puede que este teléfono no dé abasto",
-  "sentenceTranslationLowMemoryBody": "La traducción de frases necesita unos 250 MB de memoria. En este teléfono puede ir lenta o cerrar Mekuru. Si pasa, desactívala en Configuración › Traducción de frases.",
+  "sentenceTranslationLowMemoryBody": "La traducción de frases necesita unos 250 MB de memoria. En este teléfono puede ir lenta o cerrar Mekuru. Si pasa, desactívala en {path}.",
   "sentenceTranslationTurnOff": "Desactivar",
   "settingsTranslationModelTitle": "Modelo de traducción",
   "translationModelStandard": "Estándar",
@@ -2925,7 +2909,7 @@
   "translationHighQualityDownloadFailedTitle": "Falló la descarga de la alta calidad",
   "translationHighQualityDownloadFailedBody": "Vuelve a intentarlo desde Descargas en Mekuru.",
   "translationHighQualityNeedsStandard": "La alta calidad no se pudo cargar. Descarga la estándar para traducir esta frase.",
-  "translationHighQualityLowMemoryBody": "El modelo de alta calidad necesita unos 2 GB de memoria. En este teléfono puede ir lento o cerrar Mekuru. Si pasa, vuelve al estándar en Configuración › Modelo de traducción.",
+  "translationHighQualityLowMemoryBody": "El modelo de alta calidad necesita unos 2 GB de memoria. En este teléfono puede ir lento o cerrar Mekuru. Si pasa, vuelve al estándar en {path}.",
   "translationHighQualityUseStandard": "Usar la estándar",
   "downloadsHighQualityTitle": "Traducción de alta calidad (Gemma 4)",
   "downloadsHighQualitySubtitle": "Un modelo más grande para traducir mejor las frases, para teléfonos con bastante memoria.",

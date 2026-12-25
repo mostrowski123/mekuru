@@ -947,25 +947,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionDictionary => '辞書';
 
   @override
-  String get settingsSectionVocabularyExport => '単語帳とエクスポート';
-
-  @override
-  String get settingsSectionServerSync => 'サーバー同期';
+  String get settingsSectionConnectedApps => '外部連携';
 
   @override
   String get settingsServerSyncTitle => '書籍サーバー';
 
   @override
   String get settingsServerSyncSubtitle => 'KomgaまたはKavitaを閲覧・同期';
-
-  @override
-  String get settingsSectionPro => 'Pro';
-
-  @override
-  String get settingsSectionDownloads => 'ダウンロード';
-
-  @override
-  String get settingsSectionBackupRestore => 'バックアップと復元';
 
   @override
   String get settingsSectionAboutFeedback => 'アプリ情報とフィードバック';
@@ -4130,8 +4118,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sentenceTranslationLowMemoryTitle => 'この端末では動作が重くなる可能性があります';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      '文の翻訳には約250 MBのメモリが必要です。この端末では動作が遅くなったり、Mekuruが終了したりする可能性があります。その場合は「設定 › 文の翻訳」でオフにしてください。';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return '文の翻訳には約250 MBのメモリが必要です。この端末では動作が遅くなったり、Mekuruが終了したりする可能性があります。その場合は「$path」でオフにしてください。';
+  }
 
   @override
   String get sentenceTranslationTurnOff => 'オフにする';
@@ -4191,8 +4180,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '高品質を読み込めませんでした。この文を翻訳するには、標準をダウンロードしてください。';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      '高品質モデルには約2 GBのメモリが必要です。この端末では動作が遅くなったり、Mekuruが終了したりする可能性があります。その場合は「設定 › 翻訳モデル」で元に戻してください。';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return '高品質モデルには約2 GBのメモリが必要です。この端末では動作が遅くなったり、Mekuruが終了したりする可能性があります。その場合は「$path」で元に戻してください。';
+  }
 
   @override
   String get translationHighQualityUseStandard => '標準を使う';

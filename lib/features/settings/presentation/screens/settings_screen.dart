@@ -65,89 +65,161 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         children: [
-          // ── Hidden tabs: the pages the bar no longer leads to ──
-          if (homeTabs.missingPages.isNotEmpty) ...[
-            SettingsSectionHeader(title: l10n.settingsSectionHiddenTabs),
-            for (final tab in homeTabs.missingPages)
-              ListTile(
-                leading: Icon(tab.icon, color: theme.colorScheme.primary),
-                title: Text(tab.pageTitle(l10n)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  AppHaptics.light();
-                  Navigator.of(context).push(tab.pageRoute());
-                },
-              ),
-            const Divider(),
-          ],
-
-          // ── General ──
-          SettingsSectionHeader(title: l10n.settingsSectionGeneral),
+          // The pages people open most come first.
+          // ── Reading ──
+          SettingsSectionHeader(title: l10n.settingsSectionReading),
           ListTile(
             leading: Icon(
-              Icons.translate_outlined,
+              Icons.menu_book_outlined,
               color: theme.colorScheme.primary,
             ),
-            title: Text(l10n.settingsAppLanguageTitle),
-            subtitle: Text(
-              _currentAppLanguageLabel(l10n, appLanguage, resolvedLocale),
-            ),
+            title: Text(l10n.settingsReadingTitle),
+            subtitle: Text(l10n.settingsReadingSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               AppHaptics.light();
-              _showAppLanguagePicker(appLanguage);
+              Navigator.of(context).push(
+                namedRoute(
+                  'reading_settings',
+                  (_) => const ReadingSettingsScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.shopping_bag_outlined,
+              color: theme.colorScheme.primary,
+            ),
+            title: Text(l10n.proTitle),
+            subtitle: Text(l10n.settingsProSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              AppHaptics.light();
+              _openProUpgrade();
             },
           ),
           const Divider(),
+
+          // ── Dictionary ──
+          SettingsSectionHeader(title: l10n.settingsSectionDictionary),
           ListTile(
             leading: Icon(
-              Icons.home_outlined,
+              Icons.book_outlined,
               color: theme.colorScheme.primary,
             ),
-            title: Text(l10n.settingsStartupScreenTitle),
-            subtitle: Text(_startupScreenLabel(l10n, startupScreen)),
+            title: Text(l10n.commonManageDictionaries),
+            subtitle: Text(l10n.settingsManageDictionariesSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               AppHaptics.light();
-              _showStartupScreenPicker(startupScreen);
+              Navigator.of(context).push(
+                namedRoute(
+                  'dictionary_manager',
+                  (_) => const DictionaryManagerScreen(),
+                ),
+              );
             },
           ),
           ListTile(
             leading: Icon(
-              Icons.call_to_action_outlined,
+              Icons.download_outlined,
               color: theme.colorScheme.primary,
             ),
-            title: Text(l10n.settingsNavBarTitle),
+            title: Text(l10n.downloadsTitle),
+            subtitle: Text(l10n.settingsDownloadsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              AppHaptics.light();
+              Navigator.of(
+                context,
+              ).push(namedRoute('downloads', (_) => const DownloadsScreen()));
+            },
+          ),
+          SwitchListTile(
+            secondary: Icon(Icons.abc, color: theme.colorScheme.primary),
+            title: Text(l10n.settingsFilterRomanLetterEntriesTitle),
+            subtitle: Text(l10n.settingsFilterRomanLetterEntriesSubtitle),
+            value: ref.watch(filterRomanLettersProvider),
+            onChanged: (value) {
+              AppHaptics.light();
+              ref.read(filterRomanLettersProvider.notifier).setFilter(value);
+            },
+          ),
+          SwitchListTile(
+            secondary: Icon(
+              Icons.keyboard_outlined,
+              color: theme.colorScheme.primary,
+            ),
+            title: Text(l10n.settingsAutoFocusSearchTitle),
+            subtitle: Text(l10n.settingsAutoFocusSearchSubtitle),
+            value: ref.watch(autoFocusSearchProvider),
+            onChanged: (value) {
+              AppHaptics.light();
+              ref.read(autoFocusSearchProvider.notifier).setAutoFocus(value);
+            },
+          ),
+          const Divider(),
+
+          // ── Connected apps ──
+          SettingsSectionHeader(title: l10n.settingsSectionConnectedApps),
+          if (ref.watch(ankidroidAvailableProvider))
+            ListTile(
+              leading: Icon(
+                Icons.electric_bolt_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(
+                l10n.settingsAnkiDroidIntegrationTitle(app: ankiAppName),
+              ),
+              subtitle: Text(l10n.settingsAnkiDroidIntegrationSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                AppHaptics.light();
+                Navigator.of(context).push(
+                  namedRoute(
+                    'anki_settings',
+                    (_) => const AnkidroidSettingsScreen(),
+                  ),
+                );
+              },
+            ),
+          ListTile(
+            leading: Icon(Icons.link, color: theme.colorScheme.primary),
+            title: Text(l10n.readerFuriganaWanikani),
             subtitle: Text(
-              homeTabs.visible
-                  .map((tab) => tab.label(l10n))
-                  .join(l10n.commonListSeparator),
+              wanikaniLinked
+                  ? l10n.settingsWanikaniLinkedAs(
+                      username: wanikaniUsername ?? '',
+                    )
+                  : l10n.settingsWanikaniSubtitle,
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               AppHaptics.light();
               Navigator.of(context).push(
                 namedRoute(
-                  'navigation_bar',
-                  (_) => const NavigationBarSettingsScreen(),
+                  'wanikani_settings',
+                  (_) => const WanikaniSettingsScreen(),
                 ),
               );
             },
           ),
-          if (defaultTargetPlatform == TargetPlatform.android)
-            SwitchListTile(
-              secondary: Icon(
-                Icons.memory_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(l10n.settingsLowRamModeTitle),
-              subtitle: Text(l10n.settingsLowRamModeSubtitle),
-              value: lowRamMode,
-              onChanged: (value) {
-                AppHaptics.light();
-                setLowRamMode(context, ref, on: value, source: 'settings');
-              },
-            ),
+          ListTile(
+            leading: Icon(Icons.dns_outlined, color: theme.colorScheme.primary),
+            title: Text(l10n.settingsServerSyncTitle),
+            subtitle: Text(l10n.settingsServerSyncSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              AppHaptics.light();
+              Navigator.of(context).push(
+                namedRoute(
+                  'server_settings',
+                  (_) => const ServerSettingsScreen(),
+                ),
+              );
+            },
+          ),
           const Divider(),
 
           // ── Appearance ──
@@ -209,177 +281,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const Divider(),
 
-          // ── Reading ──
-          SettingsSectionHeader(title: l10n.settingsSectionReading),
+          // ── General ──
+          SettingsSectionHeader(title: l10n.settingsSectionGeneral),
           ListTile(
             leading: Icon(
-              Icons.menu_book_outlined,
+              Icons.translate_outlined,
               color: theme.colorScheme.primary,
             ),
-            title: Text(l10n.settingsReadingTitle),
-            subtitle: Text(l10n.settingsReadingSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'reading_settings',
-                  (_) => const ReadingSettingsScreen(),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.link, color: theme.colorScheme.primary),
-            title: Text(l10n.readerFuriganaWanikani),
+            title: Text(l10n.settingsAppLanguageTitle),
             subtitle: Text(
-              wanikaniLinked
-                  ? l10n.settingsWanikaniLinkedAs(
-                      username: wanikaniUsername ?? '',
-                    )
-                  : l10n.settingsWanikaniSubtitle,
+              _currentAppLanguageLabel(l10n, appLanguage, resolvedLocale),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              AppHaptics.light();
+              _showAppLanguagePicker(appLanguage);
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.home_outlined,
+              color: theme.colorScheme.primary,
+            ),
+            title: Text(l10n.settingsStartupScreenTitle),
+            subtitle: Text(_startupScreenLabel(l10n, startupScreen)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              AppHaptics.light();
+              _showStartupScreenPicker(startupScreen);
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.call_to_action_outlined,
+              color: theme.colorScheme.primary,
+            ),
+            title: Text(l10n.settingsNavBarTitle),
+            subtitle: Text(
+              homeTabs.visible
+                  .map((tab) => tab.label(l10n))
+                  .join(l10n.commonListSeparator),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               AppHaptics.light();
               Navigator.of(context).push(
                 namedRoute(
-                  'wanikani_settings',
-                  (_) => const WanikaniSettingsScreen(),
+                  'navigation_bar',
+                  (_) => const NavigationBarSettingsScreen(),
                 ),
               );
             },
           ),
-          const Divider(),
-
-          // ── Dictionary ──
-          SettingsSectionHeader(title: l10n.settingsSectionDictionary),
-          ListTile(
-            leading: Icon(
-              Icons.book_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.commonManageDictionaries),
-            subtitle: Text(l10n.settingsManageDictionariesSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'dictionary_manager',
-                  (_) => const DictionaryManagerScreen(),
-                ),
-              );
-            },
-          ),
-          SwitchListTile(
-            secondary: Icon(Icons.abc, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsFilterRomanLetterEntriesTitle),
-            subtitle: Text(l10n.settingsFilterRomanLetterEntriesSubtitle),
-            value: ref.watch(filterRomanLettersProvider),
-            onChanged: (value) {
-              AppHaptics.light();
-              ref.read(filterRomanLettersProvider.notifier).setFilter(value);
-            },
-          ),
-          SwitchListTile(
-            secondary: Icon(
-              Icons.keyboard_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsAutoFocusSearchTitle),
-            subtitle: Text(l10n.settingsAutoFocusSearchSubtitle),
-            value: ref.watch(autoFocusSearchProvider),
-            onChanged: (value) {
-              AppHaptics.light();
-              ref.read(autoFocusSearchProvider.notifier).setAutoFocus(value);
-            },
-          ),
-          const Divider(),
-
-          // ── Vocabulary & Export ──
-          if (ref.watch(ankidroidAvailableProvider)) ...[
-            SettingsSectionHeader(title: l10n.settingsSectionVocabularyExport),
-            ListTile(
-              leading: Icon(
-                Icons.electric_bolt_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(
-                l10n.settingsAnkiDroidIntegrationTitle(app: ankiAppName),
-              ),
-              subtitle: Text(l10n.settingsAnkiDroidIntegrationSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                AppHaptics.light();
-                Navigator.of(context).push(
-                  namedRoute(
-                    'anki_settings',
-                    (_) => const AnkidroidSettingsScreen(),
-                  ),
-                );
-              },
-            ),
-            const Divider(),
-          ],
-
-          // ── Server sync ──
-          SettingsSectionHeader(title: l10n.settingsSectionServerSync),
-          ListTile(
-            leading: Icon(Icons.dns_outlined, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsServerSyncTitle),
-            subtitle: Text(l10n.settingsServerSyncSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'server_settings',
-                  (_) => const ServerSettingsScreen(),
-                ),
-              );
-            },
-          ),
-          const Divider(),
-
-          // ── Manga OCR ──
-          SettingsSectionHeader(title: l10n.settingsSectionPro),
-          ListTile(
-            leading: Icon(
-              Icons.shopping_bag_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.proTitle),
-            subtitle: Text(l10n.settingsProSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _openProUpgrade();
-            },
-          ),
-          const Divider(),
-
-          // ── Downloads ──
-          SettingsSectionHeader(title: l10n.settingsSectionDownloads),
-          ListTile(
-            leading: Icon(
-              Icons.download_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.downloadsTitle),
-            subtitle: Text(l10n.settingsDownloadsSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(
-                context,
-              ).push(namedRoute('downloads', (_) => const DownloadsScreen()));
-            },
-          ),
-          const Divider(),
-
-          // ── Backup & Restore ──
-          SettingsSectionHeader(title: l10n.settingsSectionBackupRestore),
           ListTile(
             leading: Icon(
               Icons.backup_outlined,
@@ -398,7 +351,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
+          if (defaultTargetPlatform == TargetPlatform.android)
+            SwitchListTile(
+              secondary: Icon(
+                Icons.memory_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(l10n.settingsLowRamModeTitle),
+              subtitle: Text(l10n.settingsLowRamModeSubtitle),
+              value: lowRamMode,
+              onChanged: (value) {
+                AppHaptics.light();
+                setLowRamMode(context, ref, on: value, source: 'settings');
+              },
+            ),
           const Divider(),
+
+          // ── Hidden tabs: the pages the bar no longer leads to ──
+          if (homeTabs.missingPages.isNotEmpty) ...[
+            SettingsSectionHeader(title: l10n.settingsSectionHiddenTabs),
+            for (final tab in homeTabs.missingPages)
+              ListTile(
+                leading: Icon(tab.icon, color: theme.colorScheme.primary),
+                title: Text(tab.pageTitle(l10n)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  AppHaptics.light();
+                  Navigator.of(context).push(tab.pageRoute());
+                },
+              ),
+            const Divider(),
+          ],
 
           // ── Feedback & About ──
           SettingsSectionHeader(title: l10n.settingsSectionAboutFeedback),

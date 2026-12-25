@@ -939,22 +939,7 @@
   "@settingsSectionDictionary": {
     "description": "Settings section header for dictionary settings."
   },
-  "settingsSectionVocabularyExport": "Kosakata & Ekspor",
-  "@settingsSectionVocabularyExport": {
-    "description": "Settings section header for vocabulary export settings."
-  },
-  "settingsSectionPro": "Pro",
-  "@settingsSectionPro": {
-    "description": "Settings section header for Pro settings."
-  },
-  "settingsSectionDownloads": "Unduhan",
-  "@settingsSectionDownloads": {
-    "description": "Settings section header for downloads."
-  },
-  "settingsSectionBackupRestore": "Cadangan & Pulihkan",
-  "@settingsSectionBackupRestore": {
-    "description": "Settings section header for backup settings."
-  },
+  "settingsSectionConnectedApps": "Aplikasi terhubung",
   "settingsSectionAboutFeedback": "Tentang & Masukan",
   "@settingsSectionAboutFeedback": {
     "description": "Settings section header for about and feedback links."
@@ -2492,7 +2477,6 @@
   "dictionaryManagerPendingBackupWarningTitle": "Timpa pengaturan kamus saat ini?",
   "dictionaryManagerPendingBackupWarningBody": "Ini akan menimpa urutan saat ini serta status aktif atau nonaktif untuk kamus yang cocok. Kamus yang tidak ada akan dilewati.",
   "dictionaryManagerPendingBackupApplied": "Menerapkan pengaturan cadangan ke {applied} kamus. Melewati {missing} kamus yang tidak ditemukan.",
-  "settingsSectionServerSync": "Sinkronisasi Server",
   "settingsServerSyncTitle": "Server Buku",
   "settingsServerSyncSubtitle": "Jelajahi dan sinkronkan dengan Komga atau Kavita",
   "serverSettingsSyncNow": "Sinkronkan sekarang",
@@ -2909,7 +2893,7 @@
   "attributionFirefoxTranslationsTitle": "Firefox Translations",
   "attributionFirefoxTranslationsDescription": "Di Android, terjemahan kalimat menjalankan mesin dan model Firefox Translations dari Mozilla di perangkat Anda.",
   "sentenceTranslationLowMemoryTitle": "Ponsel ini mungkin kewalahan",
-  "sentenceTranslationLowMemoryBody": "Terjemahan kalimat memerlukan sekitar 250 MB memori. Di ponsel ini, fitur ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, nonaktifkan di Pengaturan › Terjemahan kalimat.",
+  "sentenceTranslationLowMemoryBody": "Terjemahan kalimat memerlukan sekitar 250 MB memori. Di ponsel ini, fitur ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, nonaktifkan di {path}.",
   "sentenceTranslationTurnOff": "Nonaktifkan",
   "settingsTranslationModelTitle": "Model terjemahan",
   "translationModelStandard": "Standar",
@@ -2925,7 +2909,7 @@
   "translationHighQualityDownloadFailedTitle": "Unduhan Kualitas tinggi gagal",
   "translationHighQualityDownloadFailedBody": "Coba lagi dari Unduhan di Mekuru.",
   "translationHighQualityNeedsStandard": "Kualitas tinggi tidak dapat dimuat. Unduh Standar untuk menerjemahkan kalimat ini.",
-  "translationHighQualityLowMemoryBody": "Model kualitas tinggi memerlukan sekitar 2 GB memori. Di ponsel ini, model ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, kembali ke Standar di Pengaturan › Model terjemahan.",
+  "translationHighQualityLowMemoryBody": "Model kualitas tinggi memerlukan sekitar 2 GB memori. Di ponsel ini, model ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, kembali ke Standar di {path}.",
   "translationHighQualityUseStandard": "Gunakan Standar",
   "downloadsHighQualityTitle": "Terjemahan kualitas tinggi (Gemma 4)",
   "downloadsHighQualitySubtitle": "Model yang lebih besar untuk terjemahan kalimat yang lebih baik, untuk ponsel dengan memori yang cukup.",

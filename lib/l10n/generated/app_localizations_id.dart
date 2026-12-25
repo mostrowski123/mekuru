@@ -976,10 +976,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsSectionDictionary => 'Kamus';
 
   @override
-  String get settingsSectionVocabularyExport => 'Kosakata & Ekspor';
-
-  @override
-  String get settingsSectionServerSync => 'Sinkronisasi Server';
+  String get settingsSectionConnectedApps => 'Aplikasi terhubung';
 
   @override
   String get settingsServerSyncTitle => 'Server Buku';
@@ -987,15 +984,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settingsServerSyncSubtitle =>
       'Jelajahi dan sinkronkan dengan Komga atau Kavita';
-
-  @override
-  String get settingsSectionPro => 'Pro';
-
-  @override
-  String get settingsSectionDownloads => 'Unduhan';
-
-  @override
-  String get settingsSectionBackupRestore => 'Cadangan & Pulihkan';
 
   @override
   String get settingsSectionAboutFeedback => 'Tentang & Masukan';
@@ -4254,8 +4242,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Ponsel ini mungkin kewalahan';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      'Terjemahan kalimat memerlukan sekitar 250 MB memori. Di ponsel ini, fitur ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, nonaktifkan di Pengaturan › Terjemahan kalimat.';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return 'Terjemahan kalimat memerlukan sekitar 250 MB memori. Di ponsel ini, fitur ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, nonaktifkan di $path.';
+  }
 
   @override
   String get sentenceTranslationTurnOff => 'Nonaktifkan';
@@ -4318,8 +4307,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Kualitas tinggi tidak dapat dimuat. Unduh Standar untuk menerjemahkan kalimat ini.';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      'Model kualitas tinggi memerlukan sekitar 2 GB memori. Di ponsel ini, model ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, kembali ke Standar di Pengaturan › Model terjemahan.';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return 'Model kualitas tinggi memerlukan sekitar 2 GB memori. Di ponsel ini, model ini mungkin lambat atau membuat Mekuru tertutup. Jika itu terjadi, kembali ke Standar di $path.';
+  }
 
   @override
   String get translationHighQualityUseStandard => 'Gunakan Standar';

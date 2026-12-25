@@ -981,10 +981,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsSectionDictionary => 'Словарь';
 
   @override
-  String get settingsSectionVocabularyExport => 'Слова и экспорт';
-
-  @override
-  String get settingsSectionServerSync => 'Синхронизация с сервером';
+  String get settingsSectionConnectedApps => 'Связанные приложения';
 
   @override
   String get settingsServerSyncTitle => 'Серверы книг';
@@ -992,15 +989,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get settingsServerSyncSubtitle =>
       'Просмотр и синхронизация с Komga или Kavita';
-
-  @override
-  String get settingsSectionPro => 'Pro';
-
-  @override
-  String get settingsSectionDownloads => 'Загрузки';
-
-  @override
-  String get settingsSectionBackupRestore => 'Резервные копии';
 
   @override
   String get settingsSectionAboutFeedback => 'О приложении и отзывы';
@@ -4294,8 +4282,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этому телефону может быть тяжело';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      'Для перевода предложений нужно около 250 МБ оперативной памяти. На этом телефоне он может работать медленно или приводить к закрытию Mekuru. Если так случится, отключите его в разделе «Настройки» › «Перевод предложений».';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return 'Для перевода предложений нужно около 250 МБ оперативной памяти. На этом телефоне он может работать медленно или приводить к закрытию Mekuru. Если так случится, отключите его в разделе «$path».';
+  }
 
   @override
   String get sentenceTranslationTurnOff => 'Отключить';
@@ -4358,8 +4347,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось загрузить модель высокого качества. Чтобы перевести это предложение, скачайте стандартную.';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      'Модели высокого качества нужно около 2 ГБ оперативной памяти. На этом телефоне она может работать медленно или приводить к закрытию Mekuru. Если так случится, вернитесь к стандартной в разделе «Настройки» › «Модель перевода».';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return 'Модели высокого качества нужно около 2 ГБ оперативной памяти. На этом телефоне она может работать медленно или приводить к закрытию Mekuru. Если так случится, вернитесь к стандартной в разделе «$path».';
+  }
 
   @override
   String get translationHighQualityUseStandard => 'Оставить стандартную';

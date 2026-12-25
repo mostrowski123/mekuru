@@ -72,6 +72,6 @@ void main() {
     await pumpUntilVisible(tester, _appBarTitle(l10n.navYou));
     await tester.tap(find.text(l10n.settingsTitle));
     await pumpUntilVisible(tester, _appBarTitle(l10n.settingsTitle));
-    await pumpUntilVisible(tester, find.text(l10n.settingsSectionGeneral));
+    await pumpUntilVisible(tester, find.text(l10n.settingsSectionReading));
   });
 }

@@ -1238,13 +1238,9 @@
   "@settingsSectionDictionary": {
     "description": "Settings section header for dictionary settings."
   },
-  "settingsSectionVocabularyExport": "Vocabulary & Export",
-  "@settingsSectionVocabularyExport": {
-    "description": "Settings section header for vocabulary export settings."
-  },
-  "settingsSectionServerSync": "Server sync",
-  "@settingsSectionServerSync": {
-    "description": "Settings section header for self-hosted server sync."
+  "settingsSectionConnectedApps": "Connected apps",
+  "@settingsSectionConnectedApps": {
+    "description": "Settings section header over Anki, WaniKani and book servers"
   },
   "settingsServerSyncTitle": "Book servers",
   "@settingsServerSyncTitle": {
@@ -1253,18 +1249,6 @@
   "settingsServerSyncSubtitle": "Browse and sync with Komga or Kavita",
   "@settingsServerSyncSubtitle": {
     "description": "Subtitle for the book servers settings entry."
-  },
-  "settingsSectionPro": "Pro",
-  "@settingsSectionPro": {
-    "description": "Settings section header for Pro settings."
-  },
-  "settingsSectionDownloads": "Downloads",
-  "@settingsSectionDownloads": {
-    "description": "Settings section header for downloads."
-  },
-  "settingsSectionBackupRestore": "Backup & Restore",
-  "@settingsSectionBackupRestore": {
-    "description": "Settings section header for backup settings."
   },
   "settingsSectionAboutFeedback": "About & Feedback",
   "@settingsSectionAboutFeedback": {
@@ -5367,9 +5351,14 @@
   "@sentenceTranslationLowMemoryTitle": {
     "description": "Dialog title (Android): before sentence translation is set up on a phone with little memory."
   },
-  "sentenceTranslationLowMemoryBody": "Sentence translation needs about 250 MB of memory. On this phone it may be slow or close Mekuru. If that happens, turn it off in Settings › Sentence translation.",
+  "sentenceTranslationLowMemoryBody": "Sentence translation needs about 250 MB of memory. On this phone it may be slow or close Mekuru. If that happens, turn it off in {path}.",
   "@sentenceTranslationLowMemoryBody": {
-    "description": "Dialog body on a phone with little memory. \"Settings › Sentence translation\" names the screen and the setting where it can be turned off; keep them matching settingsTitle and settingsSentenceTranslationTitle."
+    "description": "Dialog body on a phone with little memory. The path leads to the setting, e.g. Settings › Reader Settings › Dictionary Popup › Sentence translation.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   },
   "sentenceTranslationTurnOff": "Turn off",
   "@sentenceTranslationTurnOff": {
@@ -5451,9 +5440,14 @@
   "@translationHighQualityNeedsStandard": {
     "description": "Sentence tab text above the Download button when High quality couldn't translate and the standard model isn't downloaded yet."
   },
-  "translationHighQualityLowMemoryBody": "The high-quality model needs about 2 GB of memory. On this phone it may be slow or close Mekuru. If that happens, switch back in Settings › Translation model.",
+  "translationHighQualityLowMemoryBody": "The high-quality model needs about 2 GB of memory. On this phone it may be slow or close Mekuru. If that happens, switch back in {path}.",
   "@translationHighQualityLowMemoryBody": {
-    "description": "Dialog body before High quality is set up on a phone with under 8 GB of memory or under 3 GB free. \"Settings › Translation model\" names the screen and the setting; keep them matching settingsTitle and settingsTranslationModelTitle."
+    "description": "Dialog body before High quality is set up on a phone with under 8 GB of memory or under 3 GB free. The path leads to the setting, e.g. Settings › Reader Settings › Dictionary Popup › Translation model.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   },
   "translationHighQualityUseStandard": "Use Standard",
   "@translationHighQualityUseStandard": {

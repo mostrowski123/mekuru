@@ -939,22 +939,7 @@
   "@settingsSectionDictionary": {
     "description": "Settings section header for dictionary settings."
   },
-  "settingsSectionVocabularyExport": "词汇与导出",
-  "@settingsSectionVocabularyExport": {
-    "description": "Settings section header for vocabulary export settings."
-  },
-  "settingsSectionPro": "专业版",
-  "@settingsSectionPro": {
-    "description": "Settings section header for Pro settings."
-  },
-  "settingsSectionDownloads": "下载",
-  "@settingsSectionDownloads": {
-    "description": "Settings section header for downloads."
-  },
-  "settingsSectionBackupRestore": "备份与恢复",
-  "@settingsSectionBackupRestore": {
-    "description": "Settings section header for backup settings."
-  },
+  "settingsSectionConnectedApps": "关联应用",
   "settingsSectionAboutFeedback": "关于与反馈",
   "@settingsSectionAboutFeedback": {
     "description": "Settings section header for about and feedback links."
@@ -2492,7 +2477,6 @@
   "dictionaryManagerPendingBackupWarningTitle": "覆盖当前的词典设置？",
   "dictionaryManagerPendingBackupWarningBody": "这将覆盖匹配词典当前的排序及启用或禁用状态。缺失的词典将被跳过。",
   "dictionaryManagerPendingBackupApplied": "已将备份设置应用到 {applied} 个词典，跳过 {missing} 个缺失的词典。",
-  "settingsSectionServerSync": "服务器同步",
   "settingsServerSyncTitle": "图书服务器",
   "settingsServerSyncSubtitle": "浏览并同步 Komga 或 Kavita",
   "serverSettingsSyncNow": "立即同步",
@@ -2909,7 +2893,7 @@
   "attributionFirefoxTranslationsTitle": "Firefox Translations",
   "attributionFirefoxTranslationsDescription": "在 Android 上，句子翻译使用 Mozilla 的 Firefox Translations 引擎和模型，在你的设备上运行。",
   "sentenceTranslationLowMemoryTitle": "此手机可能运行吃力",
-  "sentenceTranslationLowMemoryBody": "句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 句子翻译”中将其关闭。",
+  "sentenceTranslationLowMemoryBody": "句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“{path}”中将其关闭。",
   "sentenceTranslationTurnOff": "关闭",
   "settingsTranslationModelTitle": "翻译模型",
   "translationModelStandard": "标准",
@@ -2925,7 +2909,7 @@
   "translationHighQualityDownloadFailedTitle": "高质量模型下载失败",
   "translationHighQualityDownloadFailedBody": "请在 Mekuru 的“下载”中重试。",
   "translationHighQualityNeedsStandard": "高质量模型无法加载。下载标准模型即可翻译这句话。",
-  "translationHighQualityLowMemoryBody": "高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 翻译模型”中切换回标准。",
+  "translationHighQualityLowMemoryBody": "高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“{path}”中切换回标准。",
   "translationHighQualityUseStandard": "使用标准",
   "downloadsHighQualityTitle": "高质量翻译（Gemma 4）",
   "downloadsHighQualitySubtitle": "更大的模型，句子翻译效果更好，适合内存充足的手机。",

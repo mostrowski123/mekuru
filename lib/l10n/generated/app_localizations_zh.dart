@@ -931,25 +931,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionDictionary => '词典';
 
   @override
-  String get settingsSectionVocabularyExport => '词汇与导出';
-
-  @override
-  String get settingsSectionServerSync => '服务器同步';
+  String get settingsSectionConnectedApps => '关联应用';
 
   @override
   String get settingsServerSyncTitle => '图书服务器';
 
   @override
   String get settingsServerSyncSubtitle => '浏览并同步 Komga 或 Kavita';
-
-  @override
-  String get settingsSectionPro => '专业版';
-
-  @override
-  String get settingsSectionDownloads => '下载';
-
-  @override
-  String get settingsSectionBackupRestore => '备份与恢复';
 
   @override
   String get settingsSectionAboutFeedback => '关于与反馈';
@@ -4049,8 +4037,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sentenceTranslationLowMemoryTitle => '此手机可能运行吃力';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      '句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 句子翻译”中将其关闭。';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return '句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“$path”中将其关闭。';
+  }
 
   @override
   String get sentenceTranslationTurnOff => '关闭';
@@ -4106,8 +4095,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translationHighQualityNeedsStandard => '高质量模型无法加载。下载标准模型即可翻译这句话。';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      '高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 翻译模型”中切换回标准。';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return '高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“$path”中切换回标准。';
+  }
 
   @override
   String get translationHighQualityUseStandard => '使用标准';
@@ -5650,25 +5640,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsSectionDictionary => '词典';
 
   @override
-  String get settingsSectionVocabularyExport => '词汇与导出';
-
-  @override
-  String get settingsSectionServerSync => '服务器同步';
+  String get settingsSectionConnectedApps => '关联应用';
 
   @override
   String get settingsServerSyncTitle => '图书服务器';
 
   @override
   String get settingsServerSyncSubtitle => '浏览并同步 Komga 或 Kavita';
-
-  @override
-  String get settingsSectionPro => '专业版';
-
-  @override
-  String get settingsSectionDownloads => '下载';
-
-  @override
-  String get settingsSectionBackupRestore => '备份与恢复';
 
   @override
   String get settingsSectionAboutFeedback => '关于与反馈';
@@ -8768,8 +8746,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sentenceTranslationLowMemoryTitle => '此手机可能运行吃力';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      '句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 句子翻译”中将其关闭。';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return '句子翻译需要约 250 MB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“$path”中将其关闭。';
+  }
 
   @override
   String get sentenceTranslationTurnOff => '关闭';
@@ -8825,8 +8804,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get translationHighQualityNeedsStandard => '高质量模型无法加载。下载标准模型即可翻译这句话。';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      '高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“设置 › 翻译模型”中切换回标准。';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return '高质量模型需要约 2 GB 内存。在此手机上可能会很慢，或导致 Mekuru 关闭。如果出现这种情况，请在“$path”中切换回标准。';
+  }
 
   @override
   String get translationHighQualityUseStandard => '使用标准';

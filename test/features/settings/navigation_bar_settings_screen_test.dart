@@ -10,6 +10,7 @@ import 'package:mekuru/features/stats/presentation/screens/stats_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/navigation_bar_view.dart';
+import '../../shared/reader_settings_test_helpers.dart';
 import '../../test_app.dart';
 
 void main() {
@@ -132,8 +133,10 @@ void main() {
   });
 
   group('Settings lists the pages the bar no longer leads to', () {
-    Future<void> pumpSettings(WidgetTester tester, Set<HomeTab> hidden) =>
-        pumpEditor(tester, hidden: hidden, home: const SettingsScreen());
+    Future<void> pumpSettings(WidgetTester tester, Set<HomeTab> hidden) {
+      useTallView(tester);
+      return pumpEditor(tester, hidden: hidden, home: const SettingsScreen());
+    }
 
     final section = find.text('Hidden tabs');
 

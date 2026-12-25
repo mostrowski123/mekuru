@@ -983,10 +983,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSectionDictionary => 'Diccionario';
 
   @override
-  String get settingsSectionVocabularyExport => 'Vocabulario y exportación';
-
-  @override
-  String get settingsSectionServerSync => 'Sincronización con servidores';
+  String get settingsSectionConnectedApps => 'Apps conectadas';
 
   @override
   String get settingsServerSyncTitle => 'Servidores de libros';
@@ -994,16 +991,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsServerSyncSubtitle =>
       'Explora y sincroniza con Komga o Kavita';
-
-  @override
-  String get settingsSectionPro => 'Pro';
-
-  @override
-  String get settingsSectionDownloads => 'Descargas';
-
-  @override
-  String get settingsSectionBackupRestore =>
-      'Copia de seguridad y restauración';
 
   @override
   String get settingsSectionAboutFeedback => 'Acerca de y comentarios';
@@ -4281,8 +4268,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Puede que este teléfono no dé abasto';
 
   @override
-  String get sentenceTranslationLowMemoryBody =>
-      'La traducción de frases necesita unos 250 MB de memoria. En este teléfono puede ir lenta o cerrar Mekuru. Si pasa, desactívala en Configuración › Traducción de frases.';
+  String sentenceTranslationLowMemoryBody({required String path}) {
+    return 'La traducción de frases necesita unos 250 MB de memoria. En este teléfono puede ir lenta o cerrar Mekuru. Si pasa, desactívala en $path.';
+  }
 
   @override
   String get sentenceTranslationTurnOff => 'Desactivar';
@@ -4345,8 +4333,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'La alta calidad no se pudo cargar. Descarga la estándar para traducir esta frase.';
 
   @override
-  String get translationHighQualityLowMemoryBody =>
-      'El modelo de alta calidad necesita unos 2 GB de memoria. En este teléfono puede ir lento o cerrar Mekuru. Si pasa, vuelve al estándar en Configuración › Modelo de traducción.';
+  String translationHighQualityLowMemoryBody({required String path}) {
+    return 'El modelo de alta calidad necesita unos 2 GB de memoria. En este teléfono puede ir lento o cerrar Mekuru. Si pasa, vuelve al estándar en $path.';
+  }
 
   @override
   String get translationHighQualityUseStandard => 'Usar la estándar';
