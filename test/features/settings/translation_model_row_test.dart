@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/platform/device_memory.dart';
 import 'package:mekuru/core/platform/network_status.dart';
+import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
@@ -27,6 +28,9 @@ void main() {
   late Completer<void> downloadDone;
   late void Function(double fraction) report;
   late void Function(double fraction, JobWait wait) progress;
+
+  /// The logged setting changes, as `setting=value format source`.
+  final changes = <String>[];
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -57,12 +61,21 @@ void main() {
       pending: () async => false,
     );
     GemmaTranslation.debugClose = () async => closes++;
+    changes.clear();
+    usageLogSinkOverride = (message, attributes, {required isWarning}) {
+      if (message != 'reader.settings_changed') return;
+      String of(String key) => '${attributes[key]!.value}';
+      changes.add(
+        '${of('setting')}=${of('value')} ${of('format')} ${of('source')}',
+      );
+    };
   });
 
   tearDown(() {
     debugGemmaModelOps = null;
     debugDeviceLowOnMemory = null;
     GemmaTranslation.debugClose = null;
+    usageLogSinkOverride = null;
   });
 
   Future<ProviderContainer> pumpPage(
@@ -93,10 +106,15 @@ void main() {
 
   const notDownloaded = 'Not downloaded yet. Tap to download (2.6 GB).';
 
-  Future<void> pick(WidgetTester tester, String option) async {
-    await tester.tap(find.text('Translation model'));
+  Future<void> pick(
+    WidgetTester tester,
+    String option, {
+    String row = 'Translation model',
+  }) async {
+    await tester.tap(find.text(row));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(option));
+    // The row shows the current option too, behind the sheet.
+    await tester.tap(find.text(option).last);
     await tester.pumpAndSettle();
   }
 
@@ -420,6 +438,48 @@ void main() {
 
     expect(find.byType(BottomSheet), findsOneWidget);
   }, variant: _android);
+
+  testWidgets('a picked model is logged, a declined one is not', (
+    tester,
+  ) async {
+    installed = true;
+    debugDeviceLowOnMemory = true;
+    await pumpPage(tester);
+
+    await pick(tester, 'High quality (2.6 GB)');
+    await tester.tap(find.text('Use Standard'));
+    await tester.pumpAndSettle();
+    expect(changes, isEmpty);
+
+    await pick(tester, 'High quality (2.6 GB)');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await pick(tester, 'Standard (55 MB)');
+    expect(changes, [
+      'translation_model=high all settings',
+      'translation_model=standard all settings',
+    ]);
+  }, variant: _android);
+
+  testWidgets('a picked sentence translation mode is logged, a declined one '
+      'is not', (tester) async {
+    debugDeviceLowOnMemory = true;
+    await pumpPage(tester);
+    Future<void> pickMode(String option) =>
+        pick(tester, option, row: 'Sentence translation');
+
+    await pickMode('Off');
+    await pickMode('Hide until tapped');
+    await tester.tap(find.text('Turn off'));
+    await tester.pumpAndSettle();
+    await pickMode('Hide until tapped');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(changes, [
+      'sentence_translation=off all settings',
+      'sentence_translation=hidden all settings',
+    ]);
+  }, variant: TargetPlatformVariant.mobile());
 
   testWidgets('the row is absent on iOS and Gemma is never checked', (
     tester,

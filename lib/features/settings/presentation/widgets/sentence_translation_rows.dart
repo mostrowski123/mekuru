@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
@@ -13,6 +14,14 @@ import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/download_status.dart'
     show highQualityDownloadText;
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
+
+/// The format is 'all': both readers show the lookup sheet.
+void _changed(String setting, Object value) => logReaderSettingChanged(
+  setting,
+  value,
+  format: 'all',
+  source: ReaderSettingSource.settings,
+);
 
 /// What the lookup sheet's Sentence tab does with its translation. Low RAM
 /// mode turns translation off without changing the setting.
@@ -69,6 +78,7 @@ class SentenceTranslationRow extends ConsumerWidget {
         }
         if (!context.mounted) return;
         ref.read(sentenceTranslationModeProvider.notifier).setMode(mode);
+        _changed('sentence_translation', mode.name);
       },
     );
   }
@@ -193,6 +203,7 @@ class _TranslationModelRowState extends ConsumerState<TranslationModelRow> {
       // is where it is cancelled.
       if (ref.read(translationModelProvider) == choice) return;
       model.setChoice(choice);
+      _changed('translation_model', choice.name);
       unawaited(GemmaTranslation.instance.close());
       // The partial file stays, so picking High again resumes it.
       gemma.cancel();
@@ -204,8 +215,10 @@ class _TranslationModelRowState extends ConsumerState<TranslationModelRow> {
     if (!await confirmHighQualityMemory(context) || !mounted) return;
     if (installed) {
       model.setChoice(choice);
+      _changed('translation_model', choice.name);
       return;
     }
+    // Chosen once it is downloaded; the download logs its own event.
     await askThenStartHighQuality(context, gemma);
   }
 }
