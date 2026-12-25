@@ -66,7 +66,7 @@ Every GitHub release also includes a second installable APK, `app-parallel-relea
 - **Kanji Search**: Find a kanji you can't type by its radicals, or by drawing it
 - **Sentence Translation**: Translate the sentence around a looked-up word on the device, into the app's language: Mozilla's Firefox Translations engine on Android (plus an optional High quality Gemma model), Apple's Translation framework on iOS; or send the sentence to another translation app
 - **Vocabulary Workflow**: Save words with sentence context, browse saved terms and every word you looked up, export CSV for Anki, or send cards directly to AnkiDroid on Android, or to AnkiMobile or Anki on a computer (AnkiConnect) on iOS
-- **Furigana**: Per-book display modes — off, book default, all kanji, only kanji above a chosen JLPT level, or only kanji you have not yet learned on WaniKani (applies to publisher-authored ruby too) — plus EPUB export with generated furigana baked in
+- **Furigana**: Display modes — off, book default, all kanji, only kanji above a chosen JLPT level, or only kanji you have not yet learned on WaniKani (applies to publisher-authored ruby too) — plus EPUB export with generated furigana baked in
 - **WaniKani Integration**: Link your account with an API token and hide furigana for kanji at or above the SRS stage you choose
 - **Book Server Sync**: Browse and download books from self-hosted Komga or Kavita servers, link copies you already have, and keep reading progress in sync both ways; downloads keep running in the background, and self-signed certificates can be accepted
 - **Library Collections**: iOS-style folder tiles with drag-to-reorder, folder edit mode, and multi-select batch add
