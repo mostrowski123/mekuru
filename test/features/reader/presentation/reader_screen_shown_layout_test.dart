@@ -127,27 +127,48 @@ void main() {
     return calls;
   }
 
+  final changes = <(String, void Function(ReaderSettingsNotifier), String)>[
+    ('font size', (s) => s.setFontSize(30), 'setFontSize'),
+    ('margins', (s) => s.setHorizontalPadding(60), 'setMargins'),
+    ('line spacing', (s) => s.setLineHeight(2), 'updateTheme'),
+    ('color', (s) => s.setColorMode(ColorMode.dark), 'updateTheme'),
+    ('furigana', (s) => s.setFuriganaMode(FuriganaMode.all), 'setFuriganaMode'),
+    ('small kana', (s) => s.setSmallKanaFurigana(true), 'setSmallKanaFurigana'),
+  ];
+
   group('a setting changed while the book loads reaches the page once it '
       'shows:', () {
-    for (final (name, change, call)
-        in <(String, void Function(ReaderSettingsNotifier), String)>[
-          ('font size', (s) => s.setFontSize(30), 'setFontSize'),
-          ('margins', (s) => s.setHorizontalPadding(60), 'setMargins'),
-          ('line spacing', (s) => s.setLineHeight(2), 'updateTheme'),
-          ('color', (s) => s.setColorMode(ColorMode.dark), 'updateTheme'),
-          (
-            'furigana',
-            (s) => s.setFuriganaMode(FuriganaMode.all),
-            'setFuriganaMode',
-          ),
-          (
-            'small kana',
-            (s) => s.setSmallKanaFurigana(true),
-            'setSmallKanaFurigana',
-          ),
-        ]) {
+    for (final (name, change, call) in changes) {
       testWidgets(name, (tester) async {
         expect(await sentWhileLoading(tester, change), contains(call));
+      });
+    }
+  });
+
+  // The page reports loaded after every display, and most of these make it
+  // display again: sent each time, the book reloads for ever.
+  group('a setting changed in an open book is sent once, however often the '
+      'page shows it again:', () {
+    for (final (name, change, call) in changes) {
+      testWidgets(name, (tester) async {
+        final container = await openRecordedReader(
+          tester,
+          db: db,
+          book: recordedBook(tempDir),
+          settings: const ReaderSettings(),
+        );
+        webView.sent.clear();
+        change(container.read(readerSettingsProvider.notifier));
+        await tester.pump();
+        for (var i = 0; i < 3; i++) {
+          readerViewer(tester).onLoaded!();
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(
+          webView.sent.where((js) => js.startsWith('$call(')),
+          hasLength(1),
+        );
+        await closeRecordedReader(tester);
       });
     }
   });

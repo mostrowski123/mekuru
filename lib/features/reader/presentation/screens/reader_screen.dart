@@ -168,8 +168,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// ([_startViewer]); null while the book file is being found.
   ViewerSession? _viewer;
 
-  /// The settings when [_viewer] was started. What it was sent is these, or
-  /// newer.
+  /// The settings [_viewer] shows: the ones it was started with, or the
+  /// newer ones it was sent ([_pushChanges]).
   ReaderSettings _viewerSettings = const ReaderSettings();
 
   /// The book shows (see [ViewerSession.isLoaded]).
@@ -439,7 +439,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       }
 
       // While the viewer loads, onLoaded picks the change up.
-      if (_bookShown) _pushChanges(previous, next);
+      if (_bookShown) _pushChanges(next);
 
       // The choice in effect: removing an added font while a built-in one
       // is in use changes the settings but not what the page shows.
@@ -736,7 +736,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     }
     // Nor was any other setting.
     final settings = ref.read(readerSettingsProvider);
-    _pushChanges(_viewerSettings, settings);
+    _pushChanges(settings);
     _restoreHighlights();
     // The book is loaded without this one.
     _epubController.setDisableLinks(settings.disableLinks);
@@ -902,9 +902,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     pureBlack: ref.read(pureBlackProvider),
   );
 
-  /// Tells the page what changed from [previous] to [next]. A new layout
-  /// ([_syncViewer]) and a new font ([_queueFontChange]) take more than that.
-  void _pushChanges(ReaderSettings previous, ReaderSettings next) {
+  /// Tells the page what is new in [next], once: the page reports loaded
+  /// after every display, and most changes make it display again. A new
+  /// layout ([_syncViewer]) and a new font ([_queueFontChange]) take more
+  /// than that.
+  void _pushChanges(ReaderSettings next) {
+    final previous = _viewerSettings;
+    _viewerSettings = next;
     if (previous.fontSize != next.fontSize) {
       _epubController.setFontSize(next.fontSize);
     }
