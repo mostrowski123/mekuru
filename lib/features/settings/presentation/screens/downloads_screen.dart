@@ -12,18 +12,19 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/dictionary/data/models/dictionary_catalog.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/handwriting_providers.dart';
-import 'package:mekuru/features/dictionary/presentation/screens/dictionary_catalog_screen.dart';
-import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/catalog_dictionary_tile.dart';
 import 'package:mekuru/features/dictionary/presentation/widgets/handwriting_model_tile.dart';
-import 'package:mekuru/features/manga/presentation/providers/local_ocr_providers.dart';
 import 'package:mekuru/features/manga/presentation/widgets/local_ocr_widgets.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_ocr_ios_download_tile.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/data/services/jpdb_freq_download_service.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/fixed_dictionary_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/enhanced_furigana_dict_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/kanjivg_providers.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_anchor.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_link_row.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_ui.dart';
 import 'package:mekuru/shared/downloads/download.dart';
 import 'package:mekuru/shared/widgets/download_status.dart';
 import 'package:mekuru/shared/widgets/download_tile.dart';
@@ -31,7 +32,6 @@ import 'package:mekuru/shared/widgets/mobile_data_dialog.dart';
 import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.dart';
 import 'package:mekuru/features/word_audio/presentation/widgets/word_audio_download_tile.dart';
 import 'package:mekuru/l10n/l10n.dart';
-import 'package:mekuru/shared/utils/app_routes.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
@@ -84,31 +84,41 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.downloadsTitle)),
       body: ListView(
+        scrollCacheExtent: SettingHighlight.cacheExtentOf(context),
         children: [
           // ── Dictionaries ──
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: StarterPackCard(showProgress: false),
+            child: SettingAnchor(
+              SettingId.starterPack,
+              child: StarterPackCard(showProgress: false),
+            ),
           ),
           SettingsSectionHeader(title: l10n.downloadsSectionDictionaries),
-          const CatalogDictionaryTile(entry: CatalogDictionary.jitendex),
+          const SettingAnchor(
+            SettingId.jitendex,
+            child: CatalogDictionaryTile(entry: CatalogDictionary.jitendex),
+          ),
 
           // KANJIDIC
-          DownloadTile(
-            provider: _kanjidic,
-            icon: Icons.font_download_outlined,
-            title: l10n.downloadsKanjidicTitle,
-            subtitle: kanjidicState.isInstalled
-                ? l10n.downloadsKanjidicDownloaded
-                : l10n.downloadsKanjidicDescription,
-            onDownload: (context) => askThenDownload(
-              context,
-              _kanjidicSize,
-              ref.read(_kanjidic.notifier).download,
+          SettingAnchor(
+            SettingId.kanjidic,
+            child: DownloadTile(
+              provider: _kanjidic,
+              icon: Icons.font_download_outlined,
+              title: l10n.downloadsKanjidicTitle,
+              subtitle: kanjidicState.isInstalled
+                  ? l10n.downloadsKanjidicDownloaded
+                  : l10n.downloadsKanjidicDescription,
+              onDownload: (context) => askThenDownload(
+                context,
+                _kanjidicSize,
+                ref.read(_kanjidic.notifier).download,
+              ),
+              deleteTooltip: l10n.downloadsDeleteKanjidicTooltip,
+              deleteTitle: l10n.downloadsDeleteKanjidicTitle,
+              deleteBody: l10n.downloadsDeleteKanjidicBody,
             ),
-            deleteTooltip: l10n.downloadsDeleteKanjidicTooltip,
-            deleteTitle: l10n.downloadsDeleteKanjidicTitle,
-            deleteBody: l10n.downloadsDeleteKanjidicBody,
           ),
           if (kanjidicState.isDownloading)
             DictionaryDownloadProgress(progress: kanjidicState.progress),
@@ -123,20 +133,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          ListTile(
-            leading: Icon(
-              Icons.library_add_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.catalogTitle),
-            subtitle: Text(l10n.catalogEntrySubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              namedRoute(
-                'dictionary_catalog',
-                (_) => const DictionaryCatalogScreen(),
-              ),
-            ),
+          SettingLinkRow(
+            SettingId.moreDictionaries,
+            icon: Icons.library_add_outlined,
+            subtitle: l10n.catalogEntrySubtitle,
           ),
           const Divider(),
 
@@ -144,25 +144,28 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           SettingsSectionHeader(title: l10n.downloadsSectionAssets),
 
           // KanjiVG
-          DownloadTile(
-            provider: kanjiVgProvider,
-            icon: Icons.brush_outlined,
-            title: l10n.downloadsKanjiStrokeOrderTitle,
-            subtitle: kanjiVgState.isInstalled
-                ? l10n.downloadsKanjiStrokeOrderDownloaded(
-                    count: kanjiVgState.fileCount,
-                  )
-                : l10n.downloadsKanjiStrokeOrderDescription,
-            onDownload: (context) => askThenDownload(
-              context,
-              _kanjiVgSize,
-              ref.read(kanjiVgProvider.notifier).download,
-              body: (size) => context.l10n
-                  .downloadsKanjiStrokeOrderMobileDataBody(size: size),
+          SettingAnchor(
+            SettingId.kanjiStrokeOrder,
+            child: DownloadTile(
+              provider: kanjiVgProvider,
+              icon: Icons.brush_outlined,
+              title: l10n.downloadsKanjiStrokeOrderTitle,
+              subtitle: kanjiVgState.isInstalled
+                  ? l10n.downloadsKanjiStrokeOrderDownloaded(
+                      count: kanjiVgState.fileCount,
+                    )
+                  : l10n.downloadsKanjiStrokeOrderDescription,
+              onDownload: (context) => askThenDownload(
+                context,
+                _kanjiVgSize,
+                ref.read(kanjiVgProvider.notifier).download,
+                body: (size) => context.l10n
+                    .downloadsKanjiStrokeOrderMobileDataBody(size: size),
+              ),
+              deleteTooltip: l10n.downloadsDeleteKanjiDataTooltip,
+              deleteTitle: l10n.downloadsDeleteKanjiDataTitle,
+              deleteBody: l10n.downloadsDeleteKanjiDataBody,
             ),
-            deleteTooltip: l10n.downloadsDeleteKanjiDataTooltip,
-            deleteTitle: l10n.downloadsDeleteKanjiDataTitle,
-            deleteBody: l10n.downloadsDeleteKanjiDataBody,
           ),
           if (kanjiVgState.isDownloading)
             DownloadProgress(
@@ -186,35 +189,38 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           ),
           const SizedBox(height: 8),
 
-          const HandwritingModelTile(),
+          const SettingAnchor(
+            SettingId.handwriting,
+            child: HandwritingModelTile(),
+          ),
           const SizedBox(height: 8),
 
           // JPDB Frequency
-          DownloadTile(
-            provider: _jpdb,
-            icon: Icons.bar_chart_outlined,
-            title: l10n.downloadsStarterPackWordFrequency,
-            subtitle: jpdbOff
-                ? l10n.downloadsWordFrequencySwitchedOff
-                : jpdbFreqState.isInstalled
-                ? l10n.downloadsWordFrequencyDownloaded
-                : l10n.downloadsWordFrequencyDescription,
-            onTap: jpdbOff
-                ? () => Navigator.of(context).push(
-                    namedRoute(
-                      'dictionary_manager',
-                      (_) => const DictionaryManagerScreen(),
-                    ),
-                  )
-                : null,
-            onDownload: (context) => askThenDownload(
-              context,
-              _jpdbSize,
-              ref.read(_jpdb.notifier).download,
+          SettingAnchor(
+            SettingId.wordFrequency,
+            child: DownloadTile(
+              provider: _jpdb,
+              icon: Icons.bar_chart_outlined,
+              title: l10n.downloadsStarterPackWordFrequency,
+              subtitle: jpdbOff
+                  ? l10n.downloadsWordFrequencySwitchedOff
+                  : jpdbFreqState.isInstalled
+                  ? l10n.downloadsWordFrequencyDownloaded
+                  : l10n.downloadsWordFrequencyDescription,
+              onTap: jpdbOff
+                  ? () => Navigator.of(
+                      context,
+                    ).push(SettingsPage.dictionaries.route())
+                  : null,
+              onDownload: (context) => askThenDownload(
+                context,
+                _jpdbSize,
+                ref.read(_jpdb.notifier).download,
+              ),
+              deleteTooltip: l10n.downloadsDeleteFrequencyDataTooltip,
+              deleteTitle: l10n.downloadsDeleteFrequencyDataTitle,
+              deleteBody: l10n.downloadsDeleteFrequencyDataBody,
             ),
-            deleteTooltip: l10n.downloadsDeleteFrequencyDataTooltip,
-            deleteTitle: l10n.downloadsDeleteFrequencyDataTitle,
-            deleteBody: l10n.downloadsDeleteFrequencyDataBody,
           ),
           if (jpdbFreqState.isDownloading)
             DictionaryDownloadProgress(progress: jpdbFreqState.progress),
@@ -234,28 +240,31 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           // Enhanced Furigana Dictionary (UniDic-lite, optional download).
           // Low RAM mode never loads it (MeCab stays on IPADIC). Its files
           // can still be deleted.
-          DownloadTile(
-            provider: enhancedFuriganaDictProvider,
-            icon: Icons.spellcheck_outlined,
-            title: l10n.downloadsEnhancedFuriganaTitle,
-            subtitle: lowRamMode
-                ? l10n.lowRamModeOffHere
-                : enhancedFuriganaState.isInstalled
-                ? l10n.downloadsEnhancedFuriganaInstalled
-                : l10n.downloadsEnhancedFuriganaDescription,
-            enabled: !lowRamMode,
-            // No confirmation of its own: the subtitle already gives both
-            // sizes.
-            onDownload: lowRamMode
-                ? null
-                : (context) => askThenDownload(
-                    context,
-                    _enhancedFuriganaSize,
-                    ref.read(enhancedFuriganaDictProvider.notifier).download,
-                  ),
-            deleteTooltip: l10n.downloadsEnhancedFuriganaRemoveTooltip,
-            deleteTitle: l10n.downloadsEnhancedFuriganaConfirmRemoveTitle,
-            deleteBody: l10n.downloadsEnhancedFuriganaConfirmRemoveBody,
+          SettingAnchor(
+            SettingId.enhancedFurigana,
+            child: DownloadTile(
+              provider: enhancedFuriganaDictProvider,
+              icon: Icons.spellcheck_outlined,
+              title: l10n.downloadsEnhancedFuriganaTitle,
+              subtitle: lowRamMode
+                  ? l10n.lowRamModeOffHere
+                  : enhancedFuriganaState.isInstalled
+                  ? l10n.downloadsEnhancedFuriganaInstalled
+                  : l10n.downloadsEnhancedFuriganaDescription,
+              enabled: !lowRamMode,
+              // No confirmation of its own: the subtitle already gives both
+              // sizes.
+              onDownload: lowRamMode
+                  ? null
+                  : (context) => askThenDownload(
+                      context,
+                      _enhancedFuriganaSize,
+                      ref.read(enhancedFuriganaDictProvider.notifier).download,
+                    ),
+              deleteTooltip: l10n.downloadsEnhancedFuriganaRemoveTooltip,
+              deleteTitle: l10n.downloadsEnhancedFuriganaConfirmRemoveTitle,
+              deleteBody: l10n.downloadsEnhancedFuriganaConfirmRemoveBody,
+            ),
           ),
           // Kill-switch: lets the user disable the enhanced dictionary
           // without deleting the ~250 MB download. Useful as a recovery step
@@ -307,26 +316,38 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const WordAudioDownloadTile(),
-          const WordAudioPackTile(),
+          const SettingAnchor(
+            SettingId.wordAudio,
+            child: WordAudioDownloadTile(),
+          ),
+          const SettingAnchor(
+            SettingId.wordAudioPack,
+            child: WordAudioPackTile(),
+          ),
+          if (SettingId.standardTranslation.isShown(ref))
+            const SettingAnchor(
+              SettingId.standardTranslation,
+              child: _SentenceTranslationTile(),
+            ),
+          if (SettingId.highQualityTranslation.isShown(ref))
+            const SettingAnchor(
+              SettingId.highQualityTranslation,
+              child: _HighQualityTranslationTile(),
+            ),
           // iOS finds text with Apple Vision and needs only the manga-ocr
           // files; Android's pack and its download run in the native service.
-          if (defaultTargetPlatform == TargetPlatform.iOS)
-            const MangaOcrIosDownloadTile()
-          else if (!lowRamMode) ...[
-            // iOS language packs belong to the system (Settings > Apps >
-            // Translate); the Sentence tab asks Apple for them.
-            const _SentenceTranslationTile(),
-            if (GemmaTranslation.supported) const _HighQualityTranslationTile(),
-            const LocalOcrDownloadTile(),
-          ],
-          // On-device scans of books imported from PDFs read long lines with it;
-          // on Android only devices that run on-device OCR can use it.
-          if (defaultTargetPlatform == TargetPlatform.iOS ||
-              (!lowRamMode &&
-                  ref.watch(localOcrModelProvider).asData?.value.supported ==
-                      true))
-            const NdlTextModelDownloadTile(),
+          if (SettingId.mangaOcr.isShown(ref))
+            SettingAnchor(
+              SettingId.mangaOcr,
+              child: defaultTargetPlatform == TargetPlatform.iOS
+                  ? const MangaOcrIosDownloadTile()
+                  : const LocalOcrDownloadTile(),
+            ),
+          if (SettingId.scannedBookReader.isShown(ref))
+            const SettingAnchor(
+              SettingId.scannedBookReader,
+              child: NdlTextModelDownloadTile(),
+            ),
           const SizedBox(height: 16),
         ],
       ),

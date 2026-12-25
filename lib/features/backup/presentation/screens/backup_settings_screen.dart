@@ -12,6 +12,8 @@ import 'package:mekuru/features/backup/data/services/restore_service.dart';
 import 'package:mekuru/features/backup/presentation/providers/backup_providers.dart';
 import 'package:mekuru/features/backup/presentation/widgets/full_restore_confirm_flow.dart';
 import 'package:mekuru/features/backup/presentation/widgets/restore_conflict_dialog.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_anchor.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/format_bytes.dart';
@@ -113,6 +115,7 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     required AsyncValue<List<BackupFileInfo>> backupHistory,
   }) {
     return ListView(
+      scrollCacheExtent: SettingHighlight.cacheExtentOf(context),
       padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + scrollEndInset(context)),
       children: [
         if (isWorking) const LinearProgressIndicator(),
@@ -132,70 +135,85 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
           title: l10n.backupSectionBackup,
           badge: l10n.backupReadingDataBadge,
           children: [
-            ListTile(
-              leading: Icon(
-                Icons.backup_outlined,
-                color: theme.colorScheme.primary,
+            SettingAnchor(
+              SettingId.createBackup,
+              child: ListTile(
+                leading: Icon(
+                  Icons.backup_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(l10n.backupCreateNowTitle),
+                subtitle: Text(l10n.backupCreateNowSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: isWorking
+                    ? null
+                    : () {
+                        AppHaptics.light();
+                        ref
+                            .read(backupNotifierProvider.notifier)
+                            .createBackup();
+                      },
               ),
-              title: Text(l10n.backupCreateNowTitle),
-              subtitle: Text(l10n.backupCreateNowSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isWorking
-                  ? null
-                  : () {
-                      AppHaptics.light();
-                      ref.read(backupNotifierProvider.notifier).createBackup();
-                    },
             ),
-            ListTile(
-              leading: Icon(
-                Icons.save_alt_outlined,
-                color: theme.colorScheme.primary,
+            SettingAnchor(
+              SettingId.exportBackup,
+              child: ListTile(
+                leading: Icon(
+                  Icons.save_alt_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(l10n.backupExportTitle),
+                subtitle: Text(l10n.backupExportSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: isWorking
+                    ? null
+                    : () {
+                        AppHaptics.light();
+                        ref
+                            .read(backupNotifierProvider.notifier)
+                            .exportLatestBackup();
+                      },
               ),
-              title: Text(l10n.backupExportTitle),
-              subtitle: Text(l10n.backupExportSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isWorking
-                  ? null
-                  : () {
-                      AppHaptics.light();
-                      ref
-                          .read(backupNotifierProvider.notifier)
-                          .exportLatestBackup();
-                    },
             ),
-            ListTile(
-              leading: Icon(
-                Icons.schedule_outlined,
-                color: theme.colorScheme.primary,
+            SettingAnchor(
+              SettingId.autoBackupInterval,
+              child: ListTile(
+                leading: Icon(
+                  Icons.schedule_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(l10n.backupAutoBackupIntervalTitle),
+                subtitle: autoInterval.when(
+                  data: (interval) =>
+                      Text(_backupIntervalLabel(l10n, interval)),
+                  loading: () => Text(l10n.commonLoading),
+                  error: (_, _) => Text(l10n.commonError),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  AppHaptics.light();
+                  _showIntervalPicker(context);
+                },
               ),
-              title: Text(l10n.backupAutoBackupIntervalTitle),
-              subtitle: autoInterval.when(
-                data: (interval) => Text(_backupIntervalLabel(l10n, interval)),
-                loading: () => Text(l10n.commonLoading),
-                error: (_, _) => Text(l10n.commonError),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                AppHaptics.light();
-                _showIntervalPicker(context);
-              },
             ),
             const Divider(height: 1),
-            ListTile(
-              leading: Icon(
-                Icons.file_open_outlined,
-                color: theme.colorScheme.primary,
+            SettingAnchor(
+              SettingId.importBackup,
+              child: ListTile(
+                leading: Icon(
+                  Icons.file_open_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(l10n.backupImportFileTitle),
+                subtitle: Text(l10n.backupImportFileSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: isWorking
+                    ? null
+                    : () {
+                        AppHaptics.light();
+                        _pickAndConfirmReadingDataImport(context);
+                      },
               ),
-              title: Text(l10n.backupImportFileTitle),
-              subtitle: Text(l10n.backupImportFileSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isWorking
-                  ? null
-                  : () {
-                      AppHaptics.light();
-                      _pickAndConfirmReadingDataImport(context);
-                    },
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -273,64 +291,70 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
                 Wording.ios => l10n.backupFullNotIncludedIos,
               }, style: theme.textTheme.bodySmall),
             ),
-            ListTile(
-              leading: Icon(
-                Icons.drive_folder_upload_outlined,
-                color: theme.colorScheme.primary,
+            SettingAnchor(
+              SettingId.exportFullBackup,
+              child: ListTile(
+                leading: Icon(
+                  Icons.drive_folder_upload_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(l10n.backupFullExportTitle),
+                subtitle: Text(switch (wording) {
+                  Wording.android => l10n.backupFullExportSubtitle,
+                  Wording.ios => l10n.backupFullExportSubtitleIos,
+                }),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: isWorking
+                    ? null
+                    : () {
+                        AppHaptics.light();
+                        ref
+                            .read(fullBackupNotifierProvider.notifier)
+                            .exportToFolder();
+                      },
               ),
-              title: Text(l10n.backupFullExportTitle),
-              subtitle: Text(switch (wording) {
-                Wording.android => l10n.backupFullExportSubtitle,
-                Wording.ios => l10n.backupFullExportSubtitleIos,
-              }),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isWorking
-                  ? null
-                  : () {
-                      AppHaptics.light();
-                      ref
-                          .read(fullBackupNotifierProvider.notifier)
-                          .exportToFolder();
-                    },
             ),
-            ListTile(
-              leading: Icon(
-                Icons.settings_backup_restore_outlined,
-                color: theme.colorScheme.error,
-              ),
-              title: Text(l10n.backupFullRestoreTitle),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(switch (wording) {
-                    Wording.android => l10n.backupFullRestoreSubtitle,
-                    Wording.ios => l10n.backupFullRestoreSubtitleIos,
-                  }),
-                  const SizedBox(height: 6),
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    avatar: Icon(
-                      Icons.warning_amber_rounded,
-                      size: 16,
-                      color: theme.colorScheme.onErrorContainer,
+            SettingAnchor(
+              SettingId.restoreFullBackup,
+              child: ListTile(
+                leading: Icon(
+                  Icons.settings_backup_restore_outlined,
+                  color: theme.colorScheme.error,
+                ),
+                title: Text(l10n.backupFullRestoreTitle),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(switch (wording) {
+                      Wording.android => l10n.backupFullRestoreSubtitle,
+                      Wording.ios => l10n.backupFullRestoreSubtitleIos,
+                    }),
+                    const SizedBox(height: 6),
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      avatar: Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                      label: Text(l10n.backupFullReplacesChip),
+                      labelStyle: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                      backgroundColor: theme.colorScheme.errorContainer,
+                      side: BorderSide.none,
                     ),
-                    label: Text(l10n.backupFullReplacesChip),
-                    labelStyle: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onErrorContainer,
-                    ),
-                    backgroundColor: theme.colorScheme.errorContainer,
-                    side: BorderSide.none,
-                  ),
-                ],
+                  ],
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: isWorking
+                    ? null
+                    : () {
+                        AppHaptics.light();
+                        _restoreFullBackup();
+                      },
               ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: isWorking
-                  ? null
-                  : () {
-                      AppHaptics.light();
-                      _restoreFullBackup();
-                    },
             ),
           ],
         ),

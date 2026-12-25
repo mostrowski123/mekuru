@@ -23,6 +23,15 @@ void _changed(String setting, Object value) => logReaderSettingChanged(
   source: ReaderSettingSource.settings,
 );
 
+String sentenceTranslationModeLabel(
+  AppLocalizations l10n,
+  SentenceTranslationMode mode,
+) => switch (mode) {
+  SentenceTranslationMode.shown => l10n.settingsSentenceTranslationShown,
+  SentenceTranslationMode.hidden => l10n.settingsSentenceTranslationHidden,
+  SentenceTranslationMode.off => l10n.settingsSentenceTranslationOff,
+};
+
 /// What the lookup sheet's Sentence tab does with its translation. Low RAM
 /// mode turns translation off without changing the setting.
 class SentenceTranslationRow extends ConsumerWidget {
@@ -38,7 +47,9 @@ class SentenceTranslationRow extends ConsumerWidget {
       leading: const Icon(Icons.g_translate_outlined),
       title: Text(l10n.settingsSentenceTranslationTitle),
       subtitle: Text(
-        lowRamMode ? l10n.lowRamModeOffHere : _modeLabel(l10n, mode),
+        lowRamMode
+            ? l10n.lowRamModeOffHere
+            : sentenceTranslationModeLabel(l10n, mode),
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () {
@@ -47,15 +58,6 @@ class SentenceTranslationRow extends ConsumerWidget {
       },
     );
   }
-
-  static String _modeLabel(
-    AppLocalizations l10n,
-    SentenceTranslationMode mode,
-  ) => switch (mode) {
-    SentenceTranslationMode.shown => l10n.settingsSentenceTranslationShown,
-    SentenceTranslationMode.hidden => l10n.settingsSentenceTranslationHidden,
-    SentenceTranslationMode.off => l10n.settingsSentenceTranslationOff,
-  };
 
   static Future<void> _showPicker(
     BuildContext context,
@@ -68,7 +70,7 @@ class SentenceTranslationRow extends ConsumerWidget {
       title: l10n.settingsSentenceTranslationTitle,
       values: SentenceTranslationMode.values,
       selected: current,
-      labelOf: (mode) => _modeLabel(l10n, mode),
+      labelOf: (mode) => sentenceTranslationModeLabel(l10n, mode),
       onSelected: (mode) async {
         // Turning it back on is when a struggling phone hears about it.
         if (current == SentenceTranslationMode.off &&

@@ -3,15 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
-import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/reader_setting_telemetry.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_setting_segments.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/data/services/ocr_server_config.dart'
     show ocrCustomServerSecretStore;
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/widgets/ocr_server_url_dialog.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_anchor.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_ui.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
@@ -35,11 +37,11 @@ class MangaSettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final settings = ref.watch(readerSettingsProvider);
     final notifier = ref.read(readerSettingsProvider.notifier);
-    final isProUnlocked = proUnlockedValue(ref.watch(proUnlockedProvider));
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsReadingSectionManga)),
       body: ListView(
+        scrollCacheExtent: SettingHighlight.cacheExtentOf(context),
         children: [
           // ── Defaults: what a manga without its own choice uses ──
           SettingsSectionHeader(title: l10n.settingsReadingHeaderDefaults),
@@ -52,103 +54,128 @@ class MangaSettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SettingsSegmentedRow<MangaViewMode>(
-            label: l10n.mangaViewModeTitle,
-            segments: mangaViewModeSegments(l10n),
-            selected: settings.mangaViewMode,
-            onSelected: (mode) {
-              notifier.setMangaViewMode(mode);
-              _changed('view_mode', mode.name);
-            },
+          SettingAnchor(
+            SettingId.viewMode,
+            child: SettingsSegmentedRow<MangaViewMode>(
+              label: l10n.mangaViewModeTitle,
+              segments: mangaViewModeSegments(l10n),
+              selected: settings.mangaViewMode,
+              onSelected: (mode) {
+                notifier.setMangaViewMode(mode);
+                _changed('view_mode', mode.name);
+              },
+            ),
           ),
           const SizedBox(height: 16),
-          SettingsSegmentedRow<ReaderDirection>(
-            label: l10n.readerReadingDirectionTitle,
-            segments: readerDirectionSegments(l10n),
-            selected: settings.mangaReadingDirection,
-            onSelected: (direction) {
-              notifier.setMangaReadingDirection(direction);
-              _changed('direction', direction.name);
-            },
+          SettingAnchor(
+            SettingId.readingDirection,
+            child: SettingsSegmentedRow<ReaderDirection>(
+              label: l10n.readerReadingDirectionTitle,
+              segments: readerDirectionSegments(l10n),
+              selected: settings.mangaReadingDirection,
+              onSelected: (direction) {
+                notifier.setMangaReadingDirection(direction);
+                _changed('direction', direction.name);
+              },
+            ),
           ),
           const SizedBox(height: 16),
           const Divider(),
 
           // ── Page ──
           SettingsSectionHeader(title: l10n.settingsReadingHeaderPage),
-          SettingsSwitchRow(
-            icon: Icons.import_contacts,
-            title: l10n.mangaDetectSpreadsTitle,
-            subtitle: l10n.mangaDetectSpreadsSubtitle,
-            value: settings.mangaDetectSpreads,
-            onChanged: (value) {
-              notifier.setMangaDetectSpreads(value);
-              _changed('detect_spreads', value);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.format_color_fill),
-            title: Text(l10n.mangaBackgroundTitle),
-            subtitle: Text(
-              mangaBackgroundLabel(l10n, settings.mangaBackground),
+          SettingAnchor(
+            SettingId.detectSpreads,
+            child: SettingsSwitchRow(
+              icon: Icons.import_contacts,
+              title: l10n.mangaDetectSpreadsTitle,
+              subtitle: l10n.mangaDetectSpreadsSubtitle,
+              value: settings.mangaDetectSpreads,
+              onChanged: (value) {
+                notifier.setMangaDetectSpreads(value);
+                _changed('detect_spreads', value);
+              },
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              unawaited(
-                showSettingsOptionPickerSheet<MangaBackground>(
-                  context: context,
-                  title: l10n.mangaBackgroundTitle,
-                  values: MangaBackground.values,
-                  selected: settings.mangaBackground,
-                  labelOf: (value) => mangaBackgroundLabel(l10n, value),
-                  onSelected: (value) {
-                    notifier.setMangaBackground(value);
-                    _changed('background', value.name);
-                  },
-                ),
-              );
-            },
           ),
-          if (isProUnlocked) ...[
-            const _WhiteThresholdRow(),
+          SettingAnchor(
+            SettingId.mangaBackground,
+            child: ListTile(
+              leading: const Icon(Icons.format_color_fill),
+              title: Text(l10n.mangaBackgroundTitle),
+              subtitle: Text(
+                mangaBackgroundLabel(l10n, settings.mangaBackground),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                AppHaptics.light();
+                unawaited(
+                  showSettingsOptionPickerSheet<MangaBackground>(
+                    context: context,
+                    title: l10n.mangaBackgroundTitle,
+                    values: MangaBackground.values,
+                    selected: settings.mangaBackground,
+                    labelOf: (value) => mangaBackgroundLabel(l10n, value),
+                    onSelected: (value) {
+                      notifier.setMangaBackground(value);
+                      _changed('background', value.name);
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          if (SettingId.whiteThreshold.isShown(ref)) ...[
+            const SettingAnchor(
+              SettingId.whiteThreshold,
+              child: _WhiteThresholdRow(),
+            ),
             const SizedBox(height: 16),
           ],
           const Divider(),
 
           // ── Controls ──
           SettingsSectionHeader(title: l10n.settingsReadingHeaderControls),
-          SettingsSliderRow(
-            icon: Icons.touch_app,
-            label: l10n.mangaPageTurnEdgeZoneTitle,
-            valueLabel: l10n.settingsPercentValue(
-              percent: (settings.mangaPageTurnEdgeZoneWidthFraction * 100)
-                  .round(),
+          SettingAnchor(
+            SettingId.pageTurnEdgeZone,
+            child: SettingsSliderRow(
+              icon: Icons.touch_app,
+              label: l10n.mangaPageTurnEdgeZoneTitle,
+              valueLabel: l10n.settingsPercentValue(
+                percent: (settings.mangaPageTurnEdgeZoneWidthFraction * 100)
+                    .round(),
+              ),
+              value: settings.mangaPageTurnEdgeZoneWidthFraction,
+              min: kMinMangaPageTurnEdgeZoneWidthFraction,
+              max: kMaxMangaPageTurnEdgeZoneWidthFraction,
+              divisions: 20,
+              helperText: l10n.mangaPageTurnEdgeZoneSubtitle,
+              onChanged: notifier.setMangaPageTurnEdgeZoneWidthFraction,
+              onChangeEnd: (value) =>
+                  _changed('edge_zone', (value * 100).round()),
             ),
-            value: settings.mangaPageTurnEdgeZoneWidthFraction,
-            min: kMinMangaPageTurnEdgeZoneWidthFraction,
-            max: kMaxMangaPageTurnEdgeZoneWidthFraction,
-            divisions: 20,
-            helperText: l10n.mangaPageTurnEdgeZoneSubtitle,
-            onChanged: notifier.setMangaPageTurnEdgeZoneWidthFraction,
-            onChangeEnd: (value) =>
-                _changed('edge_zone', (value * 100).round()),
           ),
           const SizedBox(height: 16),
           const Divider(),
 
-          if (isProUnlocked) const _CustomOcrServerRow(),
-          SettingsSwitchRow(
-            icon: Icons.grid_on,
-            title: l10n.mangaDebugWordOverlayTitle,
-            subtitle: l10n.mangaDebugWordOverlaySubtitle,
-            value: ref.watch(mangaDebugWordOverlayProvider),
-            onChanged: (value) {
-              ref
-                  .read(mangaDebugWordOverlayProvider.notifier)
-                  .setEnabled(value);
-              _changed('debug_overlay', value);
-            },
+          if (SettingId.customOcrServer.isShown(ref))
+            const SettingAnchor(
+              SettingId.customOcrServer,
+              child: _CustomOcrServerRow(),
+            ),
+          SettingAnchor(
+            SettingId.debugWordOverlay,
+            child: SettingsSwitchRow(
+              icon: Icons.grid_on,
+              title: l10n.mangaDebugWordOverlayTitle,
+              subtitle: l10n.mangaDebugWordOverlaySubtitle,
+              value: ref.watch(mangaDebugWordOverlayProvider),
+              onChanged: (value) {
+                ref
+                    .read(mangaDebugWordOverlayProvider.notifier)
+                    .setEnabled(value);
+                _changed('debug_overlay', value);
+              },
+            ),
           ),
           const SizedBox(height: 16),
         ],

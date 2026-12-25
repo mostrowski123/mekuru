@@ -9,11 +9,10 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/backup/data/services/backup_service.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_search_screen.dart';
 import 'package:mekuru/features/library/presentation/screens/library_screen.dart';
-import 'package:mekuru/features/manga/presentation/widgets/local_ocr_widgets.dart';
-import 'package:mekuru/features/manga/presentation/widgets/manga_ocr_ios_download_tile.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/features/settings/data/services/enhanced_furigana_dict_download_service.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
@@ -295,14 +294,7 @@ void main() {
     testWidgets('the mode turns the translation rows off, and they say so', (
       tester,
     ) async {
-      debugGemmaModelOps = (
-        installed: () async => false,
-        download: (onProgress, _) async {},
-        delete: () async {},
-        hasFiles: () async => false,
-        cancel: () => true,
-        pending: () async => false,
-      );
+      debugGemmaModelOps = gemmaNotInstalled;
       addTearDown(() => debugGemmaModelOps = null);
       await pumpSettings(tester, home: const LookupSettingsScreen());
       expect(find.text('Show translation'), findsOneWidget);
@@ -337,15 +329,16 @@ void main() {
     );
     await tester.pump();
 
-    final list = tester.widget<ListView>(find.byType(ListView));
-    final children =
-        (list.childrenDelegate as SliverChildListDelegate).children;
-    expect(children.whereType<LocalOcrDownloadTile>(), isEmpty);
-    expect(children.whereType<NdlTextModelDownloadTile>(), isEmpty);
-    expect(
-      children.map((child) => child.runtimeType.toString()),
-      isNot(contains('_SentenceTranslationTile')),
-    );
+    final rows = settingsInList(tester);
+    expect(rows, contains(SettingId.wordAudioPack));
+    for (final hidden in [
+      SettingId.standardTranslation,
+      SettingId.highQualityTranslation,
+      SettingId.mangaOcr,
+      SettingId.scannedBookReader,
+    ]) {
+      expect(rows, isNot(contains(hidden)));
+    }
   });
 
   group('what the mode trims', () {

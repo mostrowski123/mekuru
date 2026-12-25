@@ -9,16 +9,19 @@ List<ButtonSegment<ReaderDirection>> readerDirectionSegments(
   AppLocalizations l10n,
 ) {
   return [
-    ButtonSegment(
-      value: ReaderDirection.rtl,
-      label: Text(l10n.readerReadingDirectionRtl),
-    ),
-    ButtonSegment(
-      value: ReaderDirection.ltr,
-      label: Text(l10n.readerReadingDirectionLtr),
-    ),
+    for (final direction in const [ReaderDirection.rtl, ReaderDirection.ltr])
+      ButtonSegment(
+        value: direction,
+        label: Text(readerDirectionLabel(l10n, direction)),
+      ),
   ];
 }
+
+String readerDirectionLabel(AppLocalizations l10n, ReaderDirection direction) =>
+    switch (direction) {
+      ReaderDirection.rtl => l10n.readerReadingDirectionRtl,
+      ReaderDirection.ltr => l10n.readerReadingDirectionLtr,
+    };
 
 // Five modes don't fit a phone-width SegmentedButton (labels wrap per
 // character), so furigana is a picker row — label/icon only, no segments.
@@ -64,20 +67,17 @@ List<ButtonSegment<MangaViewMode>> mangaViewModeSegments(
   AppLocalizations l10n,
 ) {
   return [
-    ButtonSegment(
-      value: MangaViewMode.singlePage,
-      label: Text(l10n.mangaViewModeSingle),
-    ),
-    ButtonSegment(
-      value: MangaViewMode.twoPageSpread,
-      label: Text(l10n.mangaViewModeSpread),
-    ),
-    ButtonSegment(
-      value: MangaViewMode.scroll,
-      label: Text(l10n.mangaViewModeScroll),
-    ),
+    for (final mode in MangaViewMode.values)
+      ButtonSegment(value: mode, label: Text(mangaViewModeLabel(l10n, mode))),
   ];
 }
+
+String mangaViewModeLabel(AppLocalizations l10n, MangaViewMode mode) =>
+    switch (mode) {
+      MangaViewMode.singlePage => l10n.mangaViewModeSingle,
+      MangaViewMode.twoPageSpread => l10n.mangaViewModeSpread,
+      MangaViewMode.scroll => l10n.mangaViewModeScroll,
+    };
 
 String colorModeLabel(AppLocalizations l10n, ColorMode mode) => switch (mode) {
   ColorMode.normal => l10n.settingsColorModeNormal,

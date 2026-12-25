@@ -12,6 +12,7 @@ import 'package:mekuru/features/backup/data/services/full_backup_service.dart'
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
 import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/data/services/jpdb_freq_download_service.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/fixed_dictionary_providers.dart';
@@ -20,10 +21,10 @@ import 'package:mekuru/features/settings/presentation/widgets/starter_pack_card.
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/shared/downloads/download_tile_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mekuru/features/manga/presentation/widgets/local_ocr_widgets.dart';
 import 'package:mekuru/features/manga/data/services/model_download_job.dart';
 
 import 'shared/fake_download_notifiers.dart';
+import 'shared/reader_settings_test_helpers.dart';
 import 'test_app.dart';
 
 /// Standard translation, not downloaded, whose download fails with [error].
@@ -39,26 +40,6 @@ class _FailingStandardTranslation implements TranslationEngine {
   @override
   Future<void> download(String target, NetworkConsent network) async =>
       throw error;
-
-  @override
-  Future<String> translate(String text, String target) async => '';
-}
-
-/// Standard translation, installed once a download that doesn't fail with
-/// [failWith] went through.
-class _DownloadableStandardTranslation implements TranslationEngine {
-  var installed = false;
-  Object? failWith;
-
-  @override
-  Future<TranslationStatus> status(String target) async =>
-      installed ? TranslationStatus.installed : TranslationStatus.needsDownload;
-
-  @override
-  Future<void> download(String target, NetworkConsent network) async {
-    if (failWith case final error?) throw error;
-    installed = true;
-  }
 
   @override
   Future<String> translate(String text, String target) async => '';
@@ -117,7 +98,7 @@ void main() {
     final ja = lookupAppLocalizations(const Locale('ja'));
     debugDeviceLowOnMemory = false;
     addTearDown(() => debugDeviceLowOnMemory = null);
-    final engine = _DownloadableStandardTranslation();
+    final engine = DownloadableStandardTranslation();
     debugTranslationEngine = engine;
     addTearDown(() => debugTranslationEngine = null);
     debugDeleteTranslation = () async => engine.installed = false;
@@ -176,11 +157,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(started, unorderedEquals(<String>['catalog:jitendex', 'jpdb']));
-    final list = tester.widget<ListView>(find.byType(ListView));
-    final children =
-        (list.childrenDelegate as SliverChildListDelegate).children;
-    expect(children.first, isNot(isA<LocalOcrDownloadTile>()));
-    expect(children[children.length - 2], isA<LocalOcrDownloadTile>());
+    expect(settingsInList(tester).last, SettingId.mangaOcr);
   });
 
   testWidgets('off Wi-Fi the starter pack asks before using mobile data', (

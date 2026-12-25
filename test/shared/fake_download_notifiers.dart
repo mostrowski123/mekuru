@@ -13,6 +13,7 @@ import 'package:mekuru/core/database/database_provider.dart';
 import 'package:mekuru/features/dictionary/data/models/dictionary_catalog.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_catalog_providers.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
+import 'package:mekuru/features/reader/data/services/sentence_translation.dart';
 import 'package:mekuru/features/settings/data/services/yomitan_dict_download_service.dart';
 import 'package:mekuru/features/settings/presentation/providers/enhanced_furigana_dict_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/fixed_dictionary_providers.dart';
@@ -92,6 +93,36 @@ Future<void> pumpInJapanese(
   );
   await tester.pump();
 }
+
+/// Standard translation, installed once a download that doesn't fail with
+/// [failWith] went through.
+class DownloadableStandardTranslation implements TranslationEngine {
+  var installed = false;
+  Object? failWith;
+
+  @override
+  Future<TranslationStatus> status(String target) async =>
+      installed ? TranslationStatus.installed : TranslationStatus.needsDownload;
+
+  @override
+  Future<void> download(String target, NetworkConsent network) async {
+    if (failWith case final error?) throw error;
+    installed = true;
+  }
+
+  @override
+  Future<String> translate(String text, String target) async => '';
+}
+
+/// For [debugGemmaModelOps]: High quality translation, not downloaded.
+final gemmaNotInstalled = (
+  installed: () async => false,
+  download: (_, _) async {},
+  delete: () async {},
+  hasFiles: () async => false,
+  cancel: () => true,
+  pending: () async => false,
+);
 
 /// Download text that is English or an exception's own, where the screen is
 /// in Japanese.

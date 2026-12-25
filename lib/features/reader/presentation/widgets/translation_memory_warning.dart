@@ -6,18 +6,16 @@ import 'package:mekuru/core/platform/device_memory.dart';
 import 'package:mekuru/core/platform/full_backup_job_api.dart';
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/reader/presentation/providers/gemma_download_provider.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_ui.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/mobile_data_dialog.dart';
 
-/// Where Settings has [row], a row of the Dictionary Popup page.
-String _pathTo(AppLocalizations l, String row) => [
-  l.settingsTitle,
-  l.settingsReadingTitle,
-  l.settingsReadingLookupTitle,
-  row,
-].join(' › ');
+/// Where Settings has the row of [id].
+String _pathTo(AppLocalizations l, SettingId id) =>
+    [l.settingsTitle, id.place.path(l), id.texts(l).title].join(' › ');
 
 /// Before sentence translation is set up on a phone low on memory, says it
 /// may be slow or close Mekuru and where to turn it off. True to go ahead;
@@ -33,7 +31,7 @@ Future<bool> confirmTranslationMemory(BuildContext context) async {
       title: Text(l.sentenceTranslationLowMemoryTitle),
       content: Text(
         l.sentenceTranslationLowMemoryBody(
-          path: _pathTo(l, l.settingsSentenceTranslationTitle),
+          path: _pathTo(l, SettingId.sentenceTranslation),
         ),
       ),
       actions: [
@@ -70,7 +68,7 @@ Future<bool> confirmHighQualityMemory(BuildContext context) async {
       title: Text(l.sentenceTranslationLowMemoryTitle),
       content: Text(
         l.translationHighQualityLowMemoryBody(
-          path: _pathTo(l, l.settingsTranslationModelTitle),
+          path: _pathTo(l, SettingId.translationModel),
         ),
       ),
       actions: [

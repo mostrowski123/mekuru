@@ -1,36 +1,28 @@
 // ignore_for_file: discarded_futures
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:mekuru/core/config/app_links.dart';
-import 'package:mekuru/core/platform/capabilities.dart';
-import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_providers.dart';
-import 'package:mekuru/features/ankidroid/presentation/screens/ankidroid_settings_screen.dart';
-import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
+import 'package:mekuru/core/platform/web_link.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
-import 'package:mekuru/features/settings/presentation/screens/navigation_bar_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/screens/feedback_screen.dart';
 import 'package:mekuru/features/settings/presentation/widgets/home_tab_ui.dart';
 import 'package:mekuru/features/settings/presentation/widgets/low_ram_mode_prompts.dart';
-import 'package:mekuru/features/sync/presentation/screens/server_settings_screen.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_anchor.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_link_row.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_ui.dart';
 import 'package:mekuru/features/wanikani/presentation/providers/wanikani_providers.dart';
-import 'package:mekuru/features/wanikani/presentation/screens/wanikani_settings_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/about_screen.dart';
-import 'package:mekuru/features/backup/presentation/screens/backup_settings_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/feedback_screen.dart';
-import 'package:mekuru/features/settings/presentation/screens/reading_settings_screen.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/theme/app_theme.dart';
-import 'package:mekuru/shared/utils/haptics.dart';
-import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
+import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
 /// General app settings screen.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -41,27 +33,42 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  Future<void> _openProUpgrade() async {
-    await openProUpgrade(context, source: 'settings');
-  }
-
   @override
   Widget build(BuildContext context) {
     final appLanguage = ref.watch(appLanguageProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     final colorTheme = ref.watch(appColorThemeProvider);
-    final pureBlack = ref.watch(pureBlackProvider);
     final libraryColumns = ref.watch(libraryColumnsProvider);
     final homeTabs = ref.watch(homeTabsProvider);
     final isPro = proUnlockedValue(ref.watch(proUnlockedProvider));
     final startupScreen = ref.watch(effectiveStartupScreenProvider);
-    final lowRamMode = ref.watch(lowRamModeProvider);
     final (wanikaniLinked, wanikaniUsername) = ref.watch(
       wanikaniProvider.select((s) => (s.linked, s.snapshot?.username)),
     );
-    final theme = Theme.of(context);
+    final primary = Theme.of(context).colorScheme.primary;
     final l10n = context.l10n;
-    final resolvedLocale = Localizations.localeOf(context);
+
+    Widget toggle(
+      SettingId id, {
+      required IconData icon,
+      required String subtitle,
+      required bool value,
+      required ValueChanged<bool> onChanged,
+    }) => SettingAnchor(
+      id,
+      child: SwitchListTile(
+        secondary: Icon(icon, color: primary),
+        title: Text(id.texts(l10n).title),
+        subtitle: Text(subtitle),
+        value: value,
+        onChanged: (value) {
+          AppHaptics.light();
+          onChanged(value);
+        },
+      ),
+    );
+
+    const website = Icon(Icons.open_in_new, size: 20);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -70,304 +77,146 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // The pages people open most come first.
           // ── Reading ──
           SettingsSectionHeader(title: l10n.settingsSectionReading),
-          ListTile(
-            leading: Icon(
-              Icons.menu_book_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsReadingTitle),
-            subtitle: Text(l10n.settingsReadingSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'reading_settings',
-                  (_) => const ReadingSettingsScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.readerSettings,
+            icon: Icons.menu_book_outlined,
+            subtitle: l10n.settingsReadingSubtitle,
           ),
-          ListTile(
-            leading: Icon(
-              Icons.shopping_bag_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.proTitle),
-            subtitle: Text(
-              isPro ? l10n.proActiveTitle : l10n.settingsProSubtitle,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _openProUpgrade();
-            },
+          SettingLinkRow(
+            SettingId.pro,
+            icon: Icons.shopping_bag_outlined,
+            subtitle: isPro ? l10n.proActiveTitle : l10n.settingsProSubtitle,
+            onTap: _openPro,
           ),
           const Divider(),
 
           // ── Dictionary ──
           SettingsSectionHeader(title: l10n.settingsSectionDictionary),
-          ListTile(
-            leading: Icon(
-              Icons.book_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.commonManageDictionaries),
-            subtitle: Text(l10n.settingsManageDictionariesSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'dictionary_manager',
-                  (_) => const DictionaryManagerScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.manageDictionaries,
+            icon: Icons.book_outlined,
+            subtitle: l10n.settingsManageDictionariesSubtitle,
           ),
-          ListTile(
-            leading: Icon(
-              Icons.download_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.downloadsTitle),
-            subtitle: Text(l10n.settingsDownloadsSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(
-                context,
-              ).push(namedRoute('downloads', (_) => const DownloadsScreen()));
-            },
+          SettingLinkRow(
+            SettingId.downloads,
+            icon: Icons.download_outlined,
+            subtitle: l10n.settingsDownloadsSubtitle,
           ),
-          SwitchListTile(
-            secondary: Icon(Icons.abc, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsFilterRomanLetterEntriesTitle),
-            subtitle: Text(l10n.settingsFilterRomanLetterEntriesSubtitle),
+          toggle(
+            SettingId.hideEnglishHeadwords,
+            icon: Icons.abc,
+            subtitle: l10n.settingsFilterRomanLetterEntriesSubtitle,
             value: ref.watch(filterRomanLettersProvider),
-            onChanged: (value) {
-              AppHaptics.light();
-              ref.read(filterRomanLettersProvider.notifier).setFilter(value);
-            },
+            onChanged: ref.read(filterRomanLettersProvider.notifier).setFilter,
           ),
-          SwitchListTile(
-            secondary: Icon(
-              Icons.keyboard_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsAutoFocusSearchTitle),
-            subtitle: Text(l10n.settingsAutoFocusSearchSubtitle),
+          toggle(
+            SettingId.autoFocusSearch,
+            icon: Icons.keyboard_outlined,
+            subtitle: l10n.settingsAutoFocusSearchSubtitle,
             value: ref.watch(autoFocusSearchProvider),
-            onChanged: (value) {
-              AppHaptics.light();
-              ref.read(autoFocusSearchProvider.notifier).setAutoFocus(value);
-            },
+            onChanged: ref.read(autoFocusSearchProvider.notifier).setAutoFocus,
           ),
           const Divider(),
 
           // ── Connected apps ──
           SettingsSectionHeader(title: l10n.settingsSectionConnectedApps),
-          if (ref.watch(ankidroidAvailableProvider))
-            ListTile(
-              leading: Icon(
-                Icons.electric_bolt_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(
-                l10n.settingsAnkiDroidIntegrationTitle(app: ankiAppName),
-              ),
-              subtitle: Text(l10n.settingsAnkiDroidIntegrationSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                AppHaptics.light();
-                Navigator.of(context).push(
-                  namedRoute(
-                    'anki_settings',
-                    (_) => const AnkidroidSettingsScreen(),
-                  ),
-                );
-              },
+          if (SettingId.anki.isShown(ref))
+            SettingLinkRow(
+              SettingId.anki,
+              icon: Icons.electric_bolt_outlined,
+              subtitle: l10n.settingsAnkiDroidIntegrationSubtitle,
             ),
-          ListTile(
-            leading: Icon(Icons.link, color: theme.colorScheme.primary),
-            title: Text(l10n.readerFuriganaWanikani),
-            subtitle: Text(
-              wanikaniLinked
-                  ? l10n.settingsWanikaniLinkedAs(
-                      username: wanikaniUsername ?? '',
-                    )
-                  : l10n.settingsWanikaniSubtitle,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'wanikani_settings',
-                  (_) => const WanikaniSettingsScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.wanikani,
+            icon: Icons.link,
+            subtitle: wanikaniLinked
+                ? l10n.settingsWanikaniLinkedAs(
+                    username: wanikaniUsername ?? '',
+                  )
+                : l10n.settingsWanikaniSubtitle,
           ),
-          ListTile(
-            leading: Icon(Icons.dns_outlined, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsServerSyncTitle),
-            subtitle: Text(l10n.settingsServerSyncSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'server_settings',
-                  (_) => const ServerSettingsScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.bookServers,
+            icon: Icons.dns_outlined,
+            subtitle: l10n.settingsServerSyncSubtitle,
           ),
           const Divider(),
 
           // ── Appearance ──
           SettingsSectionHeader(title: l10n.settingsSectionAppearance),
-          ListTile(
-            leading: Icon(
-              _themeModeIcon(themeMode),
-              color: theme.colorScheme.primary,
+          SettingLinkRow(
+            SettingId.theme,
+            icon: _themeModeIcon(themeMode),
+            subtitle: themeModeLabel(l10n, themeMode),
+            onTap: () => _showThemeModePicker(themeMode),
+          ),
+          toggle(
+            SettingId.pureBlack,
+            icon: Icons.contrast,
+            subtitle: l10n.settingsPureBlackSubtitle,
+            value: ref.watch(pureBlackProvider),
+            onChanged: ref.read(pureBlackProvider.notifier).setPureBlack,
+          ),
+          SettingLinkRow(
+            SettingId.colorTheme,
+            icon: Icons.palette_outlined,
+            iconColor: colorTheme.seedColor,
+            subtitle: colorThemeLabel(l10n, colorTheme),
+            onTap: () => _showColorThemePicker(colorTheme),
+          ),
+          SettingLinkRow(
+            SettingId.libraryColumns,
+            icon: Icons.grid_view_outlined,
+            subtitle: _libraryColumnsLabel(l10n, libraryColumns),
+            onTap: () => showSettingsOptionPickerSheet(
+              context: context,
+              title: l10n.settingsLibraryColumnsTitle,
+              values: libraryColumnChoices,
+              selected: libraryColumns,
+              labelOf: (columns) => _libraryColumnsLabel(l10n, columns),
+              onSelected: ref.read(libraryColumnsProvider.notifier).setColumns,
             ),
-            title: Text(l10n.settingsThemeTitle),
-            subtitle: Text(_themeModeLabel(l10n, themeMode)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _showThemeModePicker(themeMode);
-            },
-          ),
-          SwitchListTile(
-            secondary: Icon(Icons.contrast, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsPureBlackTitle),
-            subtitle: Text(l10n.settingsPureBlackSubtitle),
-            value: pureBlack,
-            onChanged: (value) {
-              AppHaptics.light();
-              ref.read(pureBlackProvider.notifier).setPureBlack(value);
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.palette_outlined, color: colorTheme.seedColor),
-            title: Text(l10n.settingsColorThemeTitle),
-            subtitle: Text(_colorThemeLabel(l10n, colorTheme)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _showColorThemePicker(colorTheme);
-            },
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.grid_view_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsLibraryColumnsTitle),
-            subtitle: Text(_libraryColumnsLabel(l10n, libraryColumns)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              showSettingsOptionPickerSheet(
-                context: context,
-                title: l10n.settingsLibraryColumnsTitle,
-                values: libraryColumnChoices,
-                selected: libraryColumns,
-                labelOf: (columns) => _libraryColumnsLabel(l10n, columns),
-                onSelected: ref
-                    .read(libraryColumnsProvider.notifier)
-                    .setColumns,
-              );
-            },
           ),
           const Divider(),
 
           // ── General ──
           SettingsSectionHeader(title: l10n.settingsSectionGeneral),
-          ListTile(
-            leading: Icon(
-              Icons.translate_outlined,
-              color: theme.colorScheme.primary,
+          SettingLinkRow(
+            SettingId.appLanguage,
+            icon: Icons.translate_outlined,
+            subtitle: _currentAppLanguageLabel(
+              l10n,
+              appLanguage,
+              Localizations.localeOf(context),
             ),
-            title: Text(l10n.settingsAppLanguageTitle),
-            subtitle: Text(
-              _currentAppLanguageLabel(l10n, appLanguage, resolvedLocale),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _showAppLanguagePicker(appLanguage);
-            },
+            onTap: () => _showAppLanguagePicker(appLanguage),
           ),
-          ListTile(
-            leading: Icon(
-              Icons.home_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsStartupScreenTitle),
-            subtitle: Text(_startupScreenLabel(l10n, startupScreen)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              _showStartupScreenPicker(startupScreen);
-            },
+          SettingLinkRow(
+            SettingId.startupScreen,
+            icon: Icons.home_outlined,
+            subtitle: startupScreenLabel(l10n, startupScreen),
+            onTap: () => _showStartupScreenPicker(startupScreen),
           ),
-          ListTile(
-            leading: Icon(
-              Icons.call_to_action_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsNavBarTitle),
-            subtitle: Text(
-              homeTabs.visible
-                  .map((tab) => tab.label(l10n))
-                  .join(l10n.commonListSeparator),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'navigation_bar',
-                  (_) => const NavigationBarSettingsScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.navigationBar,
+            icon: Icons.call_to_action_outlined,
+            subtitle: homeTabs.visible
+                .map((tab) => tab.label(l10n))
+                .join(l10n.commonListSeparator),
           ),
-          ListTile(
-            leading: Icon(
-              Icons.backup_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsBackupRestoreTitle),
-            subtitle: Text(l10n.settingsBackupRestoreSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(context).push(
-                namedRoute(
-                  'backup_settings',
-                  (_) => const BackupSettingsScreen(),
-                ),
-              );
-            },
+          SettingLinkRow(
+            SettingId.backupAndRestore,
+            icon: Icons.backup_outlined,
+            subtitle: l10n.settingsBackupRestoreSubtitle,
           ),
-          if (defaultTargetPlatform == TargetPlatform.android)
-            SwitchListTile(
-              secondary: Icon(
-                Icons.memory_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: Text(l10n.settingsLowRamModeTitle),
-              subtitle: Text(l10n.settingsLowRamModeSubtitle),
-              value: lowRamMode,
-              onChanged: (value) {
-                AppHaptics.light();
-                setLowRamMode(context, ref, on: value, source: 'settings');
-              },
+          if (SettingId.lowRamMode.isShown(ref))
+            toggle(
+              SettingId.lowRamMode,
+              icon: Icons.memory_outlined,
+              subtitle: l10n.settingsLowRamModeSubtitle,
+              value: ref.watch(lowRamModeProvider),
+              onChanged: (value) =>
+                  setLowRamMode(context, ref, on: value, source: 'settings'),
             ),
           const Divider(),
 
@@ -376,7 +225,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             SettingsSectionHeader(title: l10n.settingsSectionHiddenTabs),
             for (final tab in homeTabs.missingPages)
               ListTile(
-                leading: Icon(tab.icon, color: theme.colorScheme.primary),
+                leading: Icon(tab.icon, color: primary),
                 title: Text(tab.pageTitle(l10n)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -389,78 +238,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // ── Feedback & About ──
           SettingsSectionHeader(title: l10n.settingsSectionAboutFeedback),
-          ListTile(
-            leading: Icon(
-              Icons.feedback_outlined,
-              color: theme.colorScheme.primary,
+          SettingLinkRow(
+            SettingId.sendFeedback,
+            icon: Icons.feedback_outlined,
+            subtitle: l10n.settingsSendFeedbackSubtitle,
+            onTap: _sendFeedback,
+          ),
+          SettingLinkRow(
+            SettingId.rateMekuru,
+            icon: Icons.star_outline,
+            subtitle: l10n.settingsRateMekuruSubtitle,
+            trailing: website,
+            onTap: () => InAppReview.instance.openStoreListing(
+              appStoreId: AppLinks.appStoreId,
             ),
-            title: Text(l10n.feedbackTitle),
-            subtitle: Text(l10n.settingsSendFeedbackSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              AppHaptics.light();
-              final result = await Navigator.of(context).push<bool>(
-                namedRoute('feedback', (_) => const FeedbackScreen()),
-              );
-              if (!context.mounted) return;
-              if (result == true) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(l10n.settingsFeedbackThanks),
-                    behavior: SnackBarBehavior.floating,
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              } else if (result == false) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(l10n.settingsFeedbackFailed),
-                    behavior: SnackBarBehavior.floating,
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
-              }
-            },
           ),
-          ListTile(
-            leading: Icon(Icons.star_outline, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsRateMekuruTitle),
-            subtitle: Text(l10n.settingsRateMekuruSubtitle),
-            trailing: const Icon(Icons.open_in_new, size: 20),
-            onTap: () {
-              AppHaptics.light();
-              InAppReview.instance.openStoreListing(
-                appStoreId: AppLinks.appStoreId,
-              );
-            },
+          SettingLinkRow(
+            SettingId.documentation,
+            icon: Icons.menu_book_outlined,
+            subtitle: l10n.settingsDocumentationSubtitle,
+            trailing: website,
+            onTap: () => openWebLink(AppLinks.documentation),
           ),
-          ListTile(
-            leading: Icon(
-              Icons.menu_book_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(l10n.settingsDocumentationTitle),
-            subtitle: Text(l10n.settingsDocumentationSubtitle),
-            trailing: const Icon(Icons.open_in_new, size: 20),
-            onTap: () {
-              AppHaptics.light();
-              launchUrl(
-                AppLinks.documentation,
-                mode: LaunchMode.externalApplication,
-              );
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
-            title: Text(l10n.settingsAboutMekuruTitle),
-            subtitle: Text(l10n.settingsAboutMekuruSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              AppHaptics.light();
-              Navigator.of(
-                context,
-              ).push(namedRoute('about', (_) => const AboutScreen()));
-            },
+          SettingLinkRow(
+            SettingId.aboutMekuru,
+            icon: Icons.info_outline,
+            subtitle: l10n.settingsAboutMekuruSubtitle,
           ),
           const SizedBox(height: 16),
         ],
@@ -470,25 +273,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ── Helpers ──
 
+  Future<void> _openPro() => openProUpgrade(context, source: 'settings');
+
+  Future<void> _sendFeedback() async {
+    final sent = await Navigator.of(
+      context,
+    ).push<bool>(namedRoute('feedback', (_) => const FeedbackScreen()));
+    if (!mounted || sent == null) return;
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent ? l10n.settingsFeedbackThanks : l10n.settingsFeedbackFailed,
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: sent ? 2 : 3),
+      ),
+    );
+  }
+
   static IconData _themeModeIcon(ThemeMode mode) => switch (mode) {
     ThemeMode.light => Icons.light_mode,
     ThemeMode.dark => Icons.dark_mode,
     ThemeMode.system => Icons.brightness_auto,
   };
-
-  static String _themeModeLabel(AppLocalizations l10n, ThemeMode mode) =>
-      switch (mode) {
-        ThemeMode.light => l10n.settingsThemeLight,
-        ThemeMode.dark => l10n.settingsThemeDark,
-        ThemeMode.system => l10n.settingsThemeSystemDefault,
-      };
-
-  static String _startupScreenLabel(
-    AppLocalizations l10n,
-    StartupScreen screen,
-  ) => screen == StartupScreen.lastRead
-      ? l10n.settingsStartupScreenLastRead
-      : screen.tab.label(l10n);
 
   static String _currentAppLanguageLabel(
     AppLocalizations l10n,
@@ -499,7 +307,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       AppLanguage.system => l10n.settingsAppLanguageSystemValue(
         language: _resolvedAppLanguageLabel(l10n, resolvedLocale),
       ),
-      _ => _appLanguageLabel(l10n, language),
+      _ => appLanguageLabel(l10n, language),
     };
   }
 
@@ -517,33 +325,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     };
   }
 
-  static String _appLanguageLabel(
-    AppLocalizations l10n,
-    AppLanguage language,
-  ) => switch (language) {
-    AppLanguage.system => l10n.settingsThemeSystemDefault,
-    AppLanguage.english => l10n.settingsAppLanguageEnglish,
-    AppLanguage.spanish => l10n.settingsAppLanguageSpanish,
-    AppLanguage.indonesian => l10n.settingsAppLanguageIndonesian,
-    AppLanguage.russian => l10n.settingsAppLanguageRussian,
-    AppLanguage.japanese => l10n.settingsAppLanguageJapanese,
-    AppLanguage.simplifiedChinese => l10n.settingsAppLanguageSimplifiedChinese,
-  };
-
-  static String _colorThemeLabel(AppLocalizations l10n, AppColorTheme theme) =>
-      switch (theme) {
-        AppColorTheme.mekuruRed => l10n.settingsColorThemeMekuruRed,
-        AppColorTheme.indigo => l10n.settingsColorThemeIndigo,
-        AppColorTheme.teal => l10n.settingsColorThemeTeal,
-        AppColorTheme.deepPurple => l10n.settingsColorThemeDeepPurple,
-        AppColorTheme.blue => l10n.settingsColorThemeBlue,
-        AppColorTheme.green => l10n.settingsColorThemeGreen,
-        AppColorTheme.orange => l10n.settingsColorThemeOrange,
-        AppColorTheme.pink => l10n.settingsColorThemePink,
-        AppColorTheme.blueGrey => l10n.settingsColorThemeBlueGrey,
-      };
-
-  String _libraryColumnsLabel(AppLocalizations l10n, int columns) =>
+  static String _libraryColumnsLabel(AppLocalizations l10n, int columns) =>
       columns == 0 ? l10n.settingsLibraryColumnsAuto : '$columns';
 
   void _showThemeModePicker(ThemeMode currentMode) {
@@ -554,7 +336,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: l10n.settingsThemeTitle,
       values: ThemeMode.values,
       selected: currentMode,
-      labelOf: (mode) => _themeModeLabel(l10n, mode),
+      labelOf: (mode) => themeModeLabel(l10n, mode),
       iconOf: _themeModeIcon,
       onSelected: (mode) =>
           ref.read(appThemeModeProvider.notifier).setThemeMode(mode),
@@ -569,7 +351,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: l10n.settingsAppLanguageTitle,
       values: AppLanguage.values,
       selected: currentLanguage,
-      labelOf: (language) => _appLanguageLabel(l10n, language),
+      labelOf: (language) => appLanguageLabel(l10n, language),
       onSelected: (language) =>
           ref.read(appLanguageProvider.notifier).setAppLanguage(language),
     );
@@ -604,7 +386,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   for (final option in AppColorTheme.values)
                     ListTile(
                       leading: Icon(Icons.circle, color: option.seedColor),
-                      title: Text(_colorThemeLabel(l10n, option)),
+                      title: Text(colorThemeLabel(l10n, option)),
                       trailing: currentTheme == option
                           ? Icon(
                               Icons.check,
@@ -640,7 +422,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         StartupScreen.lastRead,
       ],
       selected: current,
-      labelOf: (option) => _startupScreenLabel(l10n, option),
+      labelOf: (option) => startupScreenLabel(l10n, option),
       iconOf: _startupScreenIcon,
       onSelected: (option) =>
           ref.read(startupScreenProvider.notifier).setStartupScreen(option),

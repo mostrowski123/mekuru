@@ -87,6 +87,12 @@ final localOcrModelProvider = StreamProvider.autoDispose<OcrModelState>(
       : Stream.value(const OcrModelState({'supported': false})),
 );
 
+/// Whether this device can run on-device OCR. It never changes, so it is asked
+/// once, without the poll of [localOcrModelProvider].
+final localOcrSupportedProvider = FutureProvider<bool>(
+  (ref) async => (await LocalMangaOcr.modelState()).supported,
+);
+
 /// The native journal is polled, but launch feedback must not wait for a poll.
 /// This controller also owns cancellation while job creation is still in flight.
 class LocalOcrLaunch {

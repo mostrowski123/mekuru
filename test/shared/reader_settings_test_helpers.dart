@@ -4,6 +4,8 @@ import 'package:mekuru/features/manga/presentation/providers/pro_access_provider
 import 'package:mekuru/features/reader/data/models/reader_brightness_state.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
+import 'package:mekuru/features/settings/presentation/widgets/setting_anchor.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
@@ -64,22 +66,35 @@ Set<String> scopeBoxRows(WidgetTester tester, String box) => {
             matching: find.byWidgetPredicate((_) => true),
           )
           .evaluate())
-    ?switch (row.widget) {
-      SettingsSliderRow(:final label) => label,
-      SettingsSegmentedRow(:final label?) => label,
-      SettingsSegmentedRow(:final segments) =>
-        segments.map((s) => (s.label! as Text).data).join(' | '),
-      // A switch row is built from a ListTile, so it counts here too.
-      ListTile(title: Text(:final data?)) => data,
-      ListTile(title: SettingTitle(:final title)) => title,
-      _ => null,
-    },
+    ?settingRowTitle(row.widget),
 };
 
+/// The name of the setting whose row [widget] is; null for any other widget.
+String? settingRowTitle(Widget widget) => switch (widget) {
+  SettingsSliderRow(:final label) => label,
+  SettingsSegmentedRow(:final label?) => label,
+  SettingsSegmentedRow(:final segments) =>
+    segments.map((s) => (s.label! as Text).data).join(' | '),
+  // A switch row is built from a ListTile, so it counts here too.
+  ListTile(title: Text(:final data?)) => data,
+  ListTile(title: SettingTitle(:final title)) => title,
+  _ => null,
+};
+
+/// The settings whose rows a page's list holds, in order, those too far down
+/// to be built included.
+List<SettingId> settingsInList(WidgetTester tester) => [
+  for (final child
+      in (tester.widget<ListView>(find.byType(ListView)).childrenDelegate
+              as SliverChildListDelegate)
+          .children)
+    if (child is SettingAnchor) child.id,
+];
+
 /// Shows a whole settings page or sheet at once.
-void useTallView(WidgetTester tester) {
+void useTallView(WidgetTester tester, {double height = 3000}) {
   tester.view
-    ..physicalSize = const Size(800, 3000)
+    ..physicalSize = Size(800, height)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }

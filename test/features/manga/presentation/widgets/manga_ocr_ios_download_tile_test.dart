@@ -5,11 +5,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:local_manga_ocr/local_manga_ocr.dart';
 import 'package:mekuru/core/platform/network_status.dart';
 import 'package:mekuru/features/manga/data/services/ndl_text_model.dart';
 import 'package:mekuru/features/manga/presentation/providers/local_ocr_providers.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_ocr_ios_download_tile.dart';
+import 'package:mekuru/features/settings/data/models/setting_id.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/shared/downloads/download.dart' show DownloadKind;
@@ -23,6 +23,7 @@ import '../../../../shared/fake_download_notifiers.dart';
 import '../../../../shared/fake_path_provider.dart';
 import '../../../../shared/free_space_fakes.dart';
 import '../../../../shared/loopback_http.dart';
+import '../../../../shared/reader_settings_test_helpers.dart';
 import '../../../../test_app.dart';
 
 void main() {
@@ -384,13 +385,8 @@ void main() {
         ProviderScope(
           overrides: [
             ...fakeDownloadNotifierOverrides(<String>[]),
-            localOcrModelProvider.overrideWith(
-              (ref) => Stream.value(
-                OcrModelState({
-                  'supported': onDeviceSupported,
-                  'installed': false,
-                }),
-              ),
+            localOcrSupportedProvider.overrideWith(
+              (ref) async => onDeviceSupported,
             ),
           ],
           child: buildLocalizedTestApp(home: const DownloadsScreen()),
@@ -400,20 +396,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // The list builds lazily and these tiles sit at its end.
-    Iterable<Type> tiles(WidgetTester tester) =>
-        (tester.widget<ListView>(find.byType(ListView)).childrenDelegate
-                as SliverChildListDelegate)
-            .children
-            .map((child) => child.runtimeType);
-
     testWidgets('on Android only where on-device OCR runs', (tester) async {
       await pumpDownloads(tester, onDeviceSupported: false);
-      expect(tiles(tester), isNot(contains(NdlTextModelDownloadTile)));
+      expect(
+        settingsInList(tester),
+        isNot(contains(SettingId.scannedBookReader)),
+      );
 
       await tester.pumpWidget(const SizedBox());
       await pumpDownloads(tester, onDeviceSupported: true);
-      expect(tiles(tester), contains(NdlTextModelDownloadTile));
+      expect(settingsInList(tester), contains(SettingId.scannedBookReader));
     });
 
     testWidgets('on iOS always, next to the manga-ocr pack', (tester) async {
@@ -421,11 +413,8 @@ void main() {
       try {
         await pumpDownloads(tester, onDeviceSupported: false);
         expect(
-          tiles(tester),
-          containsAllInOrder([
-            MangaOcrIosDownloadTile,
-            NdlTextModelDownloadTile,
-          ]),
+          settingsInList(tester),
+          containsAllInOrder([SettingId.mangaOcr, SettingId.scannedBookReader]),
         );
       } finally {
         debugDefaultTargetPlatformOverride = null;

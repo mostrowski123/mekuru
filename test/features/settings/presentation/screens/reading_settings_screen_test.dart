@@ -132,6 +132,20 @@ void main() {
     }
   });
 
+  testWidgets('Sepia Intensity is there only in the sepia color mode', (
+    tester,
+  ) async {
+    useTallView(tester);
+    final container = await _pumpScreen(tester, const EpubSettingsScreen());
+    expect(find.text('Sepia Intensity'), findsNothing);
+
+    container
+        .read(readerSettingsProvider.notifier)
+        .setColorMode(ColorMode.sepia);
+    await tester.pumpAndSettle();
+    expect(find.text('Sepia Intensity'), findsOneWidget);
+  });
+
   testWidgets('scroll view writes through and disables split text', (
     tester,
   ) async {
