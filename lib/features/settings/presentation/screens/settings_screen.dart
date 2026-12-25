@@ -8,6 +8,7 @@ import 'package:mekuru/core/platform/capabilities.dart';
 import 'package:mekuru/features/ankidroid/presentation/providers/ankidroid_providers.dart';
 import 'package:mekuru/features/ankidroid/presentation/screens/ankidroid_settings_screen.dart';
 import 'package:mekuru/features/dictionary/presentation/screens/dictionary_manager_screen.dart';
+import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
@@ -52,6 +53,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final pureBlack = ref.watch(pureBlackProvider);
     final libraryColumns = ref.watch(libraryColumnsProvider);
     final homeTabs = ref.watch(homeTabsProvider);
+    final isPro = proUnlockedValue(ref.watch(proUnlockedProvider));
     final startupScreen = ref.watch(effectiveStartupScreenProvider);
     final lowRamMode = ref.watch(lowRamModeProvider);
     final (wanikaniLinked, wanikaniUsername) = ref.watch(
@@ -92,7 +94,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               color: theme.colorScheme.primary,
             ),
             title: Text(l10n.proTitle),
-            subtitle: Text(l10n.settingsProSubtitle),
+            subtitle: Text(
+              isPro ? l10n.proActiveTitle : l10n.settingsProSubtitle,
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               AppHaptics.light();

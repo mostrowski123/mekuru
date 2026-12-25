@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/settings/presentation/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,10 +11,13 @@ import '../../../../test_app.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> pumpSettings(WidgetTester tester) async {
+  Future<void> pumpSettings(WidgetTester tester, {bool pro = false}) async {
     useTallView(tester);
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          proUnlockedProvider.overrideWith(() => FakeProUnlockedNotifier(pro)),
+        ],
         child: buildLocalizedTestApp(home: const SettingsScreen()),
       ),
     );
@@ -33,4 +37,20 @@ void main() {
       ['Reader Settings', 'Pro', 'Manage Dictionaries', 'Downloads'],
     );
   }, variant: TargetPlatformVariant.mobile());
+
+  for (final (pro, subtitle) in [
+    (false, 'Unlock auto-crop, book highlights, and manga OCR'),
+    (true, 'You have Mekuru Pro'),
+  ]) {
+    testWidgets('the Pro row says "$subtitle"', (tester) async {
+      await pumpSettings(tester, pro: pro);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Pro'),
+          matching: find.text(subtitle),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 }
