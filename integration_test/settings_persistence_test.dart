@@ -131,7 +131,7 @@ void main() {
     },
   );
 
-  testWidgets('reading subpage font size change persists to reader storage', (
+  testWidgets('EPUB page font size change persists to reader storage', (
     tester,
   ) async {
     final db = createTestDatabase();
@@ -147,8 +147,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Drill into the Reading subpage from the main settings screen. On
-    // CI's 320x640 screen its tile is below the fold.
+    // Drill into Reader Settings from the main settings screen. On CI's
+    // 320x640 screen its tile is below the fold.
     final readingTile = find.text(l10n.settingsReadingSubtitle);
     await tester.scrollUntilVisible(
       readingTile,
@@ -158,9 +158,10 @@ void main() {
     await tester.pump();
     await tester.tap(readingTile);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.settingsReadingSectionShared), findsOneWidget);
+    await tester.tap(find.text(l10n.settingsReadingSectionEpub));
+    await tester.pumpAndSettle();
 
-    // Drag the font size slider (the first slider on the subpage).
+    // Drag the font size slider (the first slider on the EPUB page).
     await tester.drag(find.byType(Slider).first, const Offset(80, 0));
     await tester.pumpAndSettle();
 
