@@ -94,6 +94,70 @@ void main() {
     await closeRecordedReader(tester);
   });
 
+  // Opens the book as far as the page having been sent it, and returns what
+  // the page is sent from there until the book shows and settles.
+  Future<List<String>> sentWhileLoading(
+    WidgetTester tester,
+    void Function(ReaderSettingsNotifier) change,
+  ) async {
+    final container = await openRecordedReader(
+      tester,
+      db: db,
+      book: recordedBook(tempDir),
+      settings: const ReaderSettings(),
+      loaded: false,
+    );
+    bool sent() => webView.sent.any((js) => js.startsWith('loadBook('));
+    for (var i = 0; i < 50 && !sent(); i++) {
+      // The book file is read with real file IO.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(sent(), isTrue);
+    webView.sent.clear();
+
+    change(container.read(readerSettingsProvider.notifier));
+    await tester.pump();
+    readerViewer(tester).onLoaded!();
+    await tester.pump(const Duration(seconds: 1));
+    final calls = [for (final js in webView.sent) js.split('(').first];
+    await closeRecordedReader(tester);
+    return calls;
+  }
+
+  group('a setting changed while the book loads reaches the page once it '
+      'shows:', () {
+    for (final (name, change, call)
+        in <(String, void Function(ReaderSettingsNotifier), String)>[
+          ('font size', (s) => s.setFontSize(30), 'setFontSize'),
+          ('margins', (s) => s.setHorizontalPadding(60), 'setMargins'),
+          ('line spacing', (s) => s.setLineHeight(2), 'updateTheme'),
+          ('color', (s) => s.setColorMode(ColorMode.dark), 'updateTheme'),
+          (
+            'furigana',
+            (s) => s.setFuriganaMode(FuriganaMode.all),
+            'setFuriganaMode',
+          ),
+          (
+            'small kana',
+            (s) => s.setSmallKanaFurigana(true),
+            'setSmallKanaFurigana',
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        expect(await sentWhileLoading(tester, change), contains(call));
+      });
+    }
+  });
+
+  testWidgets('a book opened with no change is sent no setting again', (
+    tester,
+  ) async {
+    expect(await sentWhileLoading(tester, (_) {}), ['setDisableLinks']);
+  });
+
   // A Japanese book's page reads right to left: its next page is on the
   // left. Taps beside the page need it held sideways on an iPhone.
   group('until the new viewer comes, the page on screen decides what input '

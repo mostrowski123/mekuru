@@ -168,6 +168,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// ([_startViewer]); null while the book file is being found.
   ViewerSession? _viewer;
 
+  /// The settings when [_viewer] was started. What it was sent is these, or
+  /// newer.
+  ReaderSettings _viewerSettings = const ReaderSettings();
+
   /// The book shows (see [ViewerSession.isLoaded]).
   bool get _bookShown => _viewer?.isLoaded ?? false;
 
@@ -434,54 +438,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _syncViewer();
       }
 
-      if (previous.fontSize != next.fontSize && _bookShown) {
-        _epubController.setFontSize(next.fontSize);
-      }
+      // While the viewer loads, onLoaded picks the change up.
+      if (_bookShown) _pushChanges(previous, next);
 
-      final marginsChanged =
-          previous.horizontalPadding != next.horizontalPadding ||
-          previous.verticalPadding != next.verticalPadding;
-      if (marginsChanged && _bookShown) {
-        _epubController.setMargins(
-          next.horizontalPadding,
-          next.verticalPadding,
-        );
-      }
-
-      final spacingChanged =
-          previous.lineHeight != next.lineHeight ||
-          previous.letterSpacing != next.letterSpacing;
-      if (spacingChanged && _bookShown) _relayoutWithTheme(next);
-
-      if (previous.disableLinks != next.disableLinks && _bookShown) {
-        _epubController.setDisableLinks(next.disableLinks);
-      }
-
-      if (previous.smallKanaFurigana != next.smallKanaFurigana && _bookShown) {
-        _epubController.setSmallKanaFurigana(next.smallKanaFurigana);
-      }
-
-      // A JLPT-level change while in aboveLevel re-pushes the mode: the JS
-      // side clears its annotation cache and re-processes on that call.
-      final furiganaChanged =
-          previous.furiganaMode != next.furiganaMode ||
-          (next.furiganaMode == FuriganaMode.aboveLevel &&
-              previous.furiganaJlptLevel != next.furiganaJlptLevel);
-      if (furiganaChanged && _bookShown) {
-        _epubController.setFuriganaMode(next.furiganaMode.storageValue);
-      }
-
-      final colorChanged =
-          previous.colorMode != next.colorMode ||
-          (next.colorMode == ColorMode.sepia &&
-              previous.sepiaIntensity != next.sepiaIntensity);
-      if (colorChanged && _bookShown) _pushTheme(next);
       // The choice in effect: removing an added font while a built-in one
       // is in use changes the settings but not what the page shows.
       final fontChanged =
           previous.fontFamily != next.fontFamily ||
           _fontChoice(previous) != _fontChoice(next);
-      // While the viewer loads or rebuilds, onLoaded picks the change up.
+      // The same goes for a font, and while the viewer is being replaced.
       if (_viewer case final viewer?
           when fontChanged && viewer.isLoaded && !viewer.isReplacing) {
         _queueFontChange();
@@ -769,10 +734,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (_userFontChoice != _fontChoice(ref.read(readerSettingsProvider))) {
       _queueFontChange();
     }
+    // Nor was any other setting.
+    final settings = ref.read(readerSettingsProvider);
+    _pushChanges(_viewerSettings, settings);
     _restoreHighlights();
-    // Sync disableLinks setting to the JS bridge
-    final s = ref.read(readerSettingsProvider);
-    _epubController.setDisableLinks(s.disableLinks);
+    // The book is loaded without this one.
+    _epubController.setDisableLinks(settings.disableLinks);
   }
 
   /// [trusted]: epub.js has locations; before that, percentage is 0.
@@ -935,6 +902,46 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     pureBlack: ref.read(pureBlackProvider),
   );
 
+  /// Tells the page what changed from [previous] to [next]. A new layout
+  /// ([_syncViewer]) and a new font ([_queueFontChange]) take more than that.
+  void _pushChanges(ReaderSettings previous, ReaderSettings next) {
+    if (previous.fontSize != next.fontSize) {
+      _epubController.setFontSize(next.fontSize);
+    }
+
+    if (previous.horizontalPadding != next.horizontalPadding ||
+        previous.verticalPadding != next.verticalPadding) {
+      _epubController.setMargins(next.horizontalPadding, next.verticalPadding);
+    }
+
+    if (previous.lineHeight != next.lineHeight ||
+        previous.letterSpacing != next.letterSpacing) {
+      _relayoutWithTheme(next);
+    }
+
+    if (previous.disableLinks != next.disableLinks) {
+      _epubController.setDisableLinks(next.disableLinks);
+    }
+
+    if (previous.smallKanaFurigana != next.smallKanaFurigana) {
+      _epubController.setSmallKanaFurigana(next.smallKanaFurigana);
+    }
+
+    // A JLPT-level change while in aboveLevel re-pushes the mode: the JS
+    // side clears its annotation cache and re-processes on that call.
+    if (previous.furiganaMode != next.furiganaMode ||
+        (next.furiganaMode == FuriganaMode.aboveLevel &&
+            previous.furiganaJlptLevel != next.furiganaJlptLevel)) {
+      _epubController.setFuriganaMode(next.furiganaMode.storageValue);
+    }
+
+    if (previous.colorMode != next.colorMode ||
+        (next.colorMode == ColorMode.sepia &&
+            previous.sepiaIntensity != next.sepiaIntensity)) {
+      _pushTheme(next);
+    }
+  }
+
   void _pushTheme(ReaderSettings s) {
     final theme = _readerTheme(s);
     _epubController.updateTheme(
@@ -1044,10 +1051,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// layout the settings ask for now. Runs inside setState.
   void _startViewer() {
     _viewer?.retire();
+    _viewerSettings = ref.read(readerSettingsProvider);
     // It starts knowing nothing: until its own locations arrive, its
     // relocations report progress 0 and are not trusted.
     _viewer = ViewerSession(
-      viewerLayoutOf(ref.read(readerSettingsProvider)),
+      viewerLayoutOf(_viewerSettings),
       (
         loaded: _onViewerLoaded,
         locationsReady: _maybeApplyRemoteProgress,
