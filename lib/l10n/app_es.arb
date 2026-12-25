@@ -1102,24 +1102,9 @@
   "@settingsKeepScreenOnSubtitle": {
     "description": "Subtitle for the keep-screen-on setting."
   },
-  "settingsHorizontalMarginValue": "Margen horizontal: {pixels}px",
-  "@settingsHorizontalMarginValue": {
-    "description": "Label showing the horizontal reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsVerticalMarginValue": "Margen vertical: {pixels}px",
-  "@settingsVerticalMarginValue": {
-    "description": "Label showing the vertical reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
+  "settingsHorizontalMarginTitle": "Margen horizontal",
+  "settingsVerticalMarginTitle": "Margen vertical",
+  "settingsPixelsValue": "{pixels} px",
   "settingsLineSpacingTitle": "Interlineado",
   "settingsLetterSpacingTitle": "Espaciado entre letras",
   "settingsSpacingBook": "Del libro",

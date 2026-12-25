@@ -1070,13 +1070,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsKeepScreenOnSubtitle => '阅读时防止屏幕休眠';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return '左右边距：${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => '左右边距';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return '上下边距：${pixels}px';
+  String get settingsVerticalMarginTitle => '上下边距';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override
@@ -5779,13 +5780,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get settingsKeepScreenOnSubtitle => '阅读时防止屏幕休眠';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return '左右边距：${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => '左右边距';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return '上下边距：${pixels}px';
+  String get settingsVerticalMarginTitle => '上下边距';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

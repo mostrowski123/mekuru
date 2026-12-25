@@ -1102,24 +1102,9 @@
   "@settingsKeepScreenOnSubtitle": {
     "description": "Subtitle for the keep-screen-on setting."
   },
-  "settingsHorizontalMarginValue": "Margin Horizontal: {pixels}px",
-  "@settingsHorizontalMarginValue": {
-    "description": "Label showing the horizontal reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsVerticalMarginValue": "Margin Vertikal: {pixels}px",
-  "@settingsVerticalMarginValue": {
-    "description": "Label showing the vertical reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
+  "settingsHorizontalMarginTitle": "Margin Horizontal",
+  "settingsVerticalMarginTitle": "Margin Vertikal",
+  "settingsPixelsValue": "{pixels} px",
   "settingsLineSpacingTitle": "Spasi Baris",
   "settingsLetterSpacingTitle": "Spasi Huruf",
   "settingsSpacingBook": "Bawaan buku",

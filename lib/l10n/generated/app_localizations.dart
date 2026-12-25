@@ -1958,17 +1958,23 @@ abstract class AppLocalizations {
   /// **'Prevent screen from sleeping while reading'**
   String get settingsKeepScreenOnSubtitle;
 
-  /// Label showing the horizontal reader margin.
+  /// Title of the slider for the space left and right of the text in the EPUB reader.
   ///
   /// In en, this message translates to:
-  /// **'Horizontal Margin: {pixels}px'**
-  String settingsHorizontalMarginValue({required int pixels});
+  /// **'Horizontal Margin'**
+  String get settingsHorizontalMarginTitle;
 
-  /// Label showing the vertical reader margin.
+  /// Title of the slider for the space above and below the text in the EPUB reader.
   ///
   /// In en, this message translates to:
-  /// **'Vertical Margin: {pixels}px'**
-  String settingsVerticalMarginValue({required int pixels});
+  /// **'Vertical Margin'**
+  String get settingsVerticalMarginTitle;
+
+  /// Value label showing a size in pixels, after the name of its slider.
+  ///
+  /// In en, this message translates to:
+  /// **'{pixels} px'**
+  String settingsPixelsValue({required int pixels});
 
   /// Title of the EPUB line spacing slider in Reader Settings.
   ///

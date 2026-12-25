@@ -1119,13 +1119,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsKeepScreenOnSubtitle => 'Cegah layar mati saat membaca';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return 'Margin Horizontal: ${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => 'Margin Horizontal';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return 'Margin Vertikal: ${pixels}px';
+  String get settingsVerticalMarginTitle => 'Margin Vertikal';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

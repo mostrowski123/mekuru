@@ -1127,13 +1127,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Evitar que la pantalla se apague mientras lees';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return 'Margen horizontal: ${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => 'Margen horizontal';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return 'Margen vertical: ${pixels}px';
+  String get settingsVerticalMarginTitle => 'Margen vertical';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

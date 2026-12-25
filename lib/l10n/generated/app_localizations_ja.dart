@@ -1088,13 +1088,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsKeepScreenOnSubtitle => '読書中は画面をスリープさせない';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return '左右の余白：${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => '左右の余白';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return '上下の余白：${pixels}px';
+  String get settingsVerticalMarginTitle => '上下の余白';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

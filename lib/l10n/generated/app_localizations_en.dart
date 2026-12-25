@@ -1113,13 +1113,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Prevent screen from sleeping while reading';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return 'Horizontal Margin: ${pixels}px';
-  }
+  String get settingsHorizontalMarginTitle => 'Horizontal Margin';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return 'Vertical Margin: ${pixels}px';
+  String get settingsVerticalMarginTitle => 'Vertical Margin';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

@@ -1102,24 +1102,9 @@
   "@settingsKeepScreenOnSubtitle": {
     "description": "Subtitle for the keep-screen-on setting."
   },
-  "settingsHorizontalMarginValue": "左右边距：{pixels}px",
-  "@settingsHorizontalMarginValue": {
-    "description": "Label showing the horizontal reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsVerticalMarginValue": "上下边距：{pixels}px",
-  "@settingsVerticalMarginValue": {
-    "description": "Label showing the vertical reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
-  },
+  "settingsHorizontalMarginTitle": "左右边距",
+  "settingsVerticalMarginTitle": "上下边距",
+  "settingsPixelsValue": "{pixels} px",
   "settingsLineSpacingTitle": "行距",
   "settingsLetterSpacingTitle": "字距",
   "settingsSpacingBook": "书籍默认",

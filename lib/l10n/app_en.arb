@@ -1428,18 +1428,17 @@
   "@settingsKeepScreenOnSubtitle": {
     "description": "Subtitle for the keep-screen-on setting."
   },
-  "settingsHorizontalMarginValue": "Horizontal Margin: {pixels}px",
-  "@settingsHorizontalMarginValue": {
-    "description": "Label showing the horizontal reader margin.",
-    "placeholders": {
-      "pixels": {
-        "type": "int"
-      }
-    }
+  "settingsHorizontalMarginTitle": "Horizontal Margin",
+  "@settingsHorizontalMarginTitle": {
+    "description": "Title of the slider for the space left and right of the text in the EPUB reader."
   },
-  "settingsVerticalMarginValue": "Vertical Margin: {pixels}px",
-  "@settingsVerticalMarginValue": {
-    "description": "Label showing the vertical reader margin.",
+  "settingsVerticalMarginTitle": "Vertical Margin",
+  "@settingsVerticalMarginTitle": {
+    "description": "Title of the slider for the space above and below the text in the EPUB reader."
+  },
+  "settingsPixelsValue": "{pixels} px",
+  "@settingsPixelsValue": {
+    "description": "Value label showing a size in pixels, after the name of its slider.",
     "placeholders": {
       "pixels": {
         "type": "int"

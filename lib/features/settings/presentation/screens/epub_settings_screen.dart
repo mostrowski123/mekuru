@@ -137,7 +137,8 @@ class EpubSettingsScreen extends ConsumerWidget {
                   _changed('sepia_intensity', (value * 100).round()),
             ),
           SettingsSliderRow(
-            label: l10n.settingsHorizontalMarginValue(
+            label: l10n.settingsHorizontalMarginTitle,
+            valueLabel: l10n.settingsPixelsValue(
               pixels: settings.horizontalPadding,
             ),
             value: settings.horizontalPadding.toDouble(),
@@ -149,7 +150,8 @@ class EpubSettingsScreen extends ConsumerWidget {
                 _changed('horizontal_margin', value.round()),
           ),
           SettingsSliderRow(
-            label: l10n.settingsVerticalMarginValue(
+            label: l10n.settingsVerticalMarginTitle,
+            valueLabel: l10n.settingsPixelsValue(
               pixels: settings.verticalPadding,
             ),
             value: settings.verticalPadding.toDouble(),

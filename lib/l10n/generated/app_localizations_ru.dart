@@ -1124,13 +1124,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsKeepScreenOnSubtitle => 'Экран не гаснет во время чтения';
 
   @override
-  String settingsHorizontalMarginValue({required int pixels}) {
-    return 'Поля по горизонтали: $pixels px';
-  }
+  String get settingsHorizontalMarginTitle => 'Поля по горизонтали';
 
   @override
-  String settingsVerticalMarginValue({required int pixels}) {
-    return 'Поля по вертикали: $pixels px';
+  String get settingsVerticalMarginTitle => 'Поля по вертикали';
+
+  @override
+  String settingsPixelsValue({required int pixels}) {
+    return '$pixels px';
   }
 
   @override

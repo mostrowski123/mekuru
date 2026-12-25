@@ -117,6 +117,21 @@ void main() {
     },
   );
 
+  testWidgets('the margin rows show their value apart from their name', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, const EpubSettingsScreen());
+    for (final title in ['Horizontal Margin', 'Vertical Margin']) {
+      final row = find.widgetWithText(SettingsSliderRow, title);
+      await scrollSettingsTo(tester, row);
+      expect(
+        find.descendant(of: row, matching: find.textContaining(' px')),
+        findsOneWidget,
+        reason: title,
+      );
+    }
+  });
+
   testWidgets('scroll view writes through and disables split text', (
     tester,
   ) async {
