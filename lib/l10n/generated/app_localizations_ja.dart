@@ -1566,12 +1566,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readerBrightnessTitle => '明るさ';
 
   @override
-  String get readerSettingsSectionDisplay => '表示';
-
-  @override
-  String get readerSettingsSectionBehavior => '動作';
-
-  @override
   String get readerFuriganaTitle => 'ふりがな';
 
   @override
@@ -1600,16 +1594,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'ふりがなの小書き仮名を普通の大きさで印刷した古い本があり、「一緒」のふりがなが「いつしよ」になります。オンにすると、本のふりがながMekuruの読みと一致したときは「いっしょ」と表示します。本のファイルは変更されません。';
 
   @override
-  String get readerAllSettingsTooltip => 'すべての設定';
+  String get readerOnlyThisBook => 'この本のみ';
 
   @override
-  String get mangaSettingsSectionReading => '読書';
-
-  @override
-  String get mangaSettingsSectionImage => '画像';
-
-  @override
-  String get mangaSettingsSectionLookup => '辞書検索';
+  String get readerAllSettings => 'すべての設定';
 
   @override
   String get mangaViewModeTitle => '表示モード';
@@ -1692,9 +1680,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get readerScrollViewSubtitle => 'ページをめくらず、章をスクロールして読む';
-
-  @override
-  String get readerThisBook => 'この本';
 
   @override
   String get readerReadingDirectionTitle => '読む方向';
@@ -2135,9 +2120,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String ankidroidReassignFieldTo({required String source}) {
     return '「$source」の移動先：';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => 'リーダー設定';
 
   @override
   String get mangaViewModeSingle => '単ページ';

@@ -2717,7 +2717,7 @@ abstract class AppLocalizations {
   /// **'Highlights'**
   String get readerHighlightsTooltip;
 
-  /// Title for the reader quick settings sheet.
+  /// Title of the settings sheet that opens over a book, in the EPUB and the manga reader.
   ///
   /// In en, this message translates to:
   /// **'Quick Settings'**
@@ -2735,19 +2735,7 @@ abstract class AppLocalizations {
   /// **'Brightness'**
   String get readerBrightnessTitle;
 
-  /// Section header in the reader quick settings sheets for visual settings (font size, brightness, colors).
-  ///
-  /// In en, this message translates to:
-  /// **'Display'**
-  String get readerSettingsSectionDisplay;
-
-  /// Section header in the EPUB quick settings sheet for behavioral settings (text splitting, links).
-  ///
-  /// In en, this message translates to:
-  /// **'Behavior'**
-  String get readerSettingsSectionBehavior;
-
-  /// Label for the furigana display mode control in the EPUB quick settings sheet.
+  /// Label of the furigana mode row in the EPUB quick settings sheet and on the EPUB settings page, where it is also the section header.
   ///
   /// In en, this message translates to:
   /// **'Furigana'**
@@ -2801,29 +2789,17 @@ abstract class AppLocalizations {
   /// **'Some older books print furigana in full-size kana, so 一緒 reads いつしよ. With this on, Mekuru shows いっしょ when its own reading of the word agrees. The book file isn\'t changed.'**
   String get readerSmallKanaFuriganaInfo;
 
-  /// Tooltip for the button in the reader quick settings sheets that opens the full reading settings screen.
+  /// Label of the box in the reader quick settings sheets with the settings that change only the open book. The other box is settingsReadingSectionShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this book'**
+  String get readerOnlyThisBook;
+
+  /// Last row of the reader quick settings sheets: opens the settings page of the EPUB or the manga reader.
   ///
   /// In en, this message translates to:
   /// **'All settings'**
-  String get readerAllSettingsTooltip;
-
-  /// Section header in the manga quick settings sheet for reading behavior (direction, page-turn zones).
-  ///
-  /// In en, this message translates to:
-  /// **'Reading'**
-  String get mangaSettingsSectionReading;
-
-  /// Section header in the manga quick settings sheet for image processing settings (auto-crop).
-  ///
-  /// In en, this message translates to:
-  /// **'Image'**
-  String get mangaSettingsSectionImage;
-
-  /// Section header in the manga quick settings sheet for dictionary lookup settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Lookup'**
-  String get mangaSettingsSectionLookup;
+  String get readerAllSettings;
 
   /// Label for the manga page layout control (single page, spread, or scroll).
   ///
@@ -2986,12 +2962,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Slide through each chapter instead of turning pages'**
   String get readerScrollViewSubtitle;
-
-  /// Label indicating a reader setting applies to the current book.
-  ///
-  /// In en, this message translates to:
-  /// **'This book'**
-  String get readerThisBook;
 
   /// Title for the per-book reading direction setting.
   ///
@@ -3727,12 +3697,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move \"{source}\" to:'**
   String ankidroidReassignFieldTo({required String source});
-
-  /// Title for the manga reader settings sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Reader Settings'**
-  String get mangaReaderSettingsTitle;
 
   /// Label for the single-page manga view mode.
   ///

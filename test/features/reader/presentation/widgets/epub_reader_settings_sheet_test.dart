@@ -5,7 +5,6 @@ import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/epub_reader_settings_sheet.dart';
-import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/wanikani/presentation/providers/wanikani_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
@@ -19,6 +18,7 @@ import '../../../../test_app.dart';
 Future<ProviderContainer> _pumpSheet(
   WidgetTester tester, {
   void Function(String, Object)? onSettingChanged,
+  VoidCallback? onOpenAllSettings,
   FakeWanikaniStorage? wanikaniStorage,
 }) async {
   final container = ProviderContainer(
@@ -38,6 +38,7 @@ Future<ProviderContainer> _pumpSheet(
         home: Scaffold(
           body: EpubReaderSettingsSheet(
             onSettingChanged: onSettingChanged ?? (_, _) {},
+            onOpenAllSettings: onOpenAllSettings ?? () {},
           ),
         ),
       ),
@@ -52,13 +53,30 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('renders the three section headers', (tester) async {
+  testWidgets('each box has its settings, and no others', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    addTearDown(tester.view.reset);
     await _pumpSheet(tester);
-    expect(find.text('This book'), findsOneWidget);
-    await scrollSettingsTo(tester, find.text('Display'));
-    expect(find.text('Display'), findsOneWidget);
-    await scrollSettingsTo(tester, find.text('Behavior'));
-    expect(find.text('Behavior'), findsOneWidget);
+
+    expect(scopeBoxRows(tester, 'All books'), [
+      'Font Size',
+      'Normal | Sepia | Dark',
+      'Brightness',
+      'Scroll View',
+      'Furigana',
+    ]);
+    expect(scopeBoxRows(tester, 'Only this book'), [
+      'Vertical Text',
+      'Reading Direction',
+    ]);
+  });
+
+  testWidgets('All settings leads to the rest', (tester) async {
+    var opened = 0;
+    await _pumpSheet(tester, onOpenAllSettings: () => opened++);
+    await scrollSettingsTo(tester, find.text('All settings'));
+    await tester.tap(find.text('All settings'));
+    expect(opened, 1);
   });
 
   testWidgets('furigana row shows the current mode, defaulting to Book', (
@@ -257,73 +275,20 @@ void main() {
     });
   }
 
-  testWidgets('split vertical text is disabled when vertical text is off', (
-    tester,
-  ) async {
-    final container = await _pumpSheet(tester);
-    container.read(readerSettingsProvider.notifier).setVerticalText(false);
-    await tester.pumpAndSettle();
-
-    final splitFinder = find.widgetWithText(
-      SettingsSwitchRow,
-      'Split Vertical Text',
-    );
-    await scrollSettingsTo(tester, splitFinder);
-    final splitRow = tester.widget<SettingsSwitchRow>(splitFinder);
-    expect(splitRow.onChanged, isNull);
-  });
-
-  testWidgets('scroll view toggles the setting and disables split text', (
-    tester,
-  ) async {
+  testWidgets('scroll view toggles the setting', (tester) async {
     final changes = <String>[];
     final container = await _pumpSheet(
       tester,
       onSettingChanged: (setting, value) => changes.add(setting),
     );
 
-    final scrollFinder = find.widgetWithText(SettingsSwitchRow, 'Scroll View');
-    await scrollSettingsTo(tester, scrollFinder);
-    await tester.tap(
-      find.descendant(of: scrollFinder, matching: find.byType(Switch)),
-    );
+    final row = find.widgetWithText(SettingsSwitchRow, 'Scroll View');
+    await scrollSettingsTo(tester, row);
+    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
     await tester.pumpAndSettle();
 
     expect(container.read(readerSettingsProvider).scrollView, isTrue);
     expect(changes, contains('scroll_view'));
-    final splitFinder = find.widgetWithText(
-      SettingsSwitchRow,
-      'Split Vertical Text',
-    );
-    await scrollSettingsTo(tester, splitFinder);
-    expect(tester.widget<SettingsSwitchRow>(splitFinder).onChanged, isNull);
-  });
-
-  testWidgets('two pages on wide screens is off and toggles the setting', (
-    tester,
-  ) async {
-    final changes = <String>[];
-    final container = await _pumpSheet(
-      tester,
-      onSettingChanged: (setting, value) => changes.add(setting),
-    );
-
-    final row = find.widgetWithText(
-      SettingsSwitchRow,
-      'Two pages on wide screens',
-    );
-    await scrollSettingsTo(tester, row);
-    expect(tester.widget<SettingsSwitchRow>(row).value, isFalse);
-    await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
-    await tester.pumpAndSettle();
-
-    expect(container.read(readerSettingsProvider).epubTwoPage, isTrue);
-    expect(changes, contains('epub_two_page'));
-
-    // Scroll view has no pages to put side by side.
-    container.read(readerSettingsProvider.notifier).setScrollView(true);
-    await tester.pumpAndSettle();
-    expect(tester.widget<SettingsSwitchRow>(row).onChanged, isNull);
   });
 
   testWidgets('changing font size reports telemetry with the setting name', (
@@ -335,62 +300,11 @@ void main() {
       onSettingChanged: (setting, value) => changes.add(setting),
     );
 
-    final fontSizeSlider = find.descendant(
-      of: find.ancestor(
-        of: find.text('Font Size'),
-        matching: find.byType(SettingsSliderRow),
-      ),
-      matching: find.byType(Slider),
-    );
-    await scrollSettingsTo(tester, find.text('Font Size'));
+    // The row shows an icon and a value; its name is for screen readers.
+    final fontSizeSlider = find.bySemanticsLabel('Font Size');
+    await scrollSettingsTo(tester, fontSizeSlider);
     await tester.drag(fontSizeSlider, const Offset(60, 0));
     await tester.pumpAndSettle();
     expect(changes, contains('font_size'));
-  });
-
-  testWidgets('the Font row shows the choice and opens the picker', (
-    tester,
-  ) async {
-    await _pumpSheet(tester);
-    final row = find.byKey(const Key('reader-font'));
-    await scrollSettingsTo(tester, row);
-    expect(
-      find.descendant(of: row, matching: find.text('Book default')),
-      findsOneWidget,
-    );
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(find.text('Add font…'), findsOneWidget);
-  });
-
-  testWidgets('display section labels the font and sizes the lookup text', (
-    tester,
-  ) async {
-    final changes = <String>[];
-    final container = await _pumpSheet(
-      tester,
-      onSettingChanged: (setting, value) => changes.add(setting),
-    );
-
-    await scrollSettingsTo(tester, find.text('Font'));
-    expect(find.text('Font'), findsOneWidget);
-
-    final lookupRow = find.ancestor(
-      of: find.text('Lookup Font Size'),
-      matching: find.byType(SettingsSliderRow),
-    );
-    await scrollSettingsTo(tester, lookupRow);
-    final slider = find.descendant(
-      of: lookupRow,
-      matching: find.byType(Slider),
-    );
-    await tester.drag(slider, const Offset(60, 0));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(lookupFontSizeProvider),
-      greaterThan(LookupFontSizeNotifier.defaultSize),
-    );
-    expect(changes, contains('lookup_font_size'));
   });
 }

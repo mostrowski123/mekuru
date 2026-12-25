@@ -1630,12 +1630,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get readerBrightnessTitle => 'Яркость';
 
   @override
-  String get readerSettingsSectionDisplay => 'Отображение';
-
-  @override
-  String get readerSettingsSectionBehavior => 'Поведение';
-
-  @override
   String get readerFuriganaTitle => 'Фуригана';
 
   @override
@@ -1664,16 +1658,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'В некоторых старых книгах фуригана набрана каной обычного размера, и 一緒 читается как いつしよ. С этой настройкой Mekuru показывает いっしょ, если так же читает это слово сам. Файл книги не меняется.';
 
   @override
-  String get readerAllSettingsTooltip => 'Все настройки';
+  String get readerOnlyThisBook => 'Только эта книга';
 
   @override
-  String get mangaSettingsSectionReading => 'Чтение';
-
-  @override
-  String get mangaSettingsSectionImage => 'Изображение';
-
-  @override
-  String get mangaSettingsSectionLookup => 'Поиск слов';
+  String get readerAllSettings => 'Все настройки';
 
   @override
   String get mangaViewModeTitle => 'Вид страниц';
@@ -1763,9 +1751,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get readerScrollViewSubtitle =>
       'Прокручивать главу целиком, а не листать страницы';
-
-  @override
-  String get readerThisBook => 'Эта книга';
 
   @override
   String get readerReadingDirectionTitle => 'Направление чтения';
@@ -2221,9 +2206,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String ankidroidReassignFieldTo({required String source}) {
     return 'Перенести «$source» в поле:';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => 'Настройки чтения';
 
   @override
   String get mangaViewModeSingle => 'Страница';

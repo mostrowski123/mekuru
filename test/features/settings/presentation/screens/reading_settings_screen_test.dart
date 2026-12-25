@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
+import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
 import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/both_readers_settings_screen.dart';
 import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
@@ -14,6 +16,7 @@ import 'package:mekuru/features/settings/presentation/screens/reading_settings_s
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../shared/fake_user_font_store.dart';
 import '../../../../shared/reader_settings_test_helpers.dart';
 import '../../../../test_app.dart';
 
@@ -27,6 +30,7 @@ Future<ProviderContainer> _pumpScreen(
       proUnlockedProvider.overrideWith(
         () => FakeProUnlockedNotifier(proUnlocked),
       ),
+      userFontStoreProvider.overrideWithValue(FakeUserFontStore()),
     ],
   );
   addTearDown(container.dispose);
@@ -251,6 +255,20 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('the Font row shows the choice and opens the picker', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, const EpubSettingsScreen());
+    final row = find.widgetWithText(ListTile, 'Font');
+    expect(
+      find.descendant(of: row, matching: find.text('Book default')),
+      findsOneWidget,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Add font…'), findsOneWidget);
+  });
+
   testWidgets('furigana is on the EPUB page, for every book', (tester) async {
     final container = await _pumpScreen(tester, const EpubSettingsScreen());
     final row = find.byKey(const Key('reader-furigana-mode'));
@@ -265,6 +283,17 @@ void main() {
       FuriganaMode.aboveLevel,
     );
     expect(find.text('Furigana for kanji above'), findsOneWidget);
+  });
+
+  testWidgets('the debug word overlay switches on the manga page', (
+    tester,
+  ) async {
+    final container = await _pumpScreen(tester, const MangaSettingsScreen());
+    final row = find.widgetWithText(SettingsSwitchRow, 'Debug Word Overlay');
+    await scrollSettingsTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(container.read(mangaDebugWordOverlayProvider), isTrue);
   });
 
   testWidgets('the manga page sets the view mode and direction of manga '

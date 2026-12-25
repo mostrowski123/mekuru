@@ -1619,12 +1619,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get readerBrightnessTitle => 'Kecerahan';
 
   @override
-  String get readerSettingsSectionDisplay => 'Tampilan';
-
-  @override
-  String get readerSettingsSectionBehavior => 'Perilaku';
-
-  @override
   String get readerFuriganaTitle => 'Furigana';
 
   @override
@@ -1653,16 +1647,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Beberapa buku lama mencetak furigana dengan kana berukuran penuh, sehingga 一緒 terbaca いつしよ. Jika ini aktif, Mekuru menampilkan いっしょ bila bacaannya sendiri untuk kata itu cocok. File buku tidak diubah.';
 
   @override
-  String get readerAllSettingsTooltip => 'Semua pengaturan';
+  String get readerOnlyThisBook => 'Hanya buku ini';
 
   @override
-  String get mangaSettingsSectionReading => 'Membaca';
-
-  @override
-  String get mangaSettingsSectionImage => 'Gambar';
-
-  @override
-  String get mangaSettingsSectionLookup => 'Pencarian';
+  String get readerAllSettings => 'Semua pengaturan';
 
   @override
   String get mangaViewModeTitle => 'Mode Tampilan';
@@ -1750,9 +1738,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get readerScrollViewSubtitle =>
       'Geser di sepanjang setiap bab, bukan membalik halaman';
-
-  @override
-  String get readerThisBook => 'Buku ini';
 
   @override
   String get readerReadingDirectionTitle => 'Arah Membaca';
@@ -2204,9 +2189,6 @@ class AppLocalizationsId extends AppLocalizations {
   String ankidroidReassignFieldTo({required String source}) {
     return 'Pindahkan \"$source\" ke:';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => 'Pengaturan Pembaca';
 
   @override
   String get mangaViewModeSingle => 'Tunggal';

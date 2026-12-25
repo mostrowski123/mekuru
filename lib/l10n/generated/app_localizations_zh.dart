@@ -1540,12 +1540,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerBrightnessTitle => '亮度';
 
   @override
-  String get readerSettingsSectionDisplay => '显示';
-
-  @override
-  String get readerSettingsSectionBehavior => '行为';
-
-  @override
   String get readerFuriganaTitle => '振假名';
 
   @override
@@ -1574,16 +1568,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '有些旧书用正常大小的假名印刷振假名，所以「一緒」读作 いつしよ。开启后，书中的振假名与 Mekuru 自己对该词的读音一致时，会显示为 いっしょ。书的文件不会被修改。';
 
   @override
-  String get readerAllSettingsTooltip => '所有设置';
+  String get readerOnlyThisBook => '仅本书';
 
   @override
-  String get mangaSettingsSectionReading => '阅读';
-
-  @override
-  String get mangaSettingsSectionImage => '图像';
-
-  @override
-  String get mangaSettingsSectionLookup => '查词';
+  String get readerAllSettings => '所有设置';
 
   @override
   String get mangaViewModeTitle => '浏览模式';
@@ -1665,9 +1653,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerScrollViewSubtitle => '滑动浏览每一章，而不是翻页';
-
-  @override
-  String get readerThisBook => '本书';
 
   @override
   String get readerReadingDirectionTitle => '阅读方向';
@@ -2102,9 +2087,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String ankidroidReassignFieldTo({required String source}) {
     return '将“$source”移至：';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => '阅读器设置';
 
   @override
   String get mangaViewModeSingle => '单页';
@@ -6274,12 +6256,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readerBrightnessTitle => '亮度';
 
   @override
-  String get readerSettingsSectionDisplay => '显示';
-
-  @override
-  String get readerSettingsSectionBehavior => '行为';
-
-  @override
   String get readerFuriganaTitle => '振假名';
 
   @override
@@ -6308,16 +6284,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '有些旧书用正常大小的假名印刷振假名，所以「一緒」读作 いつしよ。开启后，书中的振假名与 Mekuru 自己对该词的读音一致时，会显示为 いっしょ。书的文件不会被修改。';
 
   @override
-  String get readerAllSettingsTooltip => '所有设置';
+  String get readerOnlyThisBook => '仅本书';
 
   @override
-  String get mangaSettingsSectionReading => '阅读';
-
-  @override
-  String get mangaSettingsSectionImage => '图像';
-
-  @override
-  String get mangaSettingsSectionLookup => '查词';
+  String get readerAllSettings => '所有设置';
 
   @override
   String get mangaViewModeTitle => '浏览模式';
@@ -6399,9 +6369,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get readerScrollViewSubtitle => '滑动浏览每一章，而不是翻页';
-
-  @override
-  String get readerThisBook => '本书';
 
   @override
   String get readerReadingDirectionTitle => '阅读方向';
@@ -6836,9 +6803,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String ankidroidReassignFieldTo({required String source}) {
     return '将“$source”移至：';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => '阅读器设置';
 
   @override
   String get mangaViewModeSingle => '单页';

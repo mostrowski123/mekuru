@@ -12,11 +12,6 @@ class SettingsSectionHeader extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 8),
   });
 
-  /// Variant for the reader quick-settings sheets, whose scaffold already
-  /// insets its content by 24px — no extra horizontal padding.
-  const SettingsSectionHeader.sheet({super.key, required this.title})
-    : padding = const EdgeInsets.fromLTRB(0, 16, 0, 8);
-
   final String title;
   final EdgeInsetsGeometry padding;
 
@@ -43,6 +38,7 @@ class SettingsSliderRow extends StatelessWidget {
     super.key,
     this.icon,
     this.label,
+    this.name,
     this.valueLabel,
     required this.value,
     required this.min,
@@ -62,6 +58,10 @@ class SettingsSliderRow extends StatelessWidget {
 
   /// Optional label row text; omit for a bare slider row.
   final String? label;
+
+  /// The setting's name in a row without a [label]: read out by screen
+  /// readers, and shown by a long press on [leadingSliderIcon].
+  final String? name;
 
   /// Current value rendered at the end of the label row.
   final String? valueLabel;
@@ -91,7 +91,7 @@ class SettingsSliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final slider = Slider(
+    Widget slider = Slider(
       value: value,
       min: min,
       max: max,
@@ -103,6 +103,17 @@ class SettingsSliderRow extends StatelessWidget {
       },
       onChangeEnd: onChangeEnd,
     );
+    Widget? leading = leadingSliderIcon == null
+        ? null
+        : Icon(leadingSliderIcon);
+    if (name case final name?) {
+      slider = MergeSemantics(
+        child: Semantics(label: name, child: slider),
+      );
+      leading = leading == null
+          ? null
+          : Tooltip(message: name, excludeFromSemantics: true, child: leading);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +132,7 @@ class SettingsSliderRow extends StatelessWidget {
             trailing != null)
           Row(
             children: [
-              if (leadingSliderIcon != null) Icon(leadingSliderIcon),
+              ?leading,
               Expanded(child: slider),
               if (trailingSliderIcon != null) Icon(trailingSliderIcon),
               ?trailing,

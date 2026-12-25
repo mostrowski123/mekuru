@@ -1652,14 +1652,6 @@
   "@readerBrightnessTitle": {
     "description": "Label for the screen brightness slider in the reader quick settings sheets."
   },
-  "readerSettingsSectionDisplay": "Pantalla",
-  "@readerSettingsSectionDisplay": {
-    "description": "Section header in the reader quick settings sheets for visual settings (font size, brightness, colors)."
-  },
-  "readerSettingsSectionBehavior": "Comportamiento",
-  "@readerSettingsSectionBehavior": {
-    "description": "Section header in the EPUB quick settings sheet for behavioral settings (text splitting, links)."
-  },
   "readerFuriganaTitle": "Furigana",
   "@readerFuriganaTitle": {
     "description": "Label for the furigana display mode control in the EPUB quick settings sheet."
@@ -1681,21 +1673,10 @@
   "@readerFuriganaAllKanji": {
     "description": "Furigana mode option that shows furigana above every kanji."
   },
-  "readerAllSettingsTooltip": "Todos los ajustes",
-  "@readerAllSettingsTooltip": {
+  "readerOnlyThisBook": "Solo este libro",
+  "readerAllSettings": "Todos los ajustes",
+  "@readerAllSettings": {
     "description": "Tooltip for the button in the reader quick settings sheets that opens the full reading settings screen."
-  },
-  "mangaSettingsSectionReading": "Lectura",
-  "@mangaSettingsSectionReading": {
-    "description": "Section header in the manga quick settings sheet for reading behavior (direction, page-turn zones)."
-  },
-  "mangaSettingsSectionImage": "Imagen",
-  "@mangaSettingsSectionImage": {
-    "description": "Section header in the manga quick settings sheet for image processing settings (auto-crop)."
-  },
-  "mangaSettingsSectionLookup": "Búsqueda",
-  "@mangaSettingsSectionLookup": {
-    "description": "Section header in the manga quick settings sheet for dictionary lookup settings."
   },
   "mangaViewModeTitle": "Modo de visualización",
   "@mangaViewModeTitle": {
@@ -1760,10 +1741,6 @@
   "readerTwoPageTitle": "Dos páginas en pantallas anchas",
   "@readerTwoPageTitle": {
     "description": "Switch in the EPUB reader settings: show two pages side by side where the screen is wide enough (tablets, unfolded foldables, phones held sideways)."
-  },
-  "readerThisBook": "Este libro",
-  "@readerThisBook": {
-    "description": "Label indicating a reader setting applies to the current book."
   },
   "readerReadingDirectionTitle": "Dirección de lectura",
   "@readerReadingDirectionTitle": {
@@ -2160,10 +2137,6 @@
         "type": "String"
       }
     }
-  },
-  "mangaReaderSettingsTitle": "Ajustes del lector",
-  "@mangaReaderSettingsTitle": {
-    "description": "Title for the manga reader settings sheet."
   },
   "mangaViewModeSingle": "Página única",
   "@mangaViewModeSingle": {

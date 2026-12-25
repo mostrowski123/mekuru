@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/widgets/app_sheet.dart';
+import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
-/// Opens a reader quick-settings bottom sheet with the sizing and scroll
-/// behavior shared by the EPUB and manga readers. Always scroll-controlled so
-/// the inner [DraggableScrollableSheet] can expand past half height.
+/// Opens a reader's quick settings. The sheet is as tall as its content, up
+/// to most of the screen; past that it scrolls.
 Future<void> showReaderSettingsSheet({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -15,56 +16,113 @@ Future<void> showReaderSettingsSheet({
   );
 }
 
-/// Scaffold for the reader quick-settings sheets: a draggable, scrollable
-/// half-height sheet with a title row and an optional jump to the full
-/// settings screen.
+/// Scaffold of the readers' quick settings: the title, a [SettingsScopeBox]
+/// for each scope, and a row to the settings that aren't quick.
+///
+/// Only what people change while reading belongs here. Everything else has
+/// its place on the pages of Settings › Reader Settings.
 class ReaderSettingsSheetScaffold extends StatelessWidget {
   const ReaderSettingsSheetScaffold({
     super.key,
-    required this.title,
     required this.children,
-    this.onOpenAllSettings,
-    this.allSettingsTooltip,
+    required this.onOpenAllSettings,
   });
 
-  final String title;
-  final List<Widget> children;
+  final List<SettingsScopeBox> children;
 
-  /// When set, renders a trailing button in the title row that jumps to the
-  /// full reading settings screen.
-  final VoidCallback? onOpenAllSettings;
-  final String? allSettingsTooltip;
+  /// Opens the settings page of the book's format.
+  final VoidCallback onOpenAllSettings;
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.55,
-      maxChildSize: 0.85,
-      builder: (context, scrollController) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: ListView(
-          controller: scrollController,
+    final l10n = context.l10n;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      child: ListTileTheme.merge(
+        // 48 high instead of 56, still a full tap target.
+        visualDensity: const VisualDensity(vertical: -2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                if (onOpenAllSettings != null)
-                  IconButton(
-                    tooltip: allSettingsTooltip,
-                    icon: const Icon(Icons.tune),
-                    onPressed: onOpenAllSettings,
-                  ),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+              child: Text(
+                l10n.readerQuickSettings,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-            const SizedBox(height: 24),
-            ...children,
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ...children,
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+                    leading: const Icon(Icons.tune),
+                    title: Text(l10n.readerAllSettings),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: onOpenAllSettings,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A box of quick settings that says which books they change. Its label and
+/// outline carry that, not its colour: an e-ink screen shows no tint.
+class SettingsScopeBox extends StatelessWidget {
+  /// Settings shared by every book.
+  const SettingsScopeBox.allBooks({super.key, required this.children})
+    : _thisBookOnly = false;
+
+  /// Settings the open book keeps for itself.
+  const SettingsScopeBox.thisBook({super.key, required this.children})
+    : _thisBookOnly = true;
+
+  final bool _thisBookOnly;
+  final List<Widget> children;
+
+  /// For rows without a padding of their own, to line up with the tiles.
+  static const rowPadding = EdgeInsets.symmetric(horizontal: 16);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: _thisBookOnly ? colors.primary : colors.outlineVariant,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsSectionHeader(
+                title: _thisBookOnly
+                    ? l10n.readerOnlyThisBook
+                    : l10n.settingsReadingSectionShared,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              ),
+              ...children,
+            ],
+          ),
         ),
       ),
     );

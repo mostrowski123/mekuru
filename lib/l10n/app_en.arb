@@ -2039,7 +2039,7 @@
   },
   "readerQuickSettings": "Quick Settings",
   "@readerQuickSettings": {
-    "description": "Title for the reader quick settings sheet."
+    "description": "Title of the settings sheet that opens over a book, in the EPUB and the manga reader."
   },
   "readerBrightnessFollowSystem": "Follow system brightness",
   "@readerBrightnessFollowSystem": {
@@ -2049,17 +2049,9 @@
   "@readerBrightnessTitle": {
     "description": "Label for the screen brightness slider in the reader quick settings sheets."
   },
-  "readerSettingsSectionDisplay": "Display",
-  "@readerSettingsSectionDisplay": {
-    "description": "Section header in the reader quick settings sheets for visual settings (font size, brightness, colors)."
-  },
-  "readerSettingsSectionBehavior": "Behavior",
-  "@readerSettingsSectionBehavior": {
-    "description": "Section header in the EPUB quick settings sheet for behavioral settings (text splitting, links)."
-  },
   "readerFuriganaTitle": "Furigana",
   "@readerFuriganaTitle": {
-    "description": "Label for the furigana display mode control in the EPUB quick settings sheet."
+    "description": "Label of the furigana mode row in the EPUB quick settings sheet and on the EPUB settings page, where it is also the section header."
   },
   "readerFuriganaOff": "Off",
   "@readerFuriganaOff": {
@@ -2093,21 +2085,13 @@
   "@readerSmallKanaFuriganaInfo": {
     "description": "Explanation shown by the info button of the small kana furigana setting. Uses the same example word as the subtitle. Keep it short."
   },
-  "readerAllSettingsTooltip": "All settings",
-  "@readerAllSettingsTooltip": {
-    "description": "Tooltip for the button in the reader quick settings sheets that opens the full reading settings screen."
+  "readerOnlyThisBook": "Only this book",
+  "@readerOnlyThisBook": {
+    "description": "Label of the box in the reader quick settings sheets with the settings that change only the open book. The other box is settingsReadingSectionShared."
   },
-  "mangaSettingsSectionReading": "Reading",
-  "@mangaSettingsSectionReading": {
-    "description": "Section header in the manga quick settings sheet for reading behavior (direction, page-turn zones)."
-  },
-  "mangaSettingsSectionImage": "Image",
-  "@mangaSettingsSectionImage": {
-    "description": "Section header in the manga quick settings sheet for image processing settings (auto-crop)."
-  },
-  "mangaSettingsSectionLookup": "Lookup",
-  "@mangaSettingsSectionLookup": {
-    "description": "Section header in the manga quick settings sheet for dictionary lookup settings."
+  "readerAllSettings": "All settings",
+  "@readerAllSettings": {
+    "description": "Last row of the reader quick settings sheets: opens the settings page of the EPUB or the manga reader."
   },
   "mangaViewModeTitle": "View Mode",
   "@mangaViewModeTitle": {
@@ -2216,10 +2200,6 @@
   "readerScrollViewSubtitle": "Slide through each chapter instead of turning pages",
   "@readerScrollViewSubtitle": {
     "description": "Subtitle for the scroll view setting."
-  },
-  "readerThisBook": "This book",
-  "@readerThisBook": {
-    "description": "Label indicating a reader setting applies to the current book."
   },
   "readerReadingDirectionTitle": "Reading Direction",
   "@readerReadingDirectionTitle": {
@@ -2811,10 +2791,6 @@
         "type": "String"
       }
     }
-  },
-  "mangaReaderSettingsTitle": "Reader Settings",
-  "@mangaReaderSettingsTitle": {
-    "description": "Title for the manga reader settings sheet."
   },
   "mangaViewModeSingle": "Single",
   "@mangaViewModeSingle": {

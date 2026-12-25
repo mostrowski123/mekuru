@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mekuru/features/manga/presentation/providers/manga_reader_providers.dart';
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_reader_settings_sheet.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
@@ -42,6 +41,7 @@ Future<ProviderContainer> _pumpSheet(
             onAutoCropRerun: () {},
             onUnlockPro: () {},
             onSettingChanged: onSettingChanged ?? (_, _) {},
+            onOpenAllSettings: () {},
             bookDirection: bookDirection ?? ValueNotifier(null),
             bookViewMode: bookViewMode ?? ValueNotifier(null),
             spreadShift: spreadShift ?? ValueNotifier(false),
@@ -59,9 +59,29 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('a manga picks its own direction under This book', (
-    tester,
-  ) async {
+  testWidgets('each box has its settings, and no others', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    addTearDown(tester.view.reset);
+    final bookViewMode = ValueNotifier<MangaViewMode?>(null);
+    addTearDown(bookViewMode.dispose);
+    await _pumpSheet(tester, bookViewMode: bookViewMode);
+
+    expect(scopeBoxRows(tester, 'All books'), ['Brightness', 'Auto-Crop']);
+    expect(scopeBoxRows(tester, 'Only this book'), [
+      'View Mode',
+      'Reading Direction',
+    ]);
+
+    bookViewMode.value = MangaViewMode.twoPageSpread;
+    await tester.pumpAndSettle();
+    expect(scopeBoxRows(tester, 'Only this book'), [
+      'View Mode',
+      'Reading Direction',
+      'Shift pairs by one page',
+    ]);
+  });
+
+  testWidgets('a manga picks its own direction', (tester) async {
     // Null: the book follows the global setting (right to left) for now.
     final bookDirection = ValueNotifier<ReaderDirection?>(null);
     addTearDown(bookDirection.dispose);
@@ -71,7 +91,6 @@ void main() {
       bookDirection: bookDirection,
       onSettingChanged: (setting, value) => changes.add(setting),
     );
-    expect(find.text('This book'), findsOneWidget);
     await scrollSettingsTo(
       tester,
       find.byType(SegmentedButton<ReaderDirection>),
@@ -92,43 +111,6 @@ void main() {
       ReaderDirection.rtl,
     );
     expect(changes, ['book_direction']);
-  });
-
-  testWidgets('the background row sets the global background', (tester) async {
-    final changes = <String>[];
-    final container = await _pumpSheet(
-      tester,
-      onSettingChanged: (setting, value) => changes.add('$setting=$value'),
-    );
-    final row = find.widgetWithText(ListTile, 'Background');
-    await scrollSettingsTo(tester, row);
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Blur'));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(readerSettingsProvider).mangaBackground,
-      MangaBackground.blur,
-    );
-    expect(changes, ['background=blur']);
-  });
-
-  testWidgets('toggling the debug overlay does not close the sheet', (
-    tester,
-  ) async {
-    final container = await _pumpSheet(tester);
-    final debugFinder = find.widgetWithText(
-      SettingsSwitchRow,
-      'Debug Word Overlay',
-    );
-    await scrollSettingsTo(tester, debugFinder);
-    await tester.tap(debugFinder);
-    await tester.pumpAndSettle();
-
-    // The sheet content is still mounted and the provider was updated.
-    expect(find.byType(MangaReaderSettingsSheet), findsOneWidget);
-    expect(container.read(mangaDebugWordOverlayProvider), isTrue);
   });
 
   testWidgets('non-Pro users see a disabled auto-crop tile with Unlock', (
@@ -184,23 +166,6 @@ void main() {
       MangaViewMode.singlePage,
     );
     expect(changes, ['view_mode']);
-  });
-
-  testWidgets('spread detection switch turns it off', (tester) async {
-    final changes = <String>[];
-    final container = await _pumpSheet(
-      tester,
-      onSettingChanged: (setting, value) => changes.add(setting),
-    );
-    final row = find.widgetWithText(
-      SettingsSwitchRow,
-      'Detect two-page spreads',
-    );
-    await scrollSettingsTo(tester, row);
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(container.read(readerSettingsProvider).mangaDetectSpreads, isFalse);
-    expect(changes, contains('detect_spreads'));
   });
 
   testWidgets('shifting pairs shows only in Spread view, for this book', (

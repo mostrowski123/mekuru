@@ -6,7 +6,7 @@ import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/utils/haptics.dart';
 import 'package:mekuru/shared/widgets/settings/settings_rows.dart';
 
-/// Brightness slider row shared by the EPUB and manga quick-settings sheets:
+/// Brightness slider shared by the EPUB and manga quick-settings sheets:
 /// drag to override the screen brightness, or tap the trailing auto button to
 /// follow the system brightness again.
 class ReaderBrightnessRow extends ConsumerWidget {
@@ -23,13 +23,11 @@ class ReaderBrightnessRow extends ConsumerWidget {
     final brightnessNotifier = ref.read(readerBrightnessProvider.notifier);
 
     return SettingsSliderRow(
-      icon: Icons.brightness_6_outlined,
-      label: l10n.readerBrightnessTitle,
+      name: l10n.readerBrightnessTitle,
       value: brightness.sliderValue,
       min: 0.0,
       max: 1.0,
-      leadingSliderIcon: Icons.brightness_low,
-      trailingSliderIcon: Icons.brightness_high,
+      leadingSliderIcon: Icons.brightness_6_outlined,
       trailing: IconButton(
         tooltip: l10n.readerBrightnessFollowSystem,
         icon: Icon(

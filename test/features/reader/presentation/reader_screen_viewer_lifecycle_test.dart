@@ -24,6 +24,7 @@ import 'package:mekuru/features/reader/data/services/reader_settings_storage.dar
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/providers/user_font_providers.dart';
 import 'package:mekuru/features/reader/presentation/screens/reader_screen.dart';
+import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
 import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
 import 'package:mekuru/features/wanikani/presentation/providers/wanikani_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
@@ -740,6 +741,19 @@ void main() {
     await closeReader(tester);
   });
 
+  /// Taps the last row of the open quick settings sheet.
+  Future<void> tapAllSettings(WidgetTester tester) async {
+    final row = find.text('All settings');
+    await tester.dragUntilVisible(
+      row,
+      find.byType(SettingsScopeBox).first,
+      const Offset(0, -100),
+    );
+    await settle(tester);
+    await tester.tap(row);
+    await settle(tester);
+  }
+
   testWidgets('a reading-mode change under the full settings screen waits '
       'until it closes', (tester) async {
     await openReader(tester);
@@ -753,8 +767,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Settings'));
     await settle(tester);
-    await tester.tap(find.byIcon(Icons.tune));
-    await settle(tester);
+    await tapAllSettings(tester);
     expect(find.byType(EpubSettingsScreen), findsOneWidget);
 
     container.read(readerSettingsProvider.notifier).setScrollView(true);
@@ -786,8 +799,7 @@ void main() {
     final loading = readerViewer(tester);
     expect(loading.scrollView, isTrue);
 
-    await tester.tap(find.byIcon(Icons.tune));
-    await settle(tester);
+    await tapAllSettings(tester);
     expect(find.byType(EpubSettingsScreen), findsOneWidget);
     container.read(readerSettingsProvider.notifier).setScrollView(false);
     await settle(tester);

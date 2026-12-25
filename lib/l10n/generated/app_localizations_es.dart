@@ -1630,12 +1630,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readerBrightnessTitle => 'Brillo';
 
   @override
-  String get readerSettingsSectionDisplay => 'Pantalla';
-
-  @override
-  String get readerSettingsSectionBehavior => 'Comportamiento';
-
-  @override
   String get readerFuriganaTitle => 'Furigana';
 
   @override
@@ -1664,16 +1658,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algunos libros antiguos imprimen el furigana con kana de tamaño normal, así que 一緒 se lee いつしよ. Con esta opción activada, Mekuru muestra いっしょ cuando su propia lectura de la palabra coincide. El archivo del libro no cambia.';
 
   @override
-  String get readerAllSettingsTooltip => 'Todos los ajustes';
+  String get readerOnlyThisBook => 'Solo este libro';
 
   @override
-  String get mangaSettingsSectionReading => 'Lectura';
-
-  @override
-  String get mangaSettingsSectionImage => 'Imagen';
-
-  @override
-  String get mangaSettingsSectionLookup => 'Búsqueda';
+  String get readerAllSettings => 'Todos los ajustes';
 
   @override
   String get mangaViewModeTitle => 'Modo de visualización';
@@ -1764,9 +1752,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get readerScrollViewSubtitle =>
       'Desliza por cada capítulo en lugar de pasar páginas';
-
-  @override
-  String get readerThisBook => 'Este libro';
 
   @override
   String get readerReadingDirectionTitle => 'Dirección de lectura';
@@ -2219,9 +2204,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String ankidroidReassignFieldTo({required String source}) {
     return 'Mover \"$source\" a:';
   }
-
-  @override
-  String get mangaReaderSettingsTitle => 'Ajustes del lector';
 
   @override
   String get mangaViewModeSingle => 'Página única';
