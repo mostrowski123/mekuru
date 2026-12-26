@@ -86,6 +86,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | A transaction with `revocationDate` is not owned | `test/features/manga/data/services/ocr_store_service_test.dart` |
 | iOS ownership from `SK2Transaction.transactions()`, not `restorePurchases()` | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | iOS workflows on `xcode-27` | nothing |
+| A `workflow_run` trigger names workflows that exist; `retry-mac-jobs.yml` names every one that needs a Mac on `main` | `test/architecture/workflow_names_test.dart` |
 | Pushed screens through `namedRoute`; full-bleed ones in `_fullBleedRoutes` | partly: `test/shared/app_routes_test.dart` (the first half) |
 | ML Kit on iOS: Runner's linker flags and resource bundle; d-date's binaries rechecked against Google's on a version bump | partly: `test/architecture/mlkit_bundle_test.dart` (the bundle is the copy its README records, for the google-mlkit-swiftpm that `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved` pins); `integration_test/handwriting_model_test.dart`, run by hand (in no workflow); nothing rechecks the binaries |
 | ML Kit Digital Ink kept from R8; handwriting changes checked on a release APK | nothing |

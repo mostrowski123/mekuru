@@ -1,0 +1,37 @@
+name: Retry Jobs Without a Mac
+
+on:
+  # The workflows that need a Mac after a push to main, by their names.
+  workflow_run:
+    workflows:
+      - iOS Integration Tests
+      - Release iOS to TestFlight
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write # re-running a job
+  checks: read # why a job stopped
+
+jobs:
+  retry:
+    # A fork's pull request can come from a branch called main too.
+    if: >-
+      github.event.workflow_run.event != 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+
+      - name: Re-run the jobs that never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          scripts/retry_unstarted_jobs.sh
+          ${{ github.event.workflow_run.id }}
+          ${{ github.event.workflow_run.run_attempt }}
