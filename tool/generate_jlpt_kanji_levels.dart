@@ -15,7 +15,8 @@
 //      expected to know joyo kanji, so they only get furigana below the
 //      "above N1" threshold.
 //   4. Everything else is omitted -> the runtime treats it as hardest
-//      (annotated at every threshold): non-joyo fiction kanji like 囁.
+//      (annotated at every threshold): non-joyo fiction kanji like 囁. A
+//      kanji whose other form is listed (頬 for 頰) takes that one's level.
 
 import 'dart:convert';
 import 'dart:io';
@@ -108,7 +109,9 @@ void main(List<String> args) {
     ..writeln()
     ..writeln('/// JLPT level per kanji rune: N5 = 5 (easiest) … N1 = 1')
     ..writeln('/// (hardest). Kanji absent from the map are non-joyo and')
-    ..writeln('/// treated as harder than N1.')
+    ..writeln(
+      '/// treated as harder than N1, unless their other form is in it.',
+    )
     ..writeln('const Map<int, int> jlptKanjiLevel = {');
   for (final entry in sorted) {
     final char = String.fromCharCode(entry.key);

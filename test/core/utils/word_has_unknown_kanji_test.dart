@@ -46,6 +46,14 @@ void main() {
       expect(wordHasUnknownKanji('一ヶ月', _runes('一')), isTrue);
     });
 
+    test('a kanji is known in the form a book prints it in', () {
+      // WaniKani teaches 嘘 (U+5618); many publishers print 噓 (U+5653).
+      expect(wordHasUnknownKanji('噓', {0x5618}), isFalse);
+      expect(wordHasUnknownKanji('嘘', {0x5653}), isFalse);
+      // The other form of a kanji nobody learned is still unknown.
+      expect(wordHasUnknownKanji('噓', _runes('日')), isTrue);
+    });
+
     test('extension A kanji count as kanji', () {
       const extA = 0x3400;
       expect(wordHasUnknownKanji(String.fromCharCode(extA), const {}), isTrue);

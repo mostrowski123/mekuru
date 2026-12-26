@@ -16,7 +16,7 @@
 
 /// JLPT level per kanji rune: N5 = 5 (easiest) … N1 = 1
 /// (hardest). Kanji absent from the map are non-joyo and
-/// treated as harder than N1.
+/// treated as harder than N1, unless their other form is in it.
 const Map<int, int> jlptKanjiLevel = {
   0x4E00: 5, // 一
   0x4E01: 1, // 丁

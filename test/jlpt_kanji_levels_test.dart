@@ -51,6 +51,16 @@ void main() {
     expect(wordNeedsFuriganaAboveLevel('龘', 1), isTrue);
   });
 
+  test('a kanji has one level in both of its forms', () {
+    // The list has 頰 (U+9830); keyboards type 頬 (U+982C).
+    expect(wordNeedsFuriganaAboveLevel('頬', 1), isFalse);
+    expect(wordNeedsFuriganaAboveLevel('頬', 2), isTrue);
+    // And 剥 (U+5265), which books print as 剝.
+    expect(wordNeedsFuriganaAboveLevel('剝', 1), isFalse);
+    // Neither form of 嘘 is on the list.
+    expect(wordNeedsFuriganaAboveLevel('噓', 1), isTrue);
+  });
+
   test('repetition mark inherits the preceding kanji level', () {
     // 人 is N5, so 人々 needs no furigana above N3 even though 々 itself
     // has no JLPT level.

@@ -210,9 +210,35 @@ final RegExp japaneseRunPattern = RegExp(
 /// must not treat them as evidence of healthy Japanese output.
 final RegExp mecabAnnotatedCharPattern = RegExp(r'[々〆ぁ-ゖァ-ヺ㐀-䶿一-鿿]');
 
+/// Kanji with two code points: the form keyboards and WaniKani use (嘘) to the
+/// form many publishers print (噓). These are the 29 kanji whose shape
+/// JIS X 0208 simplified in 1983 and 9 of the 10 that JIS X 0213 added in
+/// 2004. The tenth, U+20B9F for 叱, is outside [isKanji].
+const _typedToPrintedKanji = {
+  0x5516: 0x555E, 0x7114: 0x7130, 0x9D0E: 0x9DD7, // 唖啞 焔焰 鴎鷗
+  0x565B: 0x5699, 0x4FA0: 0x4FE0, 0x8EAF: 0x8EC0, // 噛嚙 侠俠 躯軀
+  0x9E78: 0x9E7C, 0x9EB9: 0x9EB4, 0x5C61: 0x5C62, // 鹸鹼 麹麴 屡屢
+  0x7E4D: 0x7E61, 0x848B: 0x8523, 0x91A4: 0x91AC, // 繍繡 蒋蔣 醤醬
+  0x8749: 0x87EC, 0x63BB: 0x6414, 0x9A28: 0x9A52, // 蝉蟬 掻搔 騨驒
+  0x7BAA: 0x7C1E, 0x63B4: 0x6451, 0x586B: 0x5861, // 箪簞 掴摑 填塡
+  0x985B: 0x985A, 0x7977: 0x79B1, 0x6D9C: 0x7006, // 顛顚 祷禱 涜瀆
+  0x56A2: 0x56CA, 0x6E8C: 0x6F51, 0x9197: 0x91B1, // 嚢囊 溌潑 醗醱
+  0x982C: 0x9830, 0x9EBA: 0x9EB5, 0x83B1: 0x840A, // 頬頰 麺麵 莱萊
+  0x874B: 0x881F, 0x6505: 0x6522, 0x5036: 0x4FF1, // 蝋蠟 攅攢 倶俱
+  0x5265: 0x525D, 0x5451: 0x541E, 0x5618: 0x5653, // 剥剝 呑吞 嘘噓
+  0x598D: 0x59F8, 0x5C4F: 0x5C5B, 0x5E76: 0x5E77, // 妍姸 屏屛 并幷
+  0x75E9: 0x7626, 0x7E4B: 0x7E6B, // 痩瘦 繋繫
+};
+
+final _otherKanjiForm = {
+  ..._typedToPrintedKanji,
+  for (final MapEntry(:key, :value) in _typedToPrintedKanji.entries) value: key,
+};
+
 /// Whether [surface] contains a kanji harder than JLPT [level] (5 = N5 …
-/// 1 = N1). Kanji absent from [jlptKanjiLevel] are non-joyo and count as
-/// the hardest (0); the repetition mark 々 inherits the preceding kanji.
+/// 1 = N1). Kanji absent from [jlptKanjiLevel] in both their forms are
+/// non-joyo and count as the hardest (0); the repetition mark 々 inherits the
+/// preceding kanji.
 /// The whole word qualifies when ANY of its kanji is above the threshold,
 /// so mixed-level words keep their furigana readable end to end.
 bool wordNeedsFuriganaAboveLevel(String surface, int level) {
@@ -224,7 +250,7 @@ bool wordNeedsFuriganaAboveLevel(String surface, int level) {
     }
     final runeLevel = rune == 0x3005
         ? (previousLevel ?? 0)
-        : (jlptKanjiLevel[rune] ?? 0);
+        : (jlptKanjiLevel[rune] ?? jlptKanjiLevel[_otherKanjiForm[rune]] ?? 0);
     previousLevel = runeLevel;
     if (runeLevel < level) return true;
   }
@@ -232,11 +258,17 @@ bool wordNeedsFuriganaAboveLevel(String surface, int level) {
 }
 
 /// Whether [surface] contains a kanji that is not in [knownKanji] (a set of
-/// runes, e.g. the kanji a WaniKani user has reached a given SRS stage on).
+/// runes, e.g. the kanji a WaniKani user has reached a given SRS stage on) in
+/// either of its forms.
 /// Only strict [isKanji] runes count: 々 needs no verdict of its own (the
 /// kanji it repeats already decided), and 〆ヵヶ are never learning-app
 /// subjects (一ヶ月 with 一 and 月 known must stay bare). Kana-only words never
 /// qualify. As with [wordNeedsFuriganaAboveLevel], a single unknown kanji
 /// flags the whole word so its reading stays readable end to end.
 bool wordHasUnknownKanji(String surface, Set<int> knownKanji) =>
-    surface.runes.any((rune) => isKanji(rune) && !knownKanji.contains(rune));
+    surface.runes.any(
+      (rune) =>
+          isKanji(rune) &&
+          !knownKanji.contains(rune) &&
+          !knownKanji.contains(_otherKanjiForm[rune]),
+    );
