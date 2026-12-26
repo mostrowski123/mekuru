@@ -230,10 +230,17 @@ const _typedToPrintedKanji = {
   0x75E9: 0x7626, 0x7E4B: 0x7E6B, // 痩瘦 繋繫
 };
 
-final _otherKanjiForm = {
-  ..._typedToPrintedKanji,
+final _printedToTypedKanji = {
   for (final MapEntry(:key, :value) in _typedToPrintedKanji.entries) value: key,
 };
+
+final _otherKanjiForm = {..._typedToPrintedKanji, ..._printedToTypedKanji};
+
+/// [text] with every kanji in the form keyboards use (噓 as 嘘). The length
+/// stays the same, so offsets into the two match.
+String withTypedKanji(String text) => String.fromCharCodes([
+  for (final unit in text.codeUnits) _printedToTypedKanji[unit] ?? unit,
+]);
 
 /// Whether [surface] contains a kanji harder than JLPT [level] (5 = N5 …
 /// 1 = N1). Kanji absent from [jlptKanjiLevel] in both their forms are

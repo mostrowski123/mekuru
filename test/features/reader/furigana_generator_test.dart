@@ -46,6 +46,18 @@ void main() {
       ]);
     });
 
+    test('keeps the kanji the book prints when the token has another form '
+        'of it', () async {
+      // The book has 噓 (U+5653); MeCab was given 嘘 (U+5618).
+      final result = await _generateOne({
+        '噓だ': [fakeToken('嘘', 'ウソ', 0), fakeToken('だ', '', 1)],
+      }, '噓だ');
+      expect(result['segments'], [
+        {'t': '噓', 'f': 'うそ'},
+        {'t': 'だ'},
+      ]);
+    });
+
     test('multiple tokens with mixed kanji/kana', () async {
       // 今日は晴れだ
       // tokens (fake): 今日(キョウ)@0, は()@2, 晴れ(ハレ)@3, だ()@5

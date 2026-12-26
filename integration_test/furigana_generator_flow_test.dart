@@ -134,6 +134,25 @@ void main() {
       }
     });
 
+    test('a kanji in its printed form gets its reading and stays as '
+        'printed', () async {
+      // IPADIC has only the typed forms: 嘘 (U+5618), 頬, 掴む, 繋ぐ.
+      const expectations = <String, String>{
+        '噓をつく': '噓[うそ]をつく',
+        '頰を摑んだ': '頰[ほお]を摑[つか]んだ',
+        '手を繫ぐ': '手[て]を繫[つな]ぐ',
+      };
+      for (final MapEntry(key: text, value: expected) in expectations.entries) {
+        final segments =
+            (await generator.generate([text]))!.first['segments'] as List;
+        final written = segments
+            .cast<Map>()
+            .map((s) => s['f'] == null ? s['t'] : '${s['t']}[${s['f']}]')
+            .join();
+        expect(written, expected);
+      }
+    });
+
     test('readings are hiragana, not katakana', () async {
       // MeCab's raw reading field is katakana; FuriganaGenerator must
       // convert it to hiragana before emitting the segment.

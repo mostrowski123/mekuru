@@ -243,4 +243,12 @@ void main() {
       }
     });
   });
+
+  test('withTypedKanji changes printed forms only, and no length', () {
+    // 噓 (U+5653) and 摑 (U+6451) become 嘘 (U+5618) and 掴 (U+63B4).
+    expect(withTypedKanji('噓を摑む'), '嘘を掴む');
+    // 𠮟 (U+20B9F) takes two code units and has no pair.
+    const others = '嘘と猫と𠮟る、abc';
+    expect(withTypedKanji(others), others);
+  });
 }

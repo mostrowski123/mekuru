@@ -94,9 +94,11 @@ class MecabFuriganaTokenizer implements FuriganaTokenizer {
     return true;
   }
 
+  /// Reads [text] with its kanji in their typed forms, the only ones IPADIC
+  /// has (嘘, not 噓). The surfaces have them too; the offsets still fit [text].
   @override
   List<TokenInfo> tokenize(String text) =>
-      MecabService.instance.tokenizeForFurigana(text);
+      MecabService.instance.tokenizeForFurigana(withTypedKanji(text));
 }
 
 /// Generates per-kanji furigana annotations for batches of input strings.
@@ -146,7 +148,8 @@ class FuriganaGenerator {
 
 /// [input] cut into spans that cover it end to end, by its [tokens]: each
 /// kanji run with its reading in hiragana, everything else bare. A token
-/// [skipToken] holds stays bare.
+/// [skipToken] holds stays bare. The text is always [input]'s own: a token's
+/// surface can have another form of a kanji.
 List<FuriganaSegment> furiganaSpans(
   String input,
   List<TokenInfo> tokens, {
@@ -159,14 +162,14 @@ List<FuriganaSegment> furiganaSpans(
     if (token.startInText > cursor) {
       spans.add(FuriganaSegment(input.substring(cursor, token.startInText)));
     }
+    final end = token.startInText + token.surface.length;
+    final surface = input.substring(token.startInText, end);
     if (token.reading.isEmpty || (skipToken?.call(token) ?? false)) {
-      spans.add(FuriganaSegment(token.surface));
+      spans.add(FuriganaSegment(surface));
     } else {
-      spans.addAll(
-        segmentFurigana(token.surface, katakanaToHiragana(token.reading)),
-      );
+      spans.addAll(segmentFurigana(surface, katakanaToHiragana(token.reading)));
     }
-    cursor = token.startInText + token.surface.length;
+    cursor = end;
   }
   if (cursor < input.length) {
     spans.add(FuriganaSegment(input.substring(cursor)));
