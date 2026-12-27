@@ -61,7 +61,7 @@ AppLocalizations appL10n() {
 /// Shows [message] in a snack bar over whatever screen is up, for work that
 /// outlives its screen (downloads, server sync). Replaces the current one,
 /// so a batch of downloads finishing together doesn't queue minutes of
-/// messages.
+/// messages. A long one stays for longer.
 void announce(
   String Function(AppLocalizations l10n) message, {
   SnackBarAction Function(AppLocalizations l10n)? action,
@@ -69,16 +69,25 @@ void announce(
   final context = scaffoldMessengerKey.currentContext;
   if (context == null || !context.mounted) return;
   final l10n = context.l10n;
+  final text = message(l10n);
   scaffoldMessengerKey.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message(l10n)),
+        content: Text(text),
+        duration: _timeToRead(text),
         action: action?.call(l10n),
         // A snack bar with an action is sticky by default in this Flutter.
         persist: false,
       ),
     );
+}
+
+/// About 17 letters a second, from the usual 4 seconds up to 10. A Japanese or
+/// Chinese character takes as long as two.
+Duration _timeToRead(String text) {
+  final letters = text.runes.fold(0, (sum, c) => sum + (c < 0x2E80 ? 1 : 2));
+  return Duration(milliseconds: (letters * 60).clamp(4000, 10000));
 }
 
 /// Global Riverpod provider for the Drift database instance.
