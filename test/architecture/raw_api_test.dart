@@ -71,11 +71,19 @@ final _rows = [
         '(lib/core/platform/capabilities.dart)',
   ),
   _Row(
-    'ZipDecoder().decodeBytes or readBytes() on a zip entry',
-    _matching(r'\bZipDecoder\(\)\s*\.decodeBytes\(|\.readBytes\(\)'),
-    'ZipDecoder().decodeStream(InputFileStream(path)) and read each entry '
-        'once, with .content then clear(), as CbzParser._extractZip does '
+    'ZipDecoder, or readBytes() on a zip entry',
+    _matching(r'\bZipDecoder\(\)|\.readBytes\(\)'),
+    'decodeZip(InputFileStream(path)) (lib/core/utils/zip_decode.dart), which '
+        'refuses a file that was cut off, and read each entry once, with '
+        '.content then clear(), as CbzParser._extractZip does '
         '(lib/features/manga/data/services/cbz_parser.dart)',
+    allowed: {
+      'lib/core/utils/zip_decode.dart': (1, 'decodeZip itself'),
+      'lib/features/library/data/services/epub_parser.dart': (
+        1,
+        'parseEpub refuses an empty archive itself',
+      ),
+    },
   ),
   _Row(
     'Uri.decodeFull, decodeComponent or decodeQueryComponent',

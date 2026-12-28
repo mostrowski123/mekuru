@@ -213,16 +213,6 @@ void main() {
           ]);
         });
 
-        test('handles empty archive', () async {
-          final cbzPath = await createCbz('empty', {});
-
-          final outputDir = '${tmpDir.path}/output';
-          final metadata = await CbzParser.extract(cbzPath, outputDir);
-
-          expect(metadata.imageFileNames, isEmpty);
-          expect(metadata.coverImagePath, isNull);
-        });
-
         test('counts the files it did not use, by kind', () async {
           // A bundle of volumes zipped together (MEKURU-3C).
           final cbzPath = await createCbz('bundle', {

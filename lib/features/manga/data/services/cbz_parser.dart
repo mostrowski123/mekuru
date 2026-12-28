@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:mekuru/core/platform/image_convert.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/utils/zip_decode.dart';
 import 'package:mekuru/features/backup/data/models/full_backup_manifest.dart';
 import 'package:mekuru/features/manga/data/services/comic_info.dart';
 import 'package:path/path.dart' as p;
@@ -259,8 +260,9 @@ class CbzParser {
   /// Non-image files (e.g., metadata XML, thumbs.db) are skipped. A RAR
   /// archive throws [RarException] (a [FormatException]) when it can't be
   /// read, including the [RarEncryptedException] and
-  /// [RarSolidUnsupportedException] cases. A ZIP that is something else of
-  /// Mekuru's throws [NotABook].
+  /// [RarSolidUnsupportedException] cases. Any other file that is no whole
+  /// ZIP throws a [FormatException], and a ZIP that is something else of
+  /// Mekuru's [NotABook].
   static Future<CbzMetadata> extract(
     String cbzPath,
     String outputDir, {
@@ -400,7 +402,7 @@ class CbzParser {
     // one whole-archive Uint8List.
     final input = InputFileStream(path);
     try {
-      final files = ZipDecoder().decodeStream(input).where((f) => f.isFile);
+      final files = decodeZip(input).where((f) => f.isFile);
       _refuseOtherZips({for (final file in files) file.name});
       final total = files.length;
       var done = 0;

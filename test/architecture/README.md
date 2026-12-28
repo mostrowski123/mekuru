@@ -116,6 +116,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | Long work and platform wording are read from `lib/core/platform/capabilities.dart` | partly: `test/core/platform/capabilities_test.dart`; a new inline platform check is caught only when it picks an Ios key |
 | A library write from the UI is awaited and its failure shown | partly: `test/features/library/presentation/library_write_failure_test.dart` (existing actions) |
 | An EPUB href is decoded with `decodeHref` | `test/architecture/raw_api_test.dart` |
+| A zip is read with `decodeZip`, which refuses one that was cut off, and never held in memory whole | `test/architecture/raw_api_test.dart` |
 | The reader scripts are checked in a browser | `tool/bridge_test/run.mjs` in `bridge-test.yml` |
 | The EPUB viewer is replaced only through `ViewerSession.beginReplacement` | partly: `test/features/reader/presentation/viewer_session_test.dart` |
 | An EPUB page turns at once, with no setting; a manga page slides only while Animations is on | `test/features/reader/presentation/reader_screen_page_turn_test.dart`, `test/features/manga/presentation/screens/manga_reader_page_turn_test.dart` |

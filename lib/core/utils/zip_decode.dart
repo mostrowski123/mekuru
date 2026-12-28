@@ -4,7 +4,7 @@ import 'package:archive/archive.dart';
 /// captive portal's page, an error page served with 200, a download cut off
 /// before the zip's end) as an empty archive; this throws a
 /// [FormatException] instead.
-Archive decodeZip(InputStream input) {
+Archive decodeZip(InputFileStream input) {
   final archive = ZipDecoder().decodeStream(input);
   if (archive.isEmpty) throw const FormatException('Not a zip file');
   return archive;

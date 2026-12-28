@@ -16,6 +16,7 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:mekuru/core/utils/japanese_text.dart';
 import 'package:mekuru/core/utils/xhtml.dart';
+import 'package:mekuru/core/utils/zip_decode.dart';
 import 'package:mekuru/features/library/data/services/epub_parser.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/data/services/furigana_generator.dart';
@@ -263,7 +264,7 @@ Future<bool> writeFuriganaEpub(
   final input = InputFileStream(epubPath);
   OutputFileStream? output;
   try {
-    final archive = ZipDecoder().decodeStream(input);
+    final archive = decodeZip(input);
     final contentDocs = _contentDocumentNames(archive);
     // autoClose would close each entry's window, and they all share the
     // input's one file handle.

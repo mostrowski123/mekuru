@@ -143,7 +143,8 @@ void main() {
 
       expect(
         container.read(bookImportProvider).error!(en),
-        "Couldn't import empty.cbz: No pages or images were found.",
+        "Couldn't import empty.cbz: "
+        'The file is damaged or not in the expected format.',
       );
     });
 

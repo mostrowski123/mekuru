@@ -131,13 +131,35 @@ void main() {
       );
     });
 
-    test('an archive that lists no files says so', () async {
-      final cbzPath = await createCbz('empty', {});
+    test('an archive of empty folders says that it lists no files', () async {
+      final cbzPath = await createCbz('folders', {'Vol 1/': const []});
 
       await expectLater(
         repo.importCbz(cbzPath),
         refusedSaying('No pages found: the archive lists no files.'),
       );
+    });
+
+    test('a file that is no whole zip is damaged, not without pages', () async {
+      // MEKURU-3E: these used to read as an archive that lists no files.
+      final whole = await File(
+        await createCbz('whole', {'1.png': png(30, 40)}),
+      ).readAsBytes();
+      for (final (name, bytes) in [
+        ('cut off', whole.sublist(0, whole.length - 30)),
+        ('empty', ZipEncoder().encode(Archive())),
+        ('a web page', utf8.encode('<!DOCTYPE html><p>Not found</p>')),
+      ]) {
+        final path = p.join(tempDir.path, '$name.cbz');
+        await File(path).writeAsBytes(bytes);
+
+        await expectLater(
+          repo.importCbz(path),
+          throwsFormatException,
+          reason: name,
+        );
+      }
+      expect(await db.select(db.books).get(), isEmpty);
     });
 
     test('names the six commonest kinds, most first', () {

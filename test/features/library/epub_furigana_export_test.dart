@@ -371,6 +371,17 @@ void main() {
       );
     });
 
+    test('refuses a book whose file was cut off', () async {
+      // It used to write a book with no chapters and report success.
+      final whole = buildTestEpub(chapter('<p>今日</p>'));
+      final path = await writeEpub(whole.sublist(0, whole.length - 30));
+
+      await expectLater(
+        buildFuriganaEpub(path, mode: FuriganaMode.hide),
+        throwsFormatException,
+      );
+    });
+
     test('returns null when the tokenizer cannot come up', () async {
       final path = await writeEpub(buildTestEpub(chapter('<p>今日</p>')));
       final generator = FuriganaGenerator(
