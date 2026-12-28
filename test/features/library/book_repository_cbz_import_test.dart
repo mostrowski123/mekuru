@@ -654,7 +654,7 @@ void main() {
 
       await expectLater(
         repo.importEpub(corruptPath),
-        throwsA(isA<FileSystemException>()),
+        throwsA(isA<FormatException>()),
       );
 
       await expectNothingStranded();

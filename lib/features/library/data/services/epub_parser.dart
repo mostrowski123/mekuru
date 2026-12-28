@@ -166,6 +166,8 @@ class EpubParser {
       for (final entry in archive.files) {
         if (!entry.isFile) continue;
         final outFile = File(p.join(extractDir, entry.name));
+        // "../../name" would write over the app's own files.
+        if (!p.isWithin(extractDir, outFile.path)) continue;
         if (createdDirs.add(outFile.parent.path)) {
           await outFile.parent.create(recursive: true);
         }

@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/library/data/services/epub_parser.dart';
+import 'package:path/path.dart' as p;
 
 import 'shared/epub_fixtures.dart';
 
@@ -193,7 +195,7 @@ void main() {
       );
     });
 
-    test('throws FileSystemException for a corrupt archive', () async {
+    test('throws FormatException for a corrupt archive', () async {
       final tempDir = await Directory.systemTemp.createTemp('epub_corrupt_');
       trackTempDir(tempDir.path);
       final corruptPath = '${tempDir.path}/corrupt.epub';
@@ -206,7 +208,7 @@ void main() {
 
       await expectLater(
         EpubParser.parseEpub(corruptPath, extractDir.path),
-        throwsA(isA<FileSystemException>()),
+        throwsA(isA<FormatException>()),
       );
     });
   });
@@ -233,6 +235,36 @@ void main() {
 
       final chapterFile = File('${extractDir.path}/OEBPS/chapter1.xhtml');
       expect(await chapterFile.exists(), isTrue);
+    });
+
+    test('leaves out a file that would land outside the folder, and reads the '
+        'rest', () async {
+      final epubPath = await createTestEpub(title: '走れメロス');
+      trackTempFile(epubPath);
+      final root = await Directory.systemTemp.createTemp('epub_outside_');
+      trackTempDir(root.path);
+      final extractDir = p.join(root.path, 'books', 'book_1', 'content');
+
+      final epub = File(epubPath);
+      final archive = ZipDecoder().decodeBytes(await epub.readAsBytes());
+      for (final name in [
+        '../../../mekuru.db',
+        'OEBPS/../../beside.txt',
+        p.join(root.path, 'absolute.txt').replaceAll(r'\', '/'),
+      ]) {
+        archive.addFile(ArchiveFile.string(name, 'x'));
+      }
+      await epub.writeAsBytes(ZipEncoder().encode(archive));
+
+      final metadata = await EpubParser.parseEpub(epubPath, extractDir);
+
+      expect(metadata.title, '走れメロス');
+      final files = [
+        for (final entity in await root.list(recursive: true).toList())
+          if (entity is File) entity.path,
+      ];
+      expect(files, contains(p.join(extractDir, 'OEBPS', 'chapter1.xhtml')));
+      expect(files.where((path) => !p.isWithin(extractDir, path)), isEmpty);
     });
 
     test('extracts cover image file', () async {
