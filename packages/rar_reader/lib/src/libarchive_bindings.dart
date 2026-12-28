@@ -50,6 +50,9 @@ external int archive_read_has_encrypted_entries(Pointer<Void> archive);
 @Native<Int64 Function(Pointer<Void>, Int)>()
 external int archive_filter_bytes(Pointer<Void> archive, int filter);
 
+@Native<Int Function(Pointer<Void>)>()
+external int archive_file_count(Pointer<Void> archive);
+
 @Native<Pointer<Utf8> Function(Pointer<Void>)>()
 external Pointer<Utf8> archive_error_string(Pointer<Void> archive);
 

@@ -32,8 +32,9 @@ Map<String, Uint8List?> readRar(String path) {
 
 /// A RAR 5 archive holding [files] uncompressed, in map order. Names use
 /// '/' between folders. Written from RARLAB's published RAR 5.0 format
-/// description: no RAR code involved, and no compression.
-Uint8List storedRar5(Map<String, List<int>> files) {
+/// description: no RAR code involved, and no compression. With [volume], it
+/// says that it is one part of a split archive.
+Uint8List storedRar5(Map<String, List<int>> files, {bool volume = false}) {
   final out = BytesBuilder()
     ..add(const [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00]);
   // Each header: CRC32 of everything after it, the size of the header's
@@ -47,7 +48,8 @@ Uint8List storedRar5(Map<String, List<int>> files) {
       ..add(data);
   }
 
-  header(const [1, 0, 0]); // main archive header: type, flags, archive flags
+  // Main archive header: type, flags, archive flags.
+  header([1, 0, volume ? 1 : 0]);
   for (final MapEntry(key: name, value: data) in files.entries) {
     final nameBytes = utf8.encode(name);
     header([

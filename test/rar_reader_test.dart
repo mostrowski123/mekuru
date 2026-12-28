@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mekuru/core/services/pii_scrubber.dart';
 import 'package:path/path.dart' as p;
 import 'package:rar_reader/rar_reader.dart';
 
@@ -143,6 +144,49 @@ void main() {
       expect(
         () => readRar(write(rar5Solid.sublist(0, 600))),
         throwsA(isA<RarException>()),
+      );
+    });
+
+    test('says how an entry it cannot decompress was compressed', () {
+      // MEKURU-3K: "Unsupported block header size" alone can't tell a damaged
+      // file from a RAR feature libarchive doesn't know.
+      String failure(List<int> archive) {
+        try {
+          readRar(write(archive));
+        } on RarException catch (e) {
+          return e.message;
+        }
+        fail('The archive was read');
+      }
+
+      // The first byte of an entry's data says how long its first block is.
+      List<int> damaged(List<int> archive, int dataStart) =>
+          [...archive]..[dataStart] = 0x28;
+
+      const message =
+          'Unsupported block header size (was 5, max is 2) (RAR 5, '
+          'algorithm 0, method 5, dictionary 128 KB, entry 2, '
+          'after 0 of 4096 bytes)';
+      expect(failure(damaged(rar5MultipleFiles, 468)), message);
+      expect(scrubPaths(message), message, reason: 'Sentry must get it whole');
+      expect(
+        failure(damaged(rar5Solid, 534)),
+        endsWith(
+          '(RAR 5, algorithm 0, method 5, dictionary 1024 KB, solid, '
+          'entry 2, after 0 of 4096 bytes)',
+        ),
+      );
+      final part = storedRar5({'1.jpg': List.filled(5000, 7)}, volume: true);
+      expect(
+        failure(part.sublist(0, 3000)),
+        contains(
+          '(RAR 5, algorithm 0, method 0, dictionary 128 KB, '
+          'one volume of several, entry 1, after ',
+        ),
+      );
+      expect(
+        failure(rar4CompressNormal.sublist(0, 2000)),
+        allOf(contains('(entry 1, after '), isNot(contains('RAR 5'))),
       );
     });
 

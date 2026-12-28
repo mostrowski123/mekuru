@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import 'src/libarchive_bindings.dart';
+import 'src/rar5_entry_info.dart';
 
 /// The archive can't be read: damaged, truncated, or using a RAR feature
 /// libarchive doesn't support (multi-volume, for example).
@@ -51,7 +52,7 @@ class RarEntry {
 /// archive decompresses as one stream, so there is no going back. Every call
 /// blocks the calling isolate. Call [close] when done.
 class RarReader {
-  RarReader._(this._archive);
+  RarReader._(this._archive, this._path);
 
   /// The largest entry [readEntry] returns: the archive is untrusted input.
   static const _maxEntryBytes = 256 * 1024 * 1024;
@@ -60,6 +61,7 @@ class RarReader {
   static const _signature = [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07];
 
   final Pointer<Void> _archive;
+  final String _path;
   final Pointer<Pointer<Void>> _entry = calloc<Pointer<Void>>();
   final Pointer<Uint8> _chunk = malloc<Uint8>(_chunkBytes);
   RarEntry? _current;
@@ -97,7 +99,7 @@ class RarReader {
       archive_read_free(archive);
       throw RarException(message);
     }
-    return RarReader._(archive);
+    return RarReader._(archive, path);
   }
 
   /// The next entry, or null at the end of the archive.
@@ -106,11 +108,10 @@ class RarReader {
     final result = archive_read_next_header(_archive, _entry);
     if (result == archiveEof) return _current = null;
     if (result < archiveWarn) {
-      final message = _errorMessage(_archive);
       // Encrypted headers fail here, before any entry is returned.
       throw archive_read_has_encrypted_entries(_archive) == 1
-          ? RarEncryptedException(message)
-          : RarException(message);
+          ? RarEncryptedException(_errorMessage(_archive))
+          : _unreadableEntry();
     }
     final entry = _entry.value;
     final utf8Name = archive_entry_pathname_utf8(entry);
@@ -150,7 +151,7 @@ class RarReader {
     while (true) {
       final read = archive_read_data(_archive, _chunk, _chunkBytes);
       if (read == 0) break;
-      if (read < 0) throw RarException(_errorMessage(_archive));
+      if (read < 0) throw _unreadableEntry(bytesRead: length);
       final end = length + read;
       if (end > data.length) {
         if (end > _maxEntryBytes) throw tooLarge;
@@ -198,6 +199,20 @@ class RarReader {
     } finally {
       file.closeSync();
     }
+  }
+
+  /// Why libarchive gave up on the entry it was reading, and how that entry
+  /// was compressed: libarchive's own words can't tell a damaged file from a
+  /// RAR feature it doesn't know (MEKURU-3K).
+  RarException _unreadableEntry({int? bytesRead}) {
+    // Counts an entry before its header is read, so also one that has none.
+    final number = archive_file_count(_archive);
+    final details = [
+      ?describeRar5Entry(_path, number),
+      'entry $number',
+      if (bytesRead != null) 'after $bytesRead of ${_currentSize ?? '?'} bytes',
+    ].join(', ');
+    return RarException('${_errorMessage(_archive)} ($details)');
   }
 
   static String _errorMessage(Pointer<Void> archive) {
