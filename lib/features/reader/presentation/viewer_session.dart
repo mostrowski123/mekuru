@@ -90,7 +90,7 @@ class ViewerSession {
   bool get isLoaded =>
       _phase == ViewerPhase.ready || _phase == ViewerPhase.rendererGone;
 
-  /// epub.js has locations: before them every page reports progress 0.
+  /// epub.js has locations: before them a page's progress is an estimate.
   bool get locationsReady => _locationsReady;
 
   /// A new viewer is being prepared to take this one's place.

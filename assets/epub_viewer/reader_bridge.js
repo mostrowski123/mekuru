@@ -229,7 +229,7 @@ function applyUserFont() {
   for (var i = 0; i < docs.length; i++) _registerUserFont(docs[i].defaultView, docs[i]);
 }
 
-function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, writingMode, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth, smallKanaFurigana) {
+function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customCss, horizontalMargin, verticalMargin, writingMode, furiganaMode, verticalBlocks, cachedLocations, twoPageMinWidth, smallKanaFurigana, progress) {
   if (typeof furiganaMode === 'string') _furiganaMode = furiganaMode;
   _smallKanaFurigana = smallKanaFurigana === true;
   _scrollView = (flow === 'scrolled');
@@ -306,7 +306,15 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
   if (cfi) {
     displayed = rendition.display(cfi);
   } else {
+    // A server says how far along the book it was left, but not where. A
+    // chapter that can't be read would never show: then it opens at its start.
     displayed = book.ready.then(function () {
+      var chapter = progress > 0 && _chapterAt(progress);
+      return chapter ? _placeIn(chapter, progress).catch(function (e) {
+        console.warn('[EPUB_BRIDGE] opens at the start: ' + e);
+      }) : null;
+    }).then(function (place) {
+      if (place) return rendition.display(place);
       var spine = book.spine;
       if (spine && spine.spineItems) {
         // Prefer the first *linear* item with an href. Non-linear sections
@@ -362,24 +370,23 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
     // A single-page spread has no `end`; the page is then its own end.
     var endCfi = location.end ? location.end.cfi : location.start.cfi;
     var start = { index: location.start.index, cfi: keepPlace(location.start.cfi, endCfi) };
-    // As Rendition.located() works it out for the page's own start.
-    var percent = start.cfi === location.start.cfi
-      ? location.start.percentage
-      : book.locations.percentageFromLocation(book.locations.locationFromCfi(start.cfi));
     // displayed.page (1-based) / total locates the page within the current
     // spine item; Readium locators want that as a 0-based fraction.
     var displayed = location.start.displayed;
+    var hrefProgression = (displayed && displayed.total > 0)
+      ? ((displayed.page - 1) / displayed.total)
+      : null;
     callDart('relocated', {
       startCfi: start.cfi,
       // The page's own start, which a bookmark marks: startCfi is the place,
       // which keepPlace() can hold mid-page.
       pageStartCfi: location.start.cfi,
       endCfi: endCfi,
-      progress: percent,
+      progress: _isCounted()
+        ? book.locations.percentageFromCfi(start.cfi)
+        : _uncountedProgress(start, hrefProgression || 0),
       href: location.start.href || null,
-      hrefProgression: (displayed && displayed.total > 0)
-        ? ((displayed.page - 1) / displayed.total)
-        : null
+      hrefProgression: hrefProgression
     });
     if (_scrollView) {
       reportNewScrollChars(start, endCfi);
@@ -937,7 +944,7 @@ function toCfi(cfi) {
 
 // toCfi, as a promise for the page being on screen. A target the book does
 // not have is no jump, and changes nothing: a table-of-contents entry with no
-// link (''), or the seek bar before there are locations (-1).
+// link ('').
 function _displayCfi(cfi) {
   var section = null;
   try {
@@ -964,12 +971,130 @@ function _displayCfi(cfi) {
   });
 }
 
+// Returns nothing: a returned promise logs an error on iOS (flutter_inappwebview).
 function toProgress(progress) {
-  if (book && book.locations) {
+  if (_isCounted()) {
     _displayCfi(book.locations.cfiFromPercentage(progress));
   } else {
-    unpinScroll();
+    _toUncountedProgress(progress);
   }
+}
+
+// ── Progress while the book is not counted ────────────────────────────
+
+// epub.js counts the whole book (locations.generate()) before it can say how
+// far along a place is, or find one by that: minutes for a thousand chapters.
+// Until then, and in a book with too little text to count, a chapter is as
+// long as its file, and the last page is all of the book.
+
+// total is 0 while epub.js counts and with one location, and -1 with none, as
+// in a book of pictures.
+function _isCounted() {
+  return book.locations.total > 0;
+}
+
+// As in the count, only the linear chapters that have a file. In order, each
+// with where it starts and ends as a share of the book.
+function _chapterShares() {
+  var items = book.spine.spineItems.filter(function (item) {
+    return item.linear && item.href;
+  });
+  var sizes = items.map(function (item) {
+    var file = book.archive.zip.file(ePub.utils.decodeHref(item.url.slice(1)));
+    return (file && file._data.uncompressedSize) || 1;
+  });
+  var total = sizes.reduce(function (sum, size) { return sum + size; }, 0);
+  var at = 0;
+  return items.map(function (item, i) {
+    var start = at / total;
+    at += sizes[i];
+    return { item: item, start: start, end: at / total };
+  });
+}
+
+// How far along the book the place on screen is ({ index, cfi }): by the text
+// before it in its chapter, or in a chapter of pictures by [pagesBefore]
+// (0..1).
+function _uncountedProgress(place, pagesBefore) {
+  var before = _textBefore(place.cfi);
+  if (before === null) before = pagesBefore;
+  var progress = 0;
+  _chapterShares().forEach(function (chapter, i, chapters) {
+    if (chapter.item.index < place.index) progress = chapter.end;
+    if (chapter.item.index !== place.index) return;
+    // Not epub.js's location.atEnd, which can come a page or a screen early.
+    var isLastPage = i === chapters.length - 1 && scrollEdges().atEnd;
+    progress = isLastPage ? 1 : chapter.start + before * (chapter.end - chapter.start);
+  });
+  return progress;
+}
+
+// How much of the text of the chapter on screen is before [cfi] (0..1), or
+// null when it has none.
+function _textBefore(cfi) {
+  try {
+    var doc = rendition.getContents()[0].document;
+    var range = doc.createRange();
+    range.selectNodeContents(doc.body);
+    var length = range.toString().length;
+    var at = new ePub.CFI(cfi).toRange(doc);
+    range.setEnd(at.startContainer, at.startOffset);
+    return length ? range.toString().length / length : null;
+  } catch (e) {
+    // In the 'relocated' listener: the page is reported all the same.
+    console.log('[EPUB_BRIDGE] textBefore failed:', e);
+    return null;
+  }
+}
+
+async function _toUncountedProgress(progress) {
+  var turn = ++_navigations;
+  unpinScroll();
+  var chapter = _chapterAt(progress);
+  if (!chapter) return;
+  var place = await _placeIn(chapter, progress).catch(function () {
+    return chapter.item.href;
+  });
+  // Not when the reader has moved on since.
+  if (turn === _navigations) _displayCfi(place);
+}
+
+// The chapter (of _chapterShares()) that is [progress] (0..1) of the way
+// through the book. Undefined when it has none.
+function _chapterAt(progress) {
+  var chapters = _chapterShares();
+  return chapters.find(function (c) { return progress < c.end; }) ||
+    chapters[chapters.length - 1];
+}
+
+// The place in that [chapter]: a CFI, or its href when it has no text. Fails
+// when it can't be read, for which 4 s are enough: a reader waits.
+async function _placeIn(chapter, progress) {
+  var doc = await _sectionDocument(chapter.item, 4000);
+  return _placeInText(doc, chapter.item,
+    (progress - chapter.start) / (chapter.end - chapter.start)) || chapter.item.href;
+}
+
+// The CFI of the character [share] (0..1) of the way through the text of
+// [doc], a chapter of [section], or null when it has none.
+function _placeInText(doc, section, share) {
+  var nodes = _textNodes(doc);
+  var left = share * nodes.reduce(function (sum, node) { return sum + node.length; }, 0);
+  for (var i = 0; i < nodes.length; i++) {
+    if (left >= nodes[i].length && i < nodes.length - 1) {
+      left -= nodes[i].length;
+      continue;
+    }
+    // A character that shows: white space can have no box on the page.
+    var text = nodes[i].nodeValue;
+    var at = Math.min(Math.floor(left), text.replace(/\s+$/, '').length - 1);
+    at += text.slice(at).search(/\S/);
+    var range = doc.createRange();
+    range.setStart(nodes[i], at);
+    range.collapse(true);
+    return section.cfiFromRange(range);
+  }
+  return null;
 }
 
 // ── TOC parsing ───────────────────────────────────────────────────────
@@ -1904,12 +2029,7 @@ async function _runSearch(id, needle) {
 // One chapter's matches (see _searchDocument); none when it can't be read.
 async function _searchSection(item, needle, limit) {
   try {
-    // Never item.load()/unload(): the section caches its document, and an
-    // unload clears a load the reader or locations has in flight. The
-    // document book.load() parses for us alone is freed once this returns.
-    var doc = item.document ||
-      await _withTimeout(book.load(item.url), 10000);
-    return _searchDocument(doc, item, needle, limit);
+    return _searchDocument(await _sectionDocument(item, 10000), item, needle, limit);
   } catch (e) {
     console.warn('[EPUB_BRIDGE] search: skipping section ' + item.index +
       ': ' + (e && e.message || e));
@@ -1917,8 +2037,15 @@ async function _searchSection(item, needle, limit) {
   }
 }
 
-// ponytail: a chapter whose zip entry never settles (a corrupt archive) is
-// skipped after [ms]; its parse may still finish in the background.
+// Never item.load()/unload(): the section caches its document, and an unload
+// clears a load the reader or locations has in flight. The document
+// book.load() parses for the caller alone is freed once that is done with it.
+// ponytail: a chapter whose zip entry never settles (a corrupt archive) fails
+// after [ms]; its parse may still finish in the background.
+async function _sectionDocument(item, ms) {
+  return item.document || await _withTimeout(book.load(item.url), ms);
+}
+
 function _withTimeout(promise, ms) {
   var timer;
   return Promise.race([
@@ -1953,32 +2080,36 @@ function foldForSearch(text) {
   });
 }
 
-// The matches of [needle] (folded) in [doc], a chapter of [section], at
-// most [limit]: {cfi, before, match, after}. Ruby readings are not text
-// here, so a word split by ruby matches as it reads and its furigana never
-// does; neither do script and style contents.
-function _searchDocument(doc, section, needle, limit) {
-  var body = doc.body || doc.getElementsByTagName('body')[0];
-  if (!body) return [];
+// The nodes that hold the text of [doc] as it reads: no ruby readings, no
+// script and style contents, and none that are only white space.
+function _textNodes(doc) {
   var nodes = [];
-  var starts = [];
-  var parts = [];
-  var length = 0;
+  var body = doc.body || doc.getElementsByTagName('body')[0];
+  if (!body) return nodes;
   var walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT, null, false);
   var node;
   while ((node = walker.nextNode())) {
-    var value = node.nodeValue;
     var parent = node.parentNode.localName;
-    if (!/\S/.test(value) || parent === 'script' || parent === 'style' ||
+    if (!/\S/.test(node.nodeValue) || parent === 'script' || parent === 'style' ||
         isInRubyAnnotation(node, body)) {
       continue;
     }
     nodes.push(node);
-    starts.push(length);
-    parts.push(value);
-    length += value.length;
   }
-  var text = parts.join('');
+  return nodes;
+}
+
+// The matches of [needle] (folded) in [doc], a chapter of [section], at
+// most [limit]: {cfi, before, match, after}. A word split by ruby matches as
+// it reads and its furigana never does (_textNodes()).
+function _searchDocument(doc, section, needle, limit) {
+  var nodes = _textNodes(doc);
+  var starts = [];
+  var text = '';
+  nodes.forEach(function (node) {
+    starts.push(text.length);
+    text += node.nodeValue;
+  });
   var folded = foldForSearch(text);
   var hits = [];
   // Matches come in text order, so the nodes they start and end in only

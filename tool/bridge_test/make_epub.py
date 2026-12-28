@@ -237,13 +237,37 @@ float_page_entries = entries[:2] + [
     ('OEBPS/i.png', png, zipfile.ZIP_STORED),
 ]
 
+# pictures.epub: five chapters, each a picture and nothing else, so epub.js
+# has no text to count the book by. short_text.epub: the third is a short text,
+# which is too little: one location, so no share of the book.
+PICTURE = '<img src="i.png" alt=""/>'
+
+
+def picture_book(number, text):
+    chapters = range(1, 6)
+    manifest = ''.join(f'<item id="c{i}" href="c{i}.xhtml" media-type="application/xhtml+xml"/>' for i in chapters)
+    book = opf.replace('bridge-test-1', f'bridge-test-{number}')
+    book = book[:book.index('<item id="c1"')] + manifest + (
+        '<item id="i" href="i.png" media-type="image/png"/></manifest>'
+        '<spine page-progression-direction="rtl">' + ''.join(f'<itemref idref="c{i}"/>' for i in chapters)
+        + '</spine></package>')
+    return entries[:2] + [
+        ('OEBPS/content.opf', book, zipfile.ZIP_DEFLATED),
+        ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ] + [
+        (f'OEBPS/c{i}.xhtml', chapter(str(i), 1, text=text if text and i == 3 else PICTURE)
+         .replace(f'<h1>{i}</h1>', ''), zipfile.ZIP_DEFLATED) for i in chapters
+    ] + [('OEBPS/i.png', png, zipfile.ZIP_STORED)]
+
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
                     ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
                     ('fixed_layout.epub', fixed_layout_entries),
                     ('calibre_en.epub', calibre_entries), ('nav_subfolder.epub', nav_subfolder_entries),
                     ('ncx_subfolder.epub', ncx_subfolder_entries), ('root_box.epub', root_box_entries),
-                    ('float_page.epub', float_page_entries)]:
+                    ('float_page.epub', float_page_entries), ('pictures.epub', picture_book(13, None)),
+                    ('short_text.epub', picture_book(14, '短い文。'))]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:
@@ -251,3 +275,12 @@ for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
             info.compress_type = method
             z.writestr(info, data)
     print(out, out.stat().st_size)
+
+# damaged.epub: book.epub with chapter two's packed bytes overwritten, as in a
+# file that was not copied whole. It can't be unpacked.
+data = bytearray((here / 'book.epub').read_bytes())
+with zipfile.ZipFile(here / 'book.epub') as z:
+    info = z.getinfo('OEBPS/c2.xhtml')
+start = info.header_offset + 30 + len(info.filename)
+data[start:start + info.compress_size] = b'\xff' * info.compress_size
+(here / 'damaged.epub').write_bytes(data)

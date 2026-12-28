@@ -90,7 +90,7 @@ async function openBook(file, args, size = [412, 800], before = null) {
   await p.evaluate(`beginEpubTransfer(${bytes.length}); appendEpubChunk('${bytes.toString('base64')}')`);
   if (before) await p.evaluate(before);
   await p.evaluate(`loadBook(${args})`);
-  await p.waitForFunction(`window.__calls.some((c) => c.name === 'pageChars')`, null, { timeout: 8000 });
+  await p.waitForFunction(`window.__calls.some((c) => c.name === 'relocated')`, null, { timeout: 8000 });
   return p;
 }
 
@@ -873,16 +873,14 @@ const checks = [
   }],
 
   ['a jump to a place the book does not have leaves the page on screen, also through a re-layout', async () => {
-    // A table-of-contents entry with no link (its href is ''), the seek bar
-    // before epub.js has locations (cfiFromPercentage() answers -1), and a
-    // link to a file that is not in the spine, which epub.js displays itself
+    // A table-of-contents entry with no link (its href is ''), and a link to a
+    // file that is not in the spine, which epub.js displays itself
     // (Rendition.handleLinks()). epub.js took such a target for the display
     // in progress, so the next re-layout showed it again: a blank page.
     const pages = `"", "rtl", "paginated", false, "18", "#000000", null, 28, 28, "", "book", 1, null`;
     const blank = [];
-    for (const jump of ['toCfi("")', 'toProgress(0.5)', 'rendition.display("nowhere.xhtml")']) {
-      // Locations never come, as on a book's first open before they are made.
-      const p = await openBook('book.epub', pages, undefined, 'book.locations.generate = () => new Promise(() => {})');
+    for (const jump of ['toCfi("")', 'rendition.display("nowhere.xhtml")']) {
+      const p = await openBook('book.epub', pages);
       try {
         await turned(p, 'next()');
         const place = await p.evaluate(() => rendition.location.start.cfi);
@@ -903,6 +901,115 @@ const checks = [
       }
     }
     expect(blank.length === 0, `a re-layout did not show the reader's page after ${blank.join(', ')}`);
+  }],
+
+  ['until the book is counted, the seek bar leads where it was let go, by the size of the chapters', async () => {
+    // epub.js counts a long book for minutes, and until it was done each
+    // place on the bar led to the book's first page, and each page said 0%.
+    const wrong = [];
+    for (const [dir, mode] of [['rtl', 'vertical-rl'], ['ltr', 'horizontal-tb']]) {
+      for (const flow of ['paginated', 'scrolled']) {
+        const p = await openBook('book.epub',
+          `"", "${dir}", "${flow}", false, "28", "#000000", null, 28, 28, "${mode}", "book", 1, null`,
+          // The count stops after chapter one.
+          undefined, 'void book.opened.then(() => { book.locations.pause = 1e7; })');
+        try {
+          await p.waitForFunction('book.locations.length() > 0');
+          const steps = [[0.3, 0], [0.9, 1], [0.6, 0], [1, 1], [0, 0]].map(([to, chapter]) => [`toProgress(${to})`, to, chapter]);
+          // A fast drag: the last place counts.
+          steps.push(['toProgress(0.9); toProgress(0.3)', 0.3, 0]);
+          for (const [js, to, chapter] of steps) {
+            await turned(p, js);
+            const { startCfi, progress, href } = await lastRelocated(p);
+            // A page starts before the place on it: here up to a tenth of the book.
+            const near = progress <= to + 0.01 && progress > to - 0.12;
+            if (!near || href !== `c${chapter + 1}.xhtml`) wrong.push(`${mode} ${flow}, ${js}: ${progress} of the book, ${startCfi}`);
+          }
+          // Only the page that ends the book says so, not one shortly before.
+          const pages = [];
+          for (let js = 'toCfi("c2.xhtml")', end = false; !end && pages.length < 9; js = 'next()') {
+            await turned(p, js);
+            const { displayed } = await p.evaluate(() => rendition.location.start);
+            end = flow === 'scrolled' ? (await p.evaluate('scrollEdges()')).atEnd : displayed.page === displayed.total;
+            pages.push((await lastRelocated(p)).progress === 1);
+          }
+          if (pages.length < 2 || pages.indexOf(true) !== pages.length - 1) wrong.push(`${mode} ${flow}: the end at ${pages}`);
+          expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+        } finally {
+          await p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a book that epub.js cannot count goes by its chapters for good, and its last page is the end', async () => {
+    // pictures.epub has no text to count, short_text.epub too little of it.
+    const wrong = [];
+    for (const file of ['pictures.epub', 'short_text.epub']) {
+      for (const flow of ['paginated', 'scrolled']) {
+        const p = await openBook(file, `"", "rtl", "${flow}", false, "18", "#000000", null, 28, 28, "", "book", 1, null`);
+        try {
+          await p.waitForFunction(`window.__calls.some((c) => c.name === 'locationsReady')`);
+          await settle(p);
+          for (const [js, chapter] of [['', 1], ['next()', 2], ['next()', 3], ['next()', 4], ['next()', 5],
+            ['toProgress(0.5)', 3], ['toProgress(0)', 1], ['toProgress(0.9)', 5]]) {
+            // Not turned(): a picture has no characters, and so no pageChars.
+            const start = await p.evaluate(() => window.__calls.length);
+            if (js) {
+              await p.evaluate(js);
+              await p.waitForFunction(`window.__calls.slice(${start}).some((c) => c.name === 'relocated')`, null, { timeout: 3000 }).catch(() => {});
+            }
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            const { href, progress } = await lastRelocated(p);
+            const share = chapter === 5 ? 1 : (chapter - 1) / 5;
+            if (href !== `c${chapter}.xhtml` || progress === null || Math.abs(progress - share) > 0.04) {
+              wrong.push(`${file} ${flow}, ${js || 'opened'}: ${href} ${progress}`);
+            }
+          }
+          expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+        } finally {
+          await p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a book with a percentage and no place opens there, and shows no page before', async () => {
+    const wrong = [];
+    for (const [progress, chapter] of [[0.4, 1], [0.9, 2], [1, 2]]) {
+      const p = await openBook('book.epub',
+        `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, "", "book", 1, null, null, false, ${progress}`);
+      try {
+        await settle(p);
+        const pages = await p.evaluate(() => window.__calls.filter((c) => c.name === 'relocated').map((c) => c.args[0]));
+        const [page] = pages;
+        // The page holds the place, so it starts a little before it.
+        if (pages.length !== 1 || page.href !== `c${chapter}.xhtml` || page.progress > progress || page.progress < progress - 0.12) {
+          wrong.push(`${progress}: ${pages.map((l) => `${l.href} ${l.progress}`).join(', ')}`);
+        }
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a book whose chapter at its percentage is damaged opens at its start', async () => {
+    // epub.js never answers for such a chapter.
+    const p = await openBook('damaged.epub',
+      `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, "", "book", 1, null, null, false, 0.9`);
+    try {
+      const { href, progress } = await lastRelocated(p);
+      expect(href === 'c1.xhtml' && progress === 0, `opened at ${progress} of the book, ${href}`);
+      // The seek bar still goes there: the reader asked for that chapter.
+      await p.evaluate(() => { _displayCfi = (place) => { window.__to = place; }; toProgress(0.9); });
+      await p.waitForFunction('window.__to', null, { timeout: 8000 });
+      expect(await p.evaluate('window.__to') === 'c2.xhtml', `the seek bar went to ${await p.evaluate('window.__to')}`);
+    } finally {
+      await p.close();
+    }
   }],
 
   ['a bookmark added while a re-layout holds the place is the start of the page on screen', async () => {

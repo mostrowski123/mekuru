@@ -6,6 +6,9 @@ class EpubLocation {
   /// the middle of the page (reader_bridge.js keepPlace()).
   final String startCfi;
   final String endCfi;
+
+  /// How far along the book [startCfi] is (0..1): an estimate by the length of
+  /// the chapters while epub.js counts the book.
   final double progress;
 
   /// Current spine item href and position within it (0..1), when the

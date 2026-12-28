@@ -191,6 +191,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// Newer server progress waiting for epub.js locations to exist before
   /// the reader can jump to it.
   RemoteProgress? _pendingRemoteProgress;
+
+  /// How far along the book opened, when only that was known of its place.
+  double? _openedAtProgress;
   EpubSelectionData? _selectionData;
   double _progress = 0.0;
 
@@ -206,6 +209,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   /// The reader's place, saved as progress; it can be mid-page.
   String _currentCfi = '';
+
+  /// The last place whose progress is known, and that progress: what was saved,
+  /// until the page reports one. Not [_progress], which follows the seek bar.
+  /// Its cfi is null when only the progress was saved, as a server gives it:
+  /// then it is the page that the book opens on.
+  ({String? cfi, double progress})? _lastPlace;
 
   /// The start of the page on screen: what a bookmark marks.
   String _pageStartCfi = '';
@@ -309,13 +318,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _maybeApplyRemoteProgress();
   }
 
-  /// Progress percentages mean nothing before epub.js generates locations,
-  /// so the jump waits for [ViewerSession.locationsReady].
+  /// Progress percentages are only estimates before epub.js generates
+  /// locations, so the jump waits for [ViewerSession.locationsReady].
+  ///
+  /// None is needed when the book opened at that very progress, which an
+  /// earlier sync had saved. What was read since is saved again: this sync has
+  /// written the server's progress over it.
   void _maybeApplyRemoteProgress() {
-    final total = _pendingRemoteProgress?.totalProgression;
-    if (total == null || _viewer?.locationsReady != true) return;
-    _pendingRemoteProgress = null;
-    _epubController.toProgressPercentage(total.clamp(0.0, 1.0));
+    final total = _pendingRemoteProgress?.totalProgression?.clamp(0.0, 1.0);
+    if (total == null) return;
+    if (total == _openedAtProgress) {
+      _pendingRemoteProgress = null;
+      unawaited(_progressPersistence.saveAgain());
+    } else if (_viewer?.locationsReady ?? false) {
+      _pendingRemoteProgress = null;
+      _epubController.toProgressPercentage(total);
+    }
   }
 
   @override
@@ -511,6 +529,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                             controller: _epubController,
                             epubPath: _epubPath!,
                             initialCfi: _initialCfi,
+                            initialProgress: _progress,
                             // The layout is the session's, so the session
                             // knows what the page shows.
                             // Which way epub.js lays the pages out: right to
@@ -742,17 +761,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _epubController.setDisableLinks(settings.disableLinks);
   }
 
-  /// [trusted]: epub.js has locations; before that, percentage is 0.
+  /// [trusted]: epub.js has locations; before that, its progress is an
+  /// estimate, and a place that is already known keeps what it has.
   void _onRelocated(EpubLocation location, {required bool trusted}) {
     _onSeekSettled();
 
-    final normalizedProgress = location.progress.clamp(0.0, 1.0);
-
-    if (trusted) {
-      setState(() => _progress = normalizedProgress);
-    }
-
     final cfi = location.startCfi.trim();
+    var progress = location.progress.clamp(0.0, 1.0);
+    if (_lastPlace case final last? when !trusted && (last.cfi ?? cfi) == cfi) {
+      progress = last.progress;
+    }
+    _lastPlace = (cfi: cfi, progress: progress);
+    setState(() => _progress = progress);
+
     if (_isEpubCfi(cfi)) {
       _currentCfi = cfi;
       _pageStartCfi = location.pageStartCfi.trim();
@@ -765,7 +786,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (_pendingRemoteProgress == null) {
         _progressPersistence.queueSave(
           cfi,
-          trusted ? normalizedProgress : _progress,
+          progress,
           href: location.href,
           hrefProgression: location.hrefProgression,
         );
@@ -861,8 +882,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             : (file: userFont, family: _nextUserFontFamily());
         _initialCfi = initialCfi;
         _progress = latestBook?.readProgress ?? widget.book.readProgress;
+        _lastPlace = switch ((initialCfi, savedProgress)) {
+          (null, _) => (cfi: null, progress: _progress),
+          // Opened at a picked place, whose progress nobody knows.
+          (_, null) => null,
+          (_, final saved?) => (cfi: saved, progress: _progress),
+        };
+        if (initialCfi == null) _openedAtProgress = _progress;
         _startViewer();
       });
+      // The server can have answered before.
+      _maybeApplyRemoteProgress();
     } catch (error, stackTrace) {
       // The book's file gone or unreadable is the user's to fix; anything
       // else is a bug, and files an issue.
@@ -1057,7 +1087,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _viewer?.retire();
     _viewerSettings = ref.read(readerSettingsProvider);
     // It starts knowing nothing: until its own locations arrive, its
-    // relocations report progress 0 and are not trusted.
+    // relocations only estimate the progress and are not trusted.
     _viewer = ViewerSession(
       viewerLayoutOf(_viewerSettings),
       (

@@ -77,6 +77,7 @@ class CustomEpubViewer extends StatefulWidget {
     required this.controller,
     required this.epubPath,
     this.initialCfi,
+    this.initialProgress = 0,
     this.direction = 'ltr',
     this.fontSize = 16,
     this.foregroundColor,
@@ -122,6 +123,9 @@ class CustomEpubViewer extends StatefulWidget {
   final CustomEpubController controller;
   final String epubPath;
   final String? initialCfi;
+
+  /// How far along the book it opens without an [initialCfi] (0..1).
+  final double initialProgress;
   final String direction;
   final int fontSize;
   final Color? foregroundColor;
@@ -807,7 +811,8 @@ class _CustomEpubViewerState extends State<CustomEpubViewer> {
       '${widget.verticalTextBlocks}, '
       '${cachedLocations ?? 'null'}, '
       '${widget.twoPageMinWidth}, '
-      '${widget.smallKanaFurigana}'
+      '${widget.smallKanaFurigana}, '
+      '${widget.initialProgress}'
       ')',
     );
 

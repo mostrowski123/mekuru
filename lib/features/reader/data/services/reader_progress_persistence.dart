@@ -18,6 +18,9 @@ class ReaderProgressPersistence {
   final Duration debounceDuration;
 
   Timer? _saveTimer;
+
+  /// The last place queued, also when it is saved.
+  String? _lastCfi;
   String? _queuedCfi;
   double _queuedProgress = 0.0;
   String? _queuedHref;
@@ -36,12 +39,19 @@ class ReaderProgressPersistence {
       return;
     }
 
-    _queuedCfi = cfi;
+    _queuedCfi = _lastCfi = cfi;
     _queuedProgress = progress;
     _queuedHref = href;
     _queuedHrefProgression = hrefProgression;
     _saveTimer?.cancel();
     _saveTimer = Timer(debounceDuration, _flushQueuedSave);
+  }
+
+  /// Saves the last place once more, as something else has written over it.
+  Future<void> saveAgain() {
+    _queuedCfi = _lastCfi;
+    _lastSavedCfi = null;
+    return flush();
   }
 
   Future<void> flush() async {

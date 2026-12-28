@@ -7,6 +7,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -26,9 +27,13 @@ import 'package:mekuru/features/reader/presentation/providers/user_font_provider
 import 'package:mekuru/features/reader/presentation/screens/reader_screen.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_settings/reader_settings_sheet_scaffold.dart';
 import 'package:mekuru/features/settings/presentation/screens/epub_settings_screen.dart';
+import 'package:mekuru/features/sync/data/models/remote_models.dart';
+import 'package:mekuru/features/sync/data/services/progress_sync_service.dart';
+import 'package:mekuru/features/sync/presentation/providers/sync_providers.dart';
 import 'package:mekuru/features/wanikani/presentation/providers/wanikani_providers.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/main.dart' show databaseProvider;
+import 'package:mekuru/shared/widgets/reader_seek_bar.dart';
 import 'package:sentry_flutter/sentry_flutter.dart' show SentryAttribute;
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -43,7 +48,6 @@ import 'recording_reader.dart';
 const _openedAt = 'epubcfi(/6/4!/4/2/1:0)';
 const _pageA = 'epubcfi(/6/6!/4/2/1:0)';
 const _pageB = 'epubcfi(/6/8!/4/2/1:0)';
-const _pageC = 'epubcfi(/6/10!/4/2/1:0)';
 final _en = AppLocalizationsEn();
 
 /// A web view that shows nothing and never reports back.
@@ -74,8 +78,11 @@ class _RecordingBookRepository extends BookRepository {
 
   final saves = <({String cfi, double? progress})>[];
 
+  /// The book as the library has it.
+  Book? latest;
+
   @override
-  Future<Book?> getBookById(int id) async => null;
+  Future<Book?> getBookById(int id) async => latest;
 
   @override
   Future<void> updateProgress(
@@ -110,6 +117,21 @@ class _HeldHighlights extends HighlightRepository {
         dateAdded: DateTime(2026, 11, 22),
       ),
     ];
+  }
+}
+
+/// A server that has the book read as far as [_progress], on another device,
+/// and says so once [answer] completes.
+class _ServerProgress extends Fake implements ProgressSyncService {
+  _ServerProgress(this._progress);
+
+  final double _progress;
+  final answer = Completer<void>();
+
+  @override
+  Future<RemoteProgress?> syncOnOpen(Book book) async {
+    await answer.future;
+    return RemoteProgress(totalProgression: _progress);
   }
 }
 
@@ -170,12 +192,15 @@ void main() {
   /// Opens [opened] (the test's book when null), and waits for its viewer
   /// unless [viewerExpected] is false. [highlights] stands in for the
   /// book's saved highlights, which only a Pro reader ([proUnlocked]) shows.
+  /// [server] is what the reader syncs with.
   Future<void> openReader(
     WidgetTester tester, {
     Book? opened,
+    String? initialCfi = _openedAt,
     bool viewerExpected = true,
     bool proUnlocked = false,
     HighlightRepository? highlights,
+    ProgressSyncService? server,
   }) async {
     // Answered at once: the settings screen opens only after the bars show.
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -195,6 +220,8 @@ void main() {
         ),
         if (highlights != null)
           highlightRepositoryProvider.overrideWithValue(highlights),
+        if (server != null)
+          progressSyncServiceProvider.overrideWithValue(server),
         userFontStoreProvider.overrideWithValue(FakeUserFontStore()),
         wanikaniKnownKanjiProvider.overrideWithValue(const {}),
       ],
@@ -205,7 +232,7 @@ void main() {
         container: container,
         child: buildLocalizedTestApp(
           // An open at a picked position skips the server progress pull.
-          home: ReaderScreen(book: opened ?? book, initialCfi: _openedAt),
+          home: ReaderScreen(book: opened ?? book, initialCfi: initialCfi),
         ),
       ),
     );
@@ -397,19 +424,154 @@ void main() {
   testWidgets('until locations exist a page keeps the saved progress', (
     tester,
   ) async {
-    await openReader(tester);
+    // As a server gives it: how far along the book was left, not where.
+    await openReader(tester, initialCfi: null);
     readerViewer(tester).onLoaded!();
     await tester.pump();
 
-    // Before locations epub.js reports every page at 0%.
+    // The page only estimates it, however far off.
     relocate(tester, _pageA, 0);
     await flushSaves(tester);
     expect(books.saves.last, (cfi: _pageA, progress: 0.42));
 
-    readerViewer(tester).onLocationsReady!();
-    relocate(tester, _pageB, 0.5);
+    // That was the page the book opened on. The next one is another place.
+    relocate(tester, _pageB, 0.41);
     await flushSaves(tester);
-    expect(books.saves.last, (cfi: _pageB, progress: 0.5));
+    expect(books.saves.last, (cfi: _pageB, progress: 0.41));
+    await closeReader(tester);
+  });
+
+  testWidgets('a book with a saved progress and no place opens at that '
+      'progress', (tester) async {
+    final webView = RecordingWebViewPlatform(finishLoading: true);
+    InAppWebViewPlatform.instance = webView;
+    addTearDown(() => InAppWebViewPlatform.instance = _BlankWebViewPlatform());
+    await openReader(tester, initialCfi: null);
+    Iterable<String> loads() =>
+        webView.sent.where((js) => js.startsWith('loadBook('));
+    for (var i = 0; i < 50 && loads().isEmpty; i++) {
+      // The book file is read with real file IO.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(loads().single, startsWith('loadBook("", '));
+    expect(loads().single, endsWith(', 0.42)'));
+    await closeReader(tester);
+  });
+
+  testWidgets('a place that was picked is saved with its own progress, also '
+      'when the book has one and no place', (tester) async {
+    await openReader(tester);
+    readerViewer(tester).onLoaded!();
+    relocate(tester, _openedAt, 0.1);
+    await flushSaves(tester);
+    expect(books.saves.last, (cfi: _openedAt, progress: 0.1));
+    await closeReader(tester);
+  });
+
+  testWidgets('a newer place from the server is gone to once locations '
+      'exist, and no page is saved before', (tester) async {
+    final webView = RecordingWebViewPlatform();
+    InAppWebViewPlatform.instance = webView;
+    addTearDown(() => InAppWebViewPlatform.instance = _BlankWebViewPlatform());
+    final server = _ServerProgress(0.8)..answer.complete();
+    await openReader(tester, initialCfi: null, server: server);
+    readerViewer(tester).onLoaded!();
+    relocate(tester, _pageA, 0.41);
+    await flushSaves(tester);
+    expect(books.saves, isEmpty);
+
+    readerViewer(tester).onLocationsReady!();
+    await tester.pump();
+    expect(webView.sent, contains('toProgress(0.8)'));
+    relocate(tester, _pageB, 0.8);
+    await flushSaves(tester);
+    expect(books.saves, [(cfi: _pageB, progress: 0.8)]);
+    await closeReader(tester);
+  });
+
+  for (final turned in [false, true]) {
+    testWidgets(
+      'a book opened at the very progress that the server gives is '
+      'there already, when it answers ${turned ? 'after' : 'before'} a page turn',
+      (tester) async {
+        final webView = RecordingWebViewPlatform();
+        InAppWebViewPlatform.instance = webView;
+        addTearDown(
+          () => InAppWebViewPlatform.instance = _BlankWebViewPlatform(),
+        );
+        final server = _ServerProgress(0.42);
+        await openReader(tester, initialCfi: null, server: server);
+        if (!turned) server.answer.complete();
+        readerViewer(tester).onLoaded!();
+        relocate(tester, _pageA, 0.41);
+        await flushSaves(tester);
+        relocate(tester, _pageB, 0.43);
+        await flushSaves(tester);
+        const pages = [
+          (cfi: _pageA, progress: 0.42),
+          (cfi: _pageB, progress: 0.43),
+        ];
+        expect(books.saves, pages);
+
+        if (turned) {
+          // The sync has written the server's progress over that of the page.
+          server.answer.complete();
+          await tester.pump();
+          expect(books.saves, [...pages, pages.last]);
+        }
+        readerViewer(tester).onLocationsReady!();
+        await tester.pump();
+        expect(webView.sent, isNot(contains(startsWith('toProgress('))));
+        relocate(tester, _pageA, 0.44);
+        await flushSaves(tester);
+        expect(books.saves.last, (cfi: _pageA, progress: 0.44));
+        await closeReader(tester);
+      },
+    );
+  }
+
+  testWidgets('until locations exist the place a book was left at keeps the '
+      'saved progress', (tester) async {
+    books.latest = book.copyWith(lastReadCfi: const Value(_openedAt));
+    await openReader(tester);
+    readerViewer(tester).onLoaded!();
+    await tester.pump();
+
+    // Before locations the page only estimates it.
+    relocate(tester, _openedAt, 0.4);
+    await flushSaves(tester);
+    expect(books.saves, [(cfi: _openedAt, progress: 0.42)]);
+
+    readerViewer(tester).onLocationsReady!();
+    relocate(tester, _openedAt, 0.43);
+    await flushSaves(tester);
+    expect(books.saves.last, (cfi: _openedAt, progress: 0.43));
+    await closeReader(tester);
+  });
+
+  testWidgets('until locations exist the place the seek bar led to is saved '
+      'with the progress the page estimates', (tester) async {
+    await openReader(tester);
+    readerViewer(tester).onLoaded!();
+    relocate(tester, _pageA, 0.4);
+    // A tap in the middle shows the controls.
+    readerViewer(tester).onTouchDown!(0.5, 0.5, null);
+    readerViewer(tester).onTouchUp!(0.5, 0.5, false, false, null);
+    await tester.pump();
+    ReaderSeekBar bar() => tester.widget(find.byType(ReaderSeekBar));
+
+    // The second time it is let go further on, but on the same page.
+    for (final letGo in [0.5, 0.51]) {
+      bar().onChanged!(letGo);
+      bar().onChangeEnd!(letGo);
+      relocate(tester, _pageB, 0.497);
+      await flushSaves(tester);
+      expect(books.saves.last, (cfi: _pageB, progress: 0.497));
+      expect(bar().value, 0.497);
+    }
     await closeReader(tester);
   });
 
@@ -432,10 +594,11 @@ void main() {
     );
     expect(spinner, findsOneWidget);
 
-    // The new viewer's first page arrives before its locations.
-    relocate(tester, _pageC, 0);
+    // The new viewer's first page arrives before its locations, with an
+    // estimate.
+    relocate(tester, _pageB, 0.48);
     await flushSaves(tester);
-    expect(books.saves.last, (cfi: _pageC, progress: 0.5));
+    expect(books.saves.last, (cfi: _pageB, progress: 0.5));
 
     readerViewer(tester).onLoaded!();
     await tester.pump();
@@ -495,9 +658,9 @@ void main() {
     expect(books.saves.last, (cfi: _pageB, progress: 0.5));
 
     // The new viewer still has no locations of its own.
-    relocate(tester, _pageC, 0);
+    relocate(tester, _pageB, 0.48);
     await flushSaves(tester);
-    expect(books.saves.last, (cfi: _pageC, progress: 0.5));
+    expect(books.saves.last, (cfi: _pageB, progress: 0.5));
     await closeReader(tester);
   });
 

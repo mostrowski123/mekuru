@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/reader/data/services/reader_progress_persistence.dart';
 
@@ -58,6 +60,30 @@ void main() {
       await persistence.flush();
 
       expect(savedEntries, [('queued-cfi', 0.7)]);
+      await persistence.dispose();
+    });
+
+    test('saves the last place again, also while it is being saved', () async {
+      final savedEntries = <(String, double, String?)>[];
+      final firstSave = Completer<void>();
+      final persistence = ReaderProgressPersistence(
+        debounceDuration: const Duration(seconds: 5),
+        saveProgress: (cfi, progress, {href, hrefProgression}) async {
+          savedEntries.add((cfi, progress, href));
+          await firstSave.future;
+        },
+      );
+      await persistence.saveAgain();
+      expect(savedEntries, isEmpty);
+
+      persistence.queueSave('cfi-1', 0.1, href: 'c1.xhtml');
+      final saving = persistence.flush();
+      final again = persistence.saveAgain();
+      firstSave.complete();
+      await saving;
+      await again;
+      await persistence.saveAgain();
+      expect(savedEntries, List.filled(3, ('cfi-1', 0.1, 'c1.xhtml')));
       await persistence.dispose();
     });
   });
