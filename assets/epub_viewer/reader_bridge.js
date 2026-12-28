@@ -344,6 +344,12 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
   rendition.on('displayed', function () {
     console.log('[EPUB_BRIDGE] displayed event fired');
     callDart('loaded');
+    // WKWebView lays vertical text out once more after its page is shown.
+    rendition.once('relocated', _redrawMarksSoon);
+  });
+
+  rendition.on('rendered', function (section, view) {
+    if (view.contents) _followText(view.contents);
   });
 
   // A resize, rotation, or new font size or margins (rendition.resize()).
@@ -381,8 +387,6 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
       _pendingNavChars = false;
       reportPageChars(start.cfi, endCfi);
     }
-    // A page shown by a re-layout, not by the reader moving.
-    if (_holdPlace) _redrawMarksSoon();
   });
 
   rendition.on('displayError', function (err) {
@@ -1233,7 +1237,6 @@ function setFuriganaMode(mode) {
           docs[i].body.querySelector('ruby.mekuru-furigana')) {
         stripped = true;
         _removeGeneratedFurigana(docs[i]);
-        _refreshAnnotations(docs[i]);
       }
       _furiganaProcessedDocs.delete(docs[i]);
     }
@@ -1454,7 +1457,7 @@ function processSectionForFurigana(doc) {
   }
 
   if (uncachedNodes.length === 0) {
-    if (cachedHits.length > 0) _furiganaApplied(doc);
+    if (cachedHits.length > 0) callDart('furiganaApplied');
     return;
   }
 
@@ -1499,47 +1502,12 @@ function processSectionForFurigana(doc) {
   // re-walk the section mid-flight — so a later pass retries instead of the
   // section staying furigana-less for the whole webview session.
   Promise.all(batchPromises).then(function () {
-    _furiganaApplied(doc);
+    // Dart checks the bookmark icon again (see normalizeCfis()).
+    callDart('furiganaApplied');
     if (tokenizerUnavailable) {
       _furiganaProcessedDocs.delete(doc);
       console.warn('[EPUB_BRIDGE] furigana tokenizer unavailable; section left for retry');
     }
-  });
-}
-
-// A section's generated furigana is in: redraw its annotations, and let
-// Dart check the bookmark icon again (see normalizeCfis()).
-function _furiganaApplied(doc) {
-  _refreshAnnotations(doc);
-  callDart('furiganaApplied');
-}
-
-// Generated furigana replaces the text nodes an annotation was drawn on,
-// which empties its range: draw the section's annotations (highlights and
-// underlines) again once the ruby has gone in or out. With no [doc], those
-// of every section on screen.
-function _refreshAnnotations(doc) {
-  if (!rendition) return;
-  rendition.views().forEach(function (view) {
-    if (!view.contents || (doc && view.contents.document !== doc)) return;
-    rendition.annotations.clear(view);
-    rendition.annotations.inject(view);
-  });
-}
-
-// epub.js places a view's highlights and underlines as it resizes the view.
-// In WKWebView vertical text flows again after that, and the marks stayed
-// where the text had been until the book was reopened (1.74.5 too). Once a
-// re-layout has shown its page, draw them again from where the text is now.
-var _marksRedraw = false;
-function _redrawMarksSoon() {
-  if (_marksRedraw) return;
-  _marksRedraw = true;
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      _marksRedraw = false;
-      _refreshAnnotations();
-    });
   });
 }
 
@@ -2059,6 +2027,57 @@ function showSearchHit(cfi, text) {
 }
 
 // ── Annotations ───────────────────────────────────────────────────────
+
+// A mark (a highlight, an underline, the tapped word, a search hit) is boxes
+// epub.js draws beside the chapter, where the mark's text was at that moment.
+// It does so before the chapter has the reader's text size, spacing and
+// furigana, and later only when the chapter's page count changes. So the
+// bridge draws the marks of the chapter on screen itself: once the chapter
+// has all that, before it is shown, and again whenever its text may have
+// moved: its nodes, styles or size changed, a picture came, or a font
+// (_redrawMarksSoon()).
+function _followText(contents) {
+  _redrawMarks();
+  var doc = contents.document;
+  new MutationObserver(_redrawMarksSoon).observe(doc.documentElement, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributeFilter: ['class', 'style']
+  });
+  doc.addEventListener('load', _redrawMarksSoon, true);
+  contents.window.addEventListener('resize', _redrawMarksSoon);
+}
+
+// Generated furigana replaces the text nodes a mark was drawn on, which
+// empties its range: the marks are found in the chapter again too.
+function _redrawMarks() {
+  rendition.views().forEach(function (view) {
+    if (!view.contents) return;
+    rendition.annotations.clear(view);
+    rendition.annotations.inject(view);
+  });
+}
+
+// Two frames on, when the text is where it will stay (in WKWebView vertical
+// text moves a last time after its chapter got its size), and once more when
+// the fonts it still waits for are there.
+var _marksRedraw = false;
+function _redrawMarksSoon() {
+  if (_marksRedraw) return;
+  _marksRedraw = true;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      _marksRedraw = false;
+      _redrawMarks();
+      _renderedIframeDocs().forEach(function (doc) {
+        if (doc.fonts && doc.fonts.status === 'loading') {
+          doc.fonts.ready.then(_redrawMarksSoon);
+        }
+      });
+    });
+  });
+}
 
 // Each CFI as the reader writes one now, found in the displayed section, or
 // null. A bookmark saved while generated furigana still counted in CFIs

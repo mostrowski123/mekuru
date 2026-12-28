@@ -169,6 +169,45 @@ async function expectEveryPageShown(p, twoPage, label) {
   expect(total >= 2 && shown.join() === all, `${label}: chapter 1 showed pages ${shown.join()} of ${total}`);
 }
 
+// Highlights the first eight characters of the last paragraph of each chapter
+// on page p, and returns the highlights' CFIs.
+const highlightLastParagraphs = (p) => p.evaluate(async () => {
+  await book.ready;
+  return Promise.all(book.spine.spineItems.map(async (item) => {
+    const doc = await book.load(item.url);
+    const text = [...doc.querySelectorAll('p')].at(-1).firstChild;
+    const range = doc.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 8);
+    const cfi = item.cfiFromRange(range);
+    addHighlight(cfi, '#FFEB3B', '0.4', range.toString());
+    return cfi;
+  }));
+});
+
+// Runs in the page: how far the one highlight of the chapter on screen is
+// drawn from its text ([dx, dy, dw, dh] in CSS pixels), or null when it is on
+// it.
+function marksOff() {
+  const boxes = [];
+  rendition.views().forEach((view) => {
+    if (!view.contents) return;
+    const frame = view.iframe.getBoundingClientRect();
+    for (const [cfi, { mark }] of Object.entries(view.highlights || {})) {
+      const text = view.contents.range(cfi, undefined, mark.data.text).getBoundingClientRect();
+      const box = mark.element.getBoundingClientRect();
+      boxes.push([
+        Math.round(box.left - text.left - frame.left),
+        Math.round(box.top - text.top - frame.top),
+        Math.round(box.width - text.width),
+        Math.round(box.height - text.height),
+      ]);
+    }
+  });
+  const onText = boxes.length === 1 && boxes[0].every((d) => Math.abs(d) <= 1);
+  return onText ? null : JSON.stringify(boxes);
+}
+
 let firstPage; // the relocation the book opened on
 
 const checks = [
@@ -945,9 +984,8 @@ const checks = [
   }],
 
   ['after the phone is turned and turned back, a highlight is drawn on its text', async () => {
-    // A re-layout draws the marks again once its page is shown
-    // (_redrawMarksSoon()). In WKWebView they were left where vertical text
-    // had been before it flowed again; Chrome never showed that, so here
+    // In WKWebView the marks were left where vertical text had been before it
+    // flowed again (_redrawMarksSoon()). Chrome never showed that, so here
     // this guards the redraw itself: one mark, on the text.
     const p = await openBook('book.epub', `"", "rtl", "paginated", false, "28", "#000000", null, 28, 28, "", "book", 1, null`);
     try {
@@ -980,38 +1018,96 @@ const checks = [
         return null;
       });
       expect(cfi, 'no text on the page to highlight');
-      // Each mark's box against its text's, in the window's coordinates.
-      const drawn = () => p.evaluate((cfi) => {
-        const out = [];
-        rendition.views().forEach((view) => {
-          if (!view.contents) return;
-          const marks = Object.values(view.highlights || {});
-          if (marks.length === 0) return;
-          const frame = view.iframe.getBoundingClientRect();
-          const text = view.contents.range(cfi).getBoundingClientRect();
-          for (const { mark } of marks) {
-            const box = mark.element.getBoundingClientRect();
-            out.push([
-              Math.round(box.left - text.left - frame.left),
-              Math.round(box.top - text.top - frame.top),
-              Math.round(box.width - text.width),
-              Math.round(box.height - text.height),
-            ]);
-          }
-        });
-        return out;
-      }, cfi);
-      const onText = (boxes) => boxes.length === 1 && boxes[0].every((d) => Math.abs(d) <= 1);
       const wrong = [];
       for (const [step, size] of [['as drawn', null], ['sideways', [800, 412]], ['upright again', [412, 800]]]) {
         if (size) {
           await p.setViewportSize({ width: size[0], height: size[1] });
           await settle(p);
         }
-        const boxes = await drawn();
-        if (!onText(boxes)) wrong.push(`${step}: ${JSON.stringify(boxes)}`);
+        const off = await p.evaluate(marksOff);
+        if (off) wrong.push(`${step}: ${off}`);
       }
       expect(wrong.length === 0, `marks off their text (dx, dy, dw, dh): ${wrong.join('; ')}`);
+    } finally {
+      await p.close();
+    }
+  }],
+
+  ['a highlight is drawn on its text however the reader comes to its chapter', async () => {
+    // epub.js draws a chapter's marks before the chapter has the reader's
+    // text size and spacing, and then again only if its page count changes.
+    const wrong = [];
+    for (const mode of ['vertical-rl', 'horizontal-tb']) {
+      const dir = mode === 'vertical-rl' ? 'rtl' : 'ltr';
+      for (const [flow, twoPage, size] of layouts) {
+        const p = await openBook('book.epub',
+          `"", "${dir}", "${flow}", false, "17", "#000000", null, 28, 28, "${mode}", "book", 1, null, ${twoPage ? 600 : null}`, size);
+        try {
+          const [one, two] = await highlightLastParagraphs(p);
+          // Already as the chapter is shown: a mark that jumps is seen.
+          await p.evaluate(`rendition.on('displayed', () => { window.__shown = (${marksOff})(); })`);
+          for (const js of [`toCfi("${two}")`, `toCfi("${one}")`, 'next()', 'previous()']) {
+            // In scroll view next() moves on by a screen before the chapter.
+            await turned(p, js);
+            const off = await p.evaluate(`window.__shown || (${marksOff})()`);
+            if (off) wrong.push(`${mode} ${flow}${twoPage ? ' two pages' : ''}, ${js}: ${off}`);
+          }
+          expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+        } finally {
+          await p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, `marks off their text (dx, dy, dw, dh): ${wrong.join('; ')}`);
+  }],
+
+  ['a highlight stays on its text when the text moves under it, and a page turn does not draw it again', async () => {
+    // What moves a chapter's text while it is on screen: furigana that comes,
+    // goes or changes, a font or a picture that arrives late.
+    const p = await openBook('book.epub', `"", "ltr", "paginated", false, "17", "#000000", null, 28, 28, "horizontal-tb", "book", 1, null`);
+    try {
+      await p.route('http://viewer.localhost/late/*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const file = route.request().url().endsWith('.otf')
+          ? path.join(repo, 'assets/fonts/NotoSansJP-Bold.otf') : null;
+        await route.fulfill(file ? { path: file } : {
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect width="90" height="90"/></svg>',
+        });
+      });
+      await highlightLastParagraphs(p);
+      await settle(p);
+      const inChapter = (js) => `(() => { const doc = rendition.getContents()[0].document; ${js} })()`;
+      const at = inChapter(
+        'const box = doc.body.lastElementChild.getBoundingClientRect(); return [box.left, box.top, box.right, box.bottom].join();');
+      const soon = (js) => p.waitForFunction(js, null, { timeout: 3000 }).then(() => true, () => false);
+      const wrong = [];
+      for (const [what, js] of [
+        ['furigana made longer', inChapter(`doc.querySelector('rt').firstChild.nodeValue = 'かんじ'.repeat(30);`)],
+        ['furigana hidden', 'setFuriganaMode("hide")'],
+        ['furigana shown', 'setFuriganaMode("book")'],
+        ['furigana made', 'setFuriganaMode("all")'],
+        ['a late picture', inChapter(`const i = doc.createElement('img'); i.src = 'http://viewer.localhost/late/i.svg'; doc.querySelector('p').append(i);`)],
+        ['a late font', inChapter(`const s = doc.createElement('style'); s.textContent = '@font-face { font-family: Late; src: url(http://viewer.localhost/late/f.otf); } p { font-family: Late; }'; doc.head.append(s);`)],
+      ]) {
+        const before = await p.evaluate(at);
+        await p.evaluate(js);
+        expect(await soon(`${at} !== '${before}'`), `${what}: the text did not move, so this checks nothing`);
+        if (!await soon(`(${marksOff})() === null`)) wrong.push(`${what}: ${await p.evaluate(marksOff)}`);
+      }
+      expect(wrong.length === 0, `marks off their text (dx, dy, dw, dh): ${wrong.join('; ')}`);
+
+      const drawn = () => p.evaluate(() => {
+        const marks = [];
+        rendition.views().forEach((view) => marks.push(...Object.values(view.highlights).map((h) => h.element)));
+        const same = window.__drawn?.length === marks.length && marks.every((m, i) => m === window.__drawn[i]);
+        window.__drawn = marks;
+        return same;
+      });
+      await drawn();
+      await turned(p, 'next()');
+      expect(await drawn(), 'a page turn inside the chapter drew its highlight again');
+      expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
     } finally {
       await p.close();
     }
