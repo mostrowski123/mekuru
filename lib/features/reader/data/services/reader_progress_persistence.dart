@@ -20,13 +20,14 @@ class ReaderProgressPersistence {
   Timer? _saveTimer;
 
   /// The last place queued, also when it is saved.
-  String? _lastCfi;
-  String? _queuedCfi;
-  double _queuedProgress = 0.0;
-  String? _queuedHref;
-  double? _queuedHrefProgression;
-  String? _lastSavedCfi;
-  double? _lastSavedProgress;
+  ({String cfi, double progress})? _place;
+  String? _href;
+  double? _hrefProgression;
+
+  /// The last place given to [_saveProgress], from the start of its save on: one
+  /// queued while another's is under way has to be saved after it. Null when that
+  /// save failed.
+  ({String cfi, double progress})? _given;
 
   void queueSave(
     String cfi,
@@ -34,23 +35,18 @@ class ReaderProgressPersistence {
     String? href,
     double? hrefProgression,
   }) {
-    if (cfi.isEmpty ||
-        (cfi == _lastSavedCfi && progress == _lastSavedProgress)) {
-      return;
-    }
+    if (cfi.isEmpty) return;
 
-    _queuedCfi = _lastCfi = cfi;
-    _queuedProgress = progress;
-    _queuedHref = href;
-    _queuedHrefProgression = hrefProgression;
+    _place = (cfi: cfi, progress: progress);
+    _href = href;
+    _hrefProgression = hrefProgression;
     _saveTimer?.cancel();
     _saveTimer = Timer(debounceDuration, _flushQueuedSave);
   }
 
   /// Saves the last place once more, as something else has written over it.
   Future<void> saveAgain() {
-    _queuedCfi = _lastCfi;
-    _lastSavedCfi = null;
+    _given = null;
     return flush();
   }
 
@@ -63,21 +59,20 @@ class ReaderProgressPersistence {
   Future<void> dispose() async => flush();
 
   Future<void> _flushQueuedSave() async {
-    final cfiToSave = _queuedCfi;
-    if (cfiToSave == null ||
-        (cfiToSave == _lastSavedCfi && _queuedProgress == _lastSavedProgress)) {
-      return;
-    }
+    final place = _place;
+    if (place == null || place == _given) return;
 
-    final progressToSave = _queuedProgress;
-    _queuedCfi = null;
-    await _saveProgress(
-      cfiToSave,
-      progressToSave,
-      href: _queuedHref,
-      hrefProgression: _queuedHrefProgression,
-    );
-    _lastSavedCfi = cfiToSave;
-    _lastSavedProgress = progressToSave;
+    _given = place;
+    try {
+      await _saveProgress(
+        place.cfi,
+        place.progress,
+        href: _href,
+        hrefProgression: _hrefProgression,
+      );
+    } catch (_) {
+      if (_given == place) _given = null;
+      rethrow;
+    }
   }
 }

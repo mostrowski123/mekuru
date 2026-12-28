@@ -47,6 +47,77 @@ void main() {
       await persistence.dispose();
     });
 
+    group('a page turned to and straight back from is not the place', () {
+      late List<(String, double)> savedEntries;
+      late List<Completer<void>> underWay;
+      late ReaderProgressPersistence persistence;
+
+      setUp(() {
+        savedEntries = [];
+        underWay = [];
+        persistence = ReaderProgressPersistence(
+          debounceDuration: const Duration(milliseconds: 40),
+          saveProgress: (cfi, progress, {href, hrefProgression}) {
+            savedEntries.add((cfi, progress));
+            underWay.add(Completer());
+            return underWay.last.future;
+          },
+        );
+      });
+
+      test('while its save is queued', () async {
+        persistence.queueSave('page-1', 0.1);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        underWay.single.complete();
+        await pumpEventQueue();
+
+        persistence.queueSave('page-2', 0.2);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        persistence.queueSave('page-1', 0.1);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(savedEntries, [('page-1', 0.1)]);
+        await persistence.dispose();
+      });
+
+      test('while its save is under way', () async {
+        persistence.queueSave('page-1', 0.1);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        underWay.single.complete();
+        await pumpEventQueue();
+
+        persistence.queueSave('page-2', 0.2);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        persistence.queueSave('page-1', 0.1);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(savedEntries.last, ('page-1', 0.1));
+        expect(savedEntries, hasLength(3));
+        for (final save in underWay.skip(1)) {
+          save.complete();
+        }
+        await persistence.dispose();
+      });
+    });
+
+    test('a save that failed is tried again for the same place', () async {
+      final savedEntries = <String>[];
+      final persistence = ReaderProgressPersistence(
+        debounceDuration: const Duration(seconds: 5),
+        saveProgress: (cfi, progress, {href, hrefProgression}) async {
+          savedEntries.add(cfi);
+          if (savedEntries.length == 1) throw StateError('not saved');
+        },
+      );
+
+      persistence.queueSave('cfi-1', 0.1);
+      await expectLater(persistence.flush(), throwsStateError);
+      persistence.queueSave('cfi-1', 0.1);
+      await persistence.flush();
+      persistence.queueSave('cfi-1', 0.1);
+      await persistence.flush();
+      expect(savedEntries, ['cfi-1', 'cfi-1']);
+      await persistence.dispose();
+    });
+
     test('flush saves queued progress immediately', () async {
       final savedEntries = <(String, double)>[];
       final persistence = ReaderProgressPersistence(
