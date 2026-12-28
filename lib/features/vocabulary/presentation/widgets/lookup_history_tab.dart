@@ -22,13 +22,16 @@ class LookupHistoryTab extends ConsumerStatefulWidget {
 }
 
 class _LookupHistoryTabState extends ConsumerState<LookupHistoryTab> {
-  late final _searchController = TextEditingController(
-    text: ref.read(lookupHistoryFilterProvider).query,
-  );
+  /// Made in [initState]: an empty history never shows the search field, and
+  /// [dispose] can't read a provider.
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
+    _searchController = TextEditingController(
+      text: ref.read(lookupHistoryFilterProvider).query,
+    );
     logUsage('vocabulary.history_opened');
   }
 

@@ -117,6 +117,20 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('an empty history opens and closes again', (tester) async {
+    // MEKURU-3M: leaving it threw, since no search field had been shown.
+    await saveCat();
+    await pump(tester);
+
+    await openHistory(tester);
+    expect(find.text(_en.vocabularyHistoryEmptyTitle), findsOneWidget);
+
+    await tester.tap(find.text(_en.vocabularyTabSaved));
+    await tester.pumpAndSettle();
+    expect(find.text('猫'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('one tap saves the word with its sentence', (tester) async {
     await lookUp('食べる', sentence: '魚を食べる。');
     await pump(tester);
