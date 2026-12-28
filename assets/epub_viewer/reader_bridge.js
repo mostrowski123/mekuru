@@ -314,7 +314,10 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
         console.warn('[EPUB_BRIDGE] opens at the start: ' + e);
       }) : null;
     }).then(function (place) {
-      if (place) return rendition.display(place);
+      if (place) {
+        _jumpedTo = place;
+        return rendition.display(place);
+      }
       var spine = book.spine;
       if (spine && spine.spineItems) {
         // Prefer the first *linear* item with an href. Non-linear sections
@@ -353,7 +356,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
     console.log('[EPUB_BRIDGE] displayed event fired');
     callDart('loaded');
     // WKWebView lays vertical text out once more after its page is shown.
-    rendition.once('relocated', _redrawMarksSoon);
+    rendition.once('relocated', _followTextSoon);
   });
 
   rendition.on('rendered', function (section, view) {
@@ -367,6 +370,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
 
   rendition.on('relocated', function (location) {
     if (!location || !location.start) return;
+    location = _whereTargetIs(location);
     // A single-page spread has no `end`; the page is then its own end.
     var pageStart = location.start.cfi;
     var endCfi = location.end ? location.end.cfi : pageStart;
@@ -376,6 +380,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
     if (picture) pageStart = endCfi = picture;
     _pageName = { byText: location.start.cfi, reported: pageStart };
     var start = { index: location.start.index, cfi: keepPlace(pageStart, endCfi) };
+    _reportedScroll = stripScroll();
     // displayed.page (1-based) / total locates the page within the current
     // spine item; Readium locators want that as a 0-based fraction.
     var displayed = location.start.displayed;
@@ -753,9 +758,13 @@ function stripScroll() {
 // drag is never a tap, however short: native scrolling starts after a few
 // pixels, well below Dart's swipe threshold.
 function touchScrolledStrip() {
+  return _scrollView && _scrolledSince(_touchDownScroll);
+}
+
+function _scrolledSince(before) {
   var now = stripScroll();
-  return _scrollView && !!_touchDownScroll && !!now &&
-    (Math.abs(now[0] - _touchDownScroll[0]) > 1 || Math.abs(now[1] - _touchDownScroll[1]) > 1);
+  return !!before && !!now &&
+    (Math.abs(now[0] - before[0]) > 1 || Math.abs(now[1] - before[1]) > 1);
 }
 
 // ── Page margins ──────────────────────────────────────────────────────
@@ -820,11 +829,30 @@ function _isOnPage(place, pageStart, pageEnd) {
   }
 }
 
-// Whether [cfi], a place in the chapter on screen, is on the page.
-function _isShown(cfi) {
+// The box, in the chapter's frame, of [target]: a CFI, or an href with an
+// anchor. Null when it has none, as something that is hidden or a chapter's
+// start.
+function _placeBox(target) {
   var contents = rendition.getContents()[0];
-  var box = contents.charBox(cfi);
-  return !!box && _overlapsPage(contents, box.rect);
+  var doc = contents.document;
+  var box = contents.charBox(target);
+  var rect = box && box.rect;
+  var id = !box && target.split('#')[1];
+  var el = id && doc.getElementById(ePub.utils.decodeHref(id));
+  if (el) {
+    // A range's box, as Contents.locationOf() takes for WebKit.
+    var range = doc.createRange();
+    range.selectNode(el);
+    rect = range.getBoundingClientRect();
+  }
+  // An empty anchor has a box without a size, but at its place.
+  return rect && (rect.width || rect.height || rect.left || rect.top) ? rect : null;
+}
+
+// Whether [target], a place in the chapter on screen, is on the page.
+function _isShown(target) {
+  var rect = _placeBox(target);
+  return !!rect && _overlapsPage(rendition.getContents()[0], rect);
 }
 
 // The CFIs of the pictures on the page.
@@ -838,7 +866,7 @@ function _picturesShown() {
 }
 
 // Whether [rect], a box in the chapter's frame, reaches into the page, which can
-// be a pixel off.
+// be a pixel off. The box of an empty anchor has no width or height.
 function _overlapsPage(contents, rect) {
   var frame = contents.window.frameElement.getBoundingClientRect();
   var page = rendition.manager.container.getBoundingClientRect();
@@ -859,6 +887,7 @@ function currentStart() {
 }
 
 function next() {
+  var view = _catchUp();
   _navigations++;
   unpinScroll();
   var start = currentStart();
@@ -880,15 +909,18 @@ function next() {
     ' sectionIndex=' + start.index + ' cfi=' + start.cfi +
     ' axis=' + mgrAxis + ' dir=' + mgrDir);
 
-  var edges = _scrollView ? scrollEdges() : null;
-  if (edges && !edges.atEnd) {
+  // Where the strip stands, not the page reported last: the text can have
+  // moved since, or a turn can be on its way to being reported. While another
+  // chapter is on its way there is no strip to go by.
+  var edges = _scrollView || view ? scrollEdges() : null;
+  var isMore = edges ? !edges.atEnd : currentPage < totalPages;
+  if (isMore && _scrollView) {
     console.log('[EPUB_BRIDGE] next() scroll view: one screen forward');
     scrollStrip(screenLength());
-  } else if (!edges && currentPage < totalPages) {
+  } else if (isMore) {
     // More pages within this section — epub.js scroll-within-section works fine
     console.log('[EPUB_BRIDGE] next() scrolling within section');
-    _pendingNavChars = true;
-    rendition.next();
+    _turnPage('next');
   } else {
     // At last page of section — directly navigate to next spine item
     // This bypasses the broken DefaultViewManager.next() delta comparison
@@ -910,6 +942,7 @@ function next() {
 }
 
 function previous() {
+  var view = _catchUp();
   var turn = ++_navigations;
   unpinScroll();
   var start = currentStart();
@@ -925,15 +958,15 @@ function previous() {
     ' sectionIndex=' + start.index + ' cfi=' + start.cfi +
     ' axis=' + mgrAxis + ' dir=' + mgrDir);
 
-  var edges = _scrollView ? scrollEdges() : null;
-  if (edges && !edges.atStart) {
+  var edges = _scrollView || view ? scrollEdges() : null; // as in next()
+  var isMore = edges ? !edges.atStart : currentPage > 1;
+  if (isMore && _scrollView) {
     console.log('[EPUB_BRIDGE] previous() scroll view: one screen back');
     scrollStrip(-screenLength());
-  } else if (!edges && currentPage > 1) {
+  } else if (isMore) {
     // More pages before this one in the section — scroll backwards within section
     console.log('[EPUB_BRIDGE] previous() scrolling within section');
-    _pendingNavChars = true;
-    rendition.prev();
+    _turnPage('prev');
   } else {
     // At first page of section — navigate to LAST page of previous spine item
     var spineItem = book.spine.get(start.index);
@@ -977,6 +1010,20 @@ function previous() {
   }
 }
 
+// Turns a page inside the chapter ('next' or 'prev'), when epub.js's queue
+// comes to it. By then a jump before it can have pinned its target, and more
+// text can have come.
+function _turnPage(turn) {
+  _pendingNavChars = true;
+  rendition.q.enqueue(function () {
+    var manager = rendition.manager;
+    var view = manager.views.last();
+    manager.unpinScroll();
+    if (_textMoved && view && view.contents) view.expand();
+    return manager[turn]();
+  }).then(function () { rendition.reportLocation(); });
+}
+
 function toCfi(cfi) {
   _displayCfi(cfi);
 }
@@ -998,6 +1045,7 @@ function _displayCfi(cfi) {
   _navigations++;
   unpinScroll();
   if (!rendition) return Promise.resolve();
+  _jumpedTo = cfi;
   _pendingNavChars = true;
   return rendition.display(cfi).then(function () {
     requestAnimationFrame(function () {
@@ -1393,27 +1441,15 @@ function setFuriganaMode(mode) {
   // DOM then resolves nowhere ("No startContainer found") and the reader
   // falls back to the start of the section.
   var strip = rebuild || !_furiganaBehavior().generate;
-  var stripped = false;
   var docs = _renderedIframeDocs();
   for (var i = 0; i < docs.length; i++) {
     if (strip) {
-      if (docs[i].body &&
-          docs[i].body.querySelector('ruby.mekuru-furigana')) {
-        stripped = true;
-        _removeGeneratedFurigana(docs[i]);
-      }
+      _removeGeneratedFurigana(docs[i]);
       _furiganaProcessedDocs.delete(docs[i]);
     }
     applyFuriganaStyleToDoc(docs[i]);
     processSectionForFurigana(docs[i]);
     fixBookFuriganaKana(docs[i]);
-  }
-  // The stored location was computed against the wrappers just removed;
-  // recompute it (and let Dart re-save progress) against the clean DOM.
-  if (stripped && !_furiganaBehavior().generate && rendition) {
-    _pendingNavChars = false; // same page, not a navigation
-    _holdPlace = true;
-    rendition.reportLocation();
   }
 }
 
@@ -1665,7 +1701,10 @@ function processSectionForFurigana(doc) {
   // per batch, which would let a concurrent trigger (mode toggle, re-render)
   // re-walk the section mid-flight — so a later pass retries instead of the
   // section staying furigana-less for the whole webview session.
+  _furiganaComing.add(doc);
   Promise.all(batchPromises).then(function () {
+    _furiganaComing.delete(doc);
+    _followTextSoon(); // The last batch can have moved nothing.
     // Dart checks the bookmark icon again (see normalizeCfis()).
     callDart('furiganaApplied');
     if (tokenizerUnavailable) {
@@ -2196,27 +2235,66 @@ function showSearchHit(cfi, text) {
   });
 }
 
-// ── Annotations ───────────────────────────────────────────────────────
+// ── Text that moves ───────────────────────────────────────────────────
 
-// A mark (a highlight, an underline, the tapped word, a search hit) is boxes
-// epub.js draws beside the chapter, where the mark's text was at that moment.
-// It does so before the chapter has the reader's text size, spacing and
-// furigana, and later only when the chapter's page count changes. So the
-// bridge draws the marks of the chapter on screen itself: once the chapter
-// has all that, before it is shown, and again whenever its text may have
-// moved: its nodes, styles or size changed, a picture came, or a font
-// (_redrawMarksSoon()).
+// A chapter's text still moves while it is on screen: furigana comes, goes or
+// changes, a picture or a font arrives. epub.js goes by where the text was:
+// - A mark (a highlight, an underline, the tapped word, a search hit) is boxes
+//   it draws beside the chapter. It does so before the chapter has the
+//   reader's text size, spacing and furigana, and later only when the
+//   chapter's page count changes.
+// - It counts a chapter's pages when it reports one. Its own check for a new
+//   size watches the root, whose size is the page's. So text that ran onto one
+//   more page was never shown: next() left the chapter before it.
+// So the bridge follows the text itself, two frames after it moved: by then it
+// is where it will stay (in WKWebView vertical text moves a last time after
+// its chapter got its size).
+var _textMoved = false;    // Since the chapter was last measured
+var _followDue = false;
+// Where the reader jumped to, until they move on (unpinScroll()): the place is
+// the start of the page that holds it, and the text can part the two.
+var _jumpedTo = null;
+var _reportedScroll = null; // Where the strip stood as its page was reported
+var _furiganaComing = new WeakSet(); // Chapters with more furigana on its way
+var _textObserver = new MutationObserver(_onTextMoved);
+
+// A fixed-layout page is drawn for its size, and stays the page it is.
+function _onTextMoved() {
+  _textMoved = rendition.settings.layout !== 'pre-paginated';
+  _followTextSoon();
+}
+
+// A chapter that has all the reader's settings and is about to be shown.
 function _followText(contents) {
   _redrawMarks();
   var doc = contents.document;
-  new MutationObserver(_redrawMarksSoon).observe(doc.documentElement, {
+  _textObserver.observe(doc.documentElement, {
     subtree: true,
     childList: true,
     characterData: true,
     attributeFilter: ['class', 'style']
   });
-  doc.addEventListener('load', _redrawMarksSoon, true);
-  contents.window.addEventListener('resize', _redrawMarksSoon);
+  doc.addEventListener('load', _onTextMoved, true);
+  contents.window.addEventListener('resize', _followTextSoon);
+}
+
+function _followTextSoon() {
+  if (_followDue) return;
+  _followDue = true;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      _followDue = false;
+      _followPlace();
+      _redrawMarks();
+      // What measuring changed itself is no reason to measure again.
+      _textObserver.takeRecords();
+      _renderedIframeDocs().forEach(function (doc) {
+        if (doc.fonts && doc.fonts.status === 'loading') {
+          doc.fonts.ready.then(_onTextMoved);
+        }
+      });
+    });
+  });
 }
 
 // Generated furigana replaces the text nodes a mark was drawn on, which
@@ -2229,25 +2307,92 @@ function _redrawMarks() {
   });
 }
 
-// Two frames on, when the text is where it will stay (in WKWebView vertical
-// text moves a last time after its chapter got its size), and once more when
-// the fonts it still waits for are there.
-var _marksRedraw = false;
-function _redrawMarksSoon() {
-  if (_marksRedraw) return;
-  _marksRedraw = true;
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      _marksRedraw = false;
-      _redrawMarks();
-      _renderedIframeDocs().forEach(function (doc) {
-        if (doc.fonts && doc.fonts.status === 'loading') {
-          doc.fonts.ready.then(_redrawMarksSoon);
-        }
-      });
-    });
-  });
+// The chapter on screen, when it is the one reported last and no other is on
+// its way.
+function _shownView() {
+  var location = rendition && rendition.location;
+  var view = location && rendition.manager.views.last();
+  return view && view.contents && !rendition.displaying &&
+    view.index === location.start.index ? view : null;
 }
+
+// Whether the strip is on its way to another page than the one reported last.
+function _isTurning() {
+  return rendition.q.length() > 0 || _scrolledSince(_reportedScroll);
+}
+
+// When the text has moved, turns to the page that has the reader's place now,
+// and once all furigana is in, measures the chapter anew and reports it. That
+// goes over all text before the page, which in a long chapter takes too long
+// to do for each of the many parts furigana comes in.
+function _followPlace() {
+  var view = _shownView();
+  if (!_textMoved || !view) return;
+  var isTurning = _isTurning();
+  if (!isTurning) _turnTo(_jumpedTo || rendition.place);
+  if (_furiganaComing.has(view.contents.document)) return;
+  _textMoved = false;
+  var was = rendition.location;
+  var now = rendition.currentLocation(); // epub.js sizes the chapter here
+  if (!now || !now.start || !now.end) return;
+  rendition.location = now;
+  if (isTurning || now.start.cfi === was.start.cfi && now.end.cfi === was.end.cfi &&
+      now.end.displayed.total === was.end.displayed.total) return;
+  _pendingNavChars = false; // the same place, not a turn
+  _holdPlace = true;
+  // Not reportLocation(), which a turn could overtake.
+  rendition.emit('relocated', now);
+}
+
+// Before a page turn: when the text has moved, brings the reader's place back
+// on screen and makes the strip as long as the text is now, which is cheap. The
+// chapter's end that epub.js pinned is let go of first: it would move on with
+// the text and take the reader along. Returns _shownView().
+function _catchUp() {
+  var view = _shownView();
+  if (!_textMoved || !view) return view;
+  rendition.manager.unpinScroll();
+  if (!_isTurning()) _turnTo(_jumpedTo || rendition.place);
+  view.expand();
+  return view;
+}
+
+// The page to report, when the text moved after it was turned to: another one
+// can have the place that was jumped to or is held.
+function _whereTargetIs(location) {
+  var target = _jumpedTo || (_holdPlace && rendition.place);
+  if (!_textMoved || !target || !_turnTo(target)) return location;
+  var now = rendition.currentLocation();
+  return rendition.location = now && now.start && now.end ? now : location;
+}
+
+// Turns to the page of the chapter on screen that has [target], or that epub.js
+// holds in place (pinScroll(); it keeps the pin of a view that a re-layout took
+// down). Says whether that was needed. A place without a box is on no page.
+function _turnTo(target) {
+  var manager = rendition.manager;
+  var isAway = function () {
+    var rect = _placeBox(target);
+    return !!rect && !_overlapsPage(rendition.getContents()[0], rect);
+  };
+  if (!isAway()) return false;
+  var view = manager.views.last();
+  var turn = function () {
+    if (manager._pin && manager._pin.view === view) manager._pin.apply();
+    else manager.display(view.section, target);
+  };
+  turn();
+  // A page that there was not before. Only then, as the chapter is laid out
+  // once more for its new size.
+  if (isAway()) {
+    view.expand();
+    turn();
+  }
+  _reportedScroll = stripScroll();
+  return true;
+}
+
+// ── Annotations ───────────────────────────────────────────────────────
 
 // What the page on screen is called: by epub.js, which goes by its text, and as
 // it was reported.
@@ -2523,6 +2668,7 @@ function pinScrollEnd() {
 // position in place (epub.js pinScroll()), and the place (keepPlace()).
 function unpinScroll() {
   _holdPlace = false;
+  _jumpedTo = null;
   if (rendition && rendition.manager) rendition.manager.unpinScroll();
 }
 

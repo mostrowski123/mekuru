@@ -211,6 +211,23 @@ function marksOff() {
   return onText ? null : JSON.stringify(boxes);
 }
 
+// Source that runs `js` on `doc`, the chapter on screen.
+const inChapter = (js) => `(() => { const doc = rendition.getContents()[0].document; ${js} })()`;
+
+// A picture and a font that come 400 ms after the chapter asks for them
+// (serveLate()), and move its text then. The font's lines are far apart, so
+// they differ from those of any font on this computer.
+const latePicture = `const i = doc.createElement('img'); i.src = 'http://viewer.localhost/late/i.svg'; doc.querySelector('p').append(i);`;
+const lateFont = `const s = doc.createElement('style'); s.textContent =
+  '@font-face { font-family: Late; ascent-override: 180%; src: url(http://viewer.localhost/late/f.otf); } p { font-family: Late; }';
+  doc.head.append(s);`;
+const serveLate = (p) => p.route('http://viewer.localhost/late/*', async (route) => {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  await route.fulfill(route.request().url().endsWith('.otf')
+    ? { path: path.join(repo, 'assets/fonts/NotoSansJP-Bold.otf') }
+    : { contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300"/></svg>' });
+});
+
 // Runs in the page: the characters of the chapter's text on screen, by their
 // number in it, how many it has, and the number of the one at the reader's
 // place. Furigana doesn't count.
@@ -289,6 +306,27 @@ async function turnFromPicture({ p, picture, place, see, check, isPicture }) {
   check('previous()', back.is, picture === 2 ? back.is === '1' : back.shown.at(-1) === at - 1);
   expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
 }
+
+// Source to run before loadBook(): holds the answers with the furigana back.
+// `await __release(ms, keep, had)` gives all but the last [keep], [ms] apart, and
+// says how many. They have no furigana, as without a tokenizer, when [had] is
+// false.
+const holdFurigana = `(() => {
+  const call = window.flutter_inappwebview.callHandler;
+  const held = [];
+  window.flutter_inappwebview.callHandler = function (name) {
+    const reply = call.apply(this, arguments);
+    return name !== 'generateFurigana' ? reply : new Promise((resolve) => held.push((had) => resolve(had ? reply : null)));
+  };
+  window.__release = async (ms, keep = 0, had = true) => {
+    let n = 0;
+    for (; held.length > keep; n++) {
+      held.shift()(had);
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    return n;
+  };
+})()`;
 
 let firstPage; // the relocation the book opened on
 
@@ -1369,18 +1407,9 @@ const onOwnPages = [
     // goes or changes, a font or a picture that arrives late.
     const p = await openBook('book.epub', `"", "ltr", "paginated", false, "17", "#000000", null, 28, 28, "horizontal-tb", "book", 1, null`);
     try {
-      await p.route('http://viewer.localhost/late/*', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        const file = route.request().url().endsWith('.otf')
-          ? path.join(repo, 'assets/fonts/NotoSansJP-Bold.otf') : null;
-        await route.fulfill(file ? { path: file } : {
-          contentType: 'image/svg+xml',
-          body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect width="90" height="90"/></svg>',
-        });
-      });
+      await serveLate(p);
       await highlightLastParagraphs(p);
       await settle(p);
-      const inChapter = (js) => `(() => { const doc = rendition.getContents()[0].document; ${js} })()`;
       const at = inChapter(
         'const box = doc.body.lastElementChild.getBoundingClientRect(); return [box.left, box.top, box.right, box.bottom].join();');
       const soon = (js) => p.waitForFunction(js, null, { timeout: 3000 }).then(() => true, () => false);
@@ -1390,8 +1419,8 @@ const onOwnPages = [
         ['furigana hidden', 'setFuriganaMode("hide")'],
         ['furigana shown', 'setFuriganaMode("book")'],
         ['furigana made', 'setFuriganaMode("all")'],
-        ['a late picture', inChapter(`const i = doc.createElement('img'); i.src = 'http://viewer.localhost/late/i.svg'; doc.querySelector('p').append(i);`)],
-        ['a late font', inChapter(`const s = doc.createElement('style'); s.textContent = '@font-face { font-family: Late; src: url(http://viewer.localhost/late/f.otf); } p { font-family: Late; }'; doc.head.append(s);`)],
+        ['a late picture', inChapter(latePicture)],
+        ['a late font', inChapter(lateFont)],
       ]) {
         const before = await p.evaluate(at);
         await p.evaluate(js);
@@ -1407,6 +1436,7 @@ const onOwnPages = [
         window.__drawn = marks;
         return same;
       });
+      await settle(p);
       await drawn();
       await turned(p, 'next()');
       expect(await drawn(), 'a page turn inside the chapter drew its highlight again');
@@ -1414,6 +1444,376 @@ const onOwnPages = [
     } finally {
       await p.close();
     }
+  }],
+
+  ['text that moves under the reader is shown to its end, and the place stays on screen', async () => {
+    // Chapter one opened on its last page. Furigana, a picture or a font that
+    // comes then makes it a page longer, or takes one away: epub.js did not
+    // see that, and next() went on to chapter two.
+    const css = JSON.stringify({ 'body, body :not(rt):not(rp)': { 'line-height': '1.2 !important' } });
+    const answerLate = `(() => {
+      const call = window.flutter_inappwebview.callHandler;
+      window.flutter_inappwebview.callHandler = function (name) {
+        const reply = call.apply(this, arguments);
+        return name !== 'generateFurigana' ? reply
+          : reply.then((r) => new Promise((resolve) => setTimeout(() => resolve(r), 60)));
+      };
+    })()`;
+    const wrong = [];
+    for (const mode of ['vertical-rl', 'horizontal-tb']) {
+      for (const [flow, twoPage, size] of layouts) {
+        const args = (cfi, theme, furigana) =>
+          `"${cfi}", "${mode === 'vertical-rl' ? 'rtl' : 'ltr'}", "${flow}", false, "20", "#000000", ${theme}, 28, 28, "${mode}", "${furigana}", 1, null, ${twoPage ? 600 : null}`;
+        // Its last page: one turn back from chapter two.
+        const lastPage = async (theme, furigana) => {
+          const p = await openBook('book.epub', args('', theme, furigana), size);
+          try {
+            await turned(p, 'toCfi("c2.xhtml")');
+            await turned(p, 'previous()');
+            return (await lastRelocated(p)).startCfi;
+          } finally {
+            await p.close();
+          }
+        };
+        const plain = await lastPage(css, 'book');
+        const moves = [['furigana that comes late', 'all', css, null]];
+        if (flow === 'paginated' && !twoPage) {
+          moves.push(['furigana switched on', 'book', css, 'setFuriganaMode("all")'],
+            ['furigana switched off', 'all', css, 'setFuriganaMode("book")'],
+            ['a late picture', 'book', css, inChapter(latePicture)], ['a late font', 'book', 'null', inChapter(lateFont)]);
+        }
+        for (const [what, furigana, theme, js] of moves) {
+          const place = what === 'furigana switched off' ? await lastPage(css, 'all')
+            : theme === css ? plain : await lastPage(theme, 'book');
+          const p = await openBook('book.epub', args(place, theme, furigana), size, js === null ? answerLate : null);
+          try {
+            const label = `${mode} ${flow}${twoPage ? ' two pages' : ''}, ${what}`;
+            await serveLate(p);
+            if (js) {
+              await settle(p);
+              await p.evaluate(js);
+            }
+            await new Promise((resolve) => setTimeout(resolve, js && js.includes('late') ? 700 : 200));
+            await settle(p);
+            const seen = new Set();
+            const { shown, total, placeAt } = await p.evaluate(charsShown);
+            if (!shown.includes(placeAt)) wrong.push(`${label}: shows ${shown[0]} to ${shown.at(-1)}, the place is ${placeAt}`);
+            shown.forEach((n) => seen.add(n));
+            for (let turns = 0; turns < 9; turns++) {
+              await turned(p, 'next()', 'relocated');
+              if (await p.evaluate(() => rendition.getContents()[0].sectionIndex) !== 0) break;
+              (await p.evaluate(charsShown)).shown.forEach((n) => seen.add(n));
+            }
+            const missed = Array.from({ length: total }, (_, n) => n).filter((n) => n >= placeAt && !seen.has(n));
+            if (missed.length) wrong.push(`${label}: characters ${missed[0]} to ${missed.at(-1)} of ${total} never shown`);
+            expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+          } finally {
+            await p.close();
+          }
+        }
+      }
+    }
+    // Come to from chapter two, with furigana that comes late: a jump to a
+    // place on a page, a page back to the chapter's end, and a link to an anchor.
+    for (const mode of ['vertical-rl', 'horizontal-tb']) {
+      const p = await openBook('book.epub',
+        `"epubcfi(/6/4!/4/2/1:0)", "${mode === 'vertical-rl' ? 'rtl' : 'ltr'}", "paginated", false, "20", "#000000", ${css}, 28, 28, "${mode}", "all", 1, null`, undefined, answerLate);
+      try {
+        await p.evaluate(`void rendition.hooks.content.register((c) => { c.document.querySelectorAll('p')[5].id = 'q'; })`);
+        for (const [js, target] of [
+          ['toCfi("epubcfi(/6/2!/4/14/1:100)")', 1213],
+          ['previous()', 1664],
+          ['toCfi("c1.xhtml#q")', 1113],
+        ]) {
+          await p.evaluate('toCfi("c2.xhtml")');
+          await settle(p);
+          // So that its furigana is late again: chapter two has the same sentences.
+          await p.evaluate('_furiganaCache.clear()');
+          await p.evaluate(js);
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          const { shown } = await p.evaluate(charsShown);
+          const { href } = await lastRelocated(p);
+          if (href !== 'c1.xhtml' || !shown.includes(target)) wrong.push(`${mode}, ${js}: shows ${shown[0]} to ${shown.at(-1)} of ${href}, not ${target}`);
+        }
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a page turned just as the text moves is turned once, and skips nothing', async () => {
+    const wrong = [];
+    // The space above the text before and after: it moves by most of a page.
+    for (const [js, from, to] of [['next()', 0, 300], ['next()', 300, 0], ['previous()', 0, 300]]) {
+      const p = await openBook('book.epub',
+        `"", "rtl", "paginated", false, "24", "#000000", null, 28, 28, "vertical-rl", "book", 1, null`);
+      try {
+        const above = (px) => `doc.querySelector('h1').style.blockSize = '${px}px';`;
+        await p.evaluate(inChapter(above(from)));
+        await settle(p);
+        await turned(p, 'next()');
+        await turned(p, 'next()');
+        const before = await p.evaluate(charsShown);
+        const start = await p.evaluate(() => window.__calls.length);
+        await p.evaluate(inChapter(`${above(to)} setTimeout(() => ${js}, 0);`));
+        await settle(p);
+        const turns = await p.evaluate((f) => window.__calls.slice(f).filter((c) => c.name === 'pageChars').length, start);
+        const after = await p.evaluate(charsShown);
+        const [first, last] = [after.shown[0], after.shown.at(-1)];
+        // On, it goes on without a gap where the last page seen ended.
+        const isRight = js === 'next()'
+          ? first <= before.shown.at(-1) + 1 && last > before.shown.at(-1)
+          : first < before.shown[0];
+        if (turns !== 1 || !isRight) wrong.push(`${js}, ${from} to ${to} px: ${turns} turns, from ${before.shown[0]}-${before.shown.at(-1)} to ${first}-${last}`);
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a page with only a picture stays when the text moves, and is turned from', async () => {
+    const wrong = [];
+    for (const mode of ['vertical-rl', 'horizontal-tb']) {
+      for (const picture of [0, 1, 2, 3]) {
+        // Turned from once all furigana is in, or as it comes.
+        for (const js of picture ? [''] : ['', 'next()', 'previous()']) {
+          const page = await openPicture(picture, mode, 'all', wrong, holdFurigana);
+          const { p, see, check } = page;
+          try {
+            const { placeAt: at } = await see(); // how many characters come before it
+            if (!js) {
+              // Two pages leave a pin of epub.js's behind, of a view that is gone.
+              for (const [width, height] of [[900, 640], [412, 800]]) {
+                await p.setViewportSize({ width, height });
+                await settle(p);
+              }
+              await p.evaluate('__release(0)');
+              await settle(p);
+              await page.isPicture('with furigana');
+              await turnFromPicture(page);
+              continue;
+            }
+            await p.evaluate(`__release(0); setTimeout(() => ${js}, 20)`);
+            await settle(p);
+            let { shown, is } = await see();
+            if (js === 'next()') check(js, is, shown[0] === at);
+            else {
+              let last = shown[0] - 1;
+              for (let turns = 0; shown.length && shown[0] <= last + 1 && turns < 4; turns++) {
+                last = shown.at(-1);
+                await turned(p, 'next()', 'relocated');
+                ({ shown, is } = await see());
+              }
+              check(`${js} and on from there to character ${last} of ${at}`, is, last === at - 1 && is === '0');
+            }
+          } finally {
+            await p.close();
+          }
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a long chapter is not measured for each part of its furigana', async () => {
+    // Measuring goes over all text before the page. Done for each answer it
+    // held taps up for seconds.
+    for (const [mode, dir] of [['vertical-rl', 'rtl'], ['horizontal-tb', 'ltr']]) {
+      const p = await openBook('many_lines.epub',
+        `"epubcfi(/6/2!/4/600/1:0)", "${dir}", "paginated", false, "18", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "all", 1, null`,
+        undefined, holdFurigana);
+      try {
+        await settle(p);
+        await p.evaluate(() => {
+          window.__measured = 0;
+          const measure = rendition.manager.currentLocation;
+          rendition.manager.currentLocation = function () {
+            window.__measured++;
+            return measure.apply(this, arguments);
+          };
+        });
+        const all = p.evaluate('__release(60)');
+        const start = await p.evaluate(() => window.__calls.length);
+        for (let i = 0; i < 3; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await p.evaluate('next()');
+        }
+        const answers = await all;
+        await settle(p);
+        const measured = await p.evaluate('__measured');
+        expect(answers >= 12, `only ${answers} answers with furigana`);
+        // To report the turns, and once all furigana is in.
+        expect(measured <= 4, `${mode}: measured ${measured} times for ${answers} answers and 3 page turns`);
+        const turns = await p.evaluate((f) => window.__calls.slice(f).filter((c) => c.name === 'pageChars').length, start);
+        const { shown, placeAt } = await p.evaluate(charsShown);
+        expect(turns === 3 && shown.includes(placeAt), `${mode}: ${turns} turns, shows ${shown[0]} to ${shown.at(-1)}, the place is ${placeAt}`);
+        // Each Range is updated with every change to the text, until it is collected.
+        const ranges = await p.evaluate(() => {
+          const doc = rendition.getContents()[0].document;
+          let n = 0;
+          doc.createRange = () => { n++; return Document.prototype.createRange.call(doc); };
+          rendition.currentLocation();
+          delete doc.createRange;
+          return n;
+        });
+        expect(ranges < 50, `${mode}: ${ranges} ranges made to measure the chapter once`);
+      } finally {
+        await p.close();
+      }
+    }
+  }],
+
+  // epub.js took the strip to be as long as at the last report, and the bridge
+  // looked for more text only when the page reported last was the chapter's last.
+  ...[['vertical-rl', 'rtl'], ['horizontal-tb', 'ltr']].map(([mode, dir]) => [
+    `a chapter is read to its last line while its furigana comes, from any page near its end (${mode})`,
+    async () => {
+      const wrong = [];
+      // How many pages before the last (null: the last, turned back to from
+      // chapter two), how many answers are still to come, on which it depends
+      // where the reader's page is in the strip, and the first turn. Two at once
+      // are made after the text has moved, or as it does.
+      const runs = [[0, 1], [1, 2], [2, 3], [2, 2], [3, 5], [null, 2], [2, 1, 'next(); next()'],
+        [2, 1, 'next(); setTimeout(next, 40)'], [1, 1, 'next(); next()', true]];
+      for (const twoPage of [false, true]) {
+        for (const [back, keep, js, isAsItMoves] of twoPage ? runs.slice(0, 3) : runs) {
+          const label = `${twoPage ? 'two pages, ' : ''}${back === null ? 'back on the last page' : `${back} before the last`}, ${js ?? 'next()'} with ${keep} to come${isAsItMoves ? ' as the text moves' : ''}`;
+          const p = await openBook('many_lines.epub',
+            `"epubcfi(/6/2!/4/1202/1:0)", "${dir}", "paginated", false, "18", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "all", 1, null, ${twoPage ? 600 : null}`,
+            twoPage ? [900, 600] : undefined, holdFurigana);
+          try {
+            if (back === null) {
+              await turned(p, 'toCfi("c2.xhtml")');
+              await turned(p, 'previous()');
+            } else {
+              for (let i = 0; i <= back; i++) await turned(p, 'previous()');
+              await turned(p, 'next()');
+            }
+            let from = (await p.evaluate(charsShown)).placeAt;
+            // The characters on each page turned to in chapter one, also one that the next turn follows at once.
+            await p.evaluate(`(() => {
+              const next = rendition.manager.next;
+              window.__seen = new Set();
+              window.__see = () => {
+                if (rendition.getContents()[0]?.sectionIndex === 0) (${charsShown})().shown.forEach((n) => __seen.add(n));
+              };
+              rendition.manager.next = function () {
+                const turn = next.apply(this, arguments);
+                __see();
+                return turn;
+              };
+            })()`);
+            if (isAsItMoves) await p.evaluate(`__see(); ${js}; void __release(0, 1)`);
+            else {
+              await p.evaluate(`__release(40, ${keep})`);
+              await settle(p);
+              // The chapter's last page stays the last, wherever that is now.
+              if (back === null) from = (await p.evaluate(charsShown)).shown[0];
+              await p.evaluate(`__see(); ${js ?? ''}`);
+            }
+            await settle(p);
+            for (let turns = 0; turns < 30; turns++) {
+              if (await p.evaluate(() => rendition.getContents()[0]?.sectionIndex !== 0)) break;
+              await p.evaluate('__see()');
+              await turned(p, 'next()', 'relocated');
+            }
+            // The chapter has a title of three characters and 600 times 48.
+            const seen = new Set(await p.evaluate(() => [...window.__seen]));
+            const missed = Array.from({ length: 28803 }, (_, n) => n).filter((n) => n >= from && !seen.has(n));
+            if (missed.length) wrong.push(`${label}: from ${from}, ${missed[0]} to ${missed.at(-1)} never shown`);
+            expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+          } finally {
+            await p.close();
+          }
+        }
+      }
+      expect(wrong.length === 0, wrong.join('; '));
+    },
+  ]),
+
+  ['a page back while furigana comes goes to the start of the chapter when that is on it', async () => {
+    const wrong = [];
+    for (const [mode, dir] of [['vertical-rl', 'rtl'], ['horizontal-tb', 'ltr']]) {
+      const p = await openBook('many_lines.epub',
+        `"", "${dir}", "paginated", false, "17", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "all", 1, null`,
+        undefined, holdFurigana);
+      try {
+        // A jump to the first page's last character: a title of three, then paragraphs of 48.
+        const at = (await p.evaluate(charsShown)).shown.at(-1) - 3;
+        await turned(p, `toCfi("epubcfi(/6/2!/4/${4 + 2 * Math.floor(at / 48)}/1:${at % 48})")`);
+        // It moves to the second page, at this text size.
+        await p.evaluate('__release(0, 1)');
+        await settle(p);
+        const before = await p.evaluate(charsShown);
+        expect(before.shown[0] > 0 && before.shown.includes(at + 3), `${mode}: shows ${before.shown[0]} to ${before.shown.at(-1)}, not ${at + 3}`);
+        await p.evaluate('previous()');
+        await settle(p);
+        const { shown } = await p.evaluate(charsShown);
+        if (shown[0] !== 0) wrong.push(`${mode}: from ${before.shown[0]} to ${shown[0]}`);
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a page turned as the last furigana comes is counted once', async () => {
+    const wrong = [];
+    for (const [mode, dir] of [['vertical-rl', 'rtl'], ['horizontal-tb', 'ltr']]) {
+      const p = await openBook('many_lines.epub',
+        `"epubcfi(/6/2!/4/600/1:0)", "${dir}", "paginated", false, "18", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "all", 1, null`,
+        undefined, holdFurigana);
+      try {
+        const pages = () => p.evaluate(() => rendition.location.end.displayed.total);
+        const first = await pages();
+        await p.evaluate('__release(0, 1)');
+        await settle(p);
+        await p.evaluate('__release(0, 0, false)');
+        await settle(p);
+        if (await pages() <= first) wrong.push(`${mode}: ${await pages()} pages with furigana, ${first} without`);
+        // From here on as if more came.
+        for (const ms of [20, 10, 0]) {
+          const before = await p.evaluate(charsShown);
+          const start = await p.evaluate(() => window.__calls.length);
+          await p.evaluate(`_onTextMoved(); setTimeout(() => next(), ${ms})`);
+          await settle(p);
+          const turns = await p.evaluate((f) => window.__calls.slice(f).filter((c) => c.name === 'pageChars').length, start);
+          const after = await p.evaluate(charsShown);
+          if (turns !== 1 || after.shown[0] !== before.shown.at(-1) + 1) {
+            wrong.push(`${mode}, ${ms} ms before the turn: counted ${turns} times, from ${before.shown.at(-1)} to ${after.shown[0]}`);
+          }
+        }
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a page turned right after a jump is not taken back when the text moves', async () => {
+    const wrong = [];
+    for (const [mode, dir] of [['vertical-rl', 'rtl'], ['horizontal-tb', 'ltr']]) {
+      for (const [ms, twoPage] of [[0, false], [40, false], [0, true], [40, true]]) {
+        // Two pages show all of chapter two.
+        const p = await openBook('book.epub',
+          `"epubcfi(${twoPage ? '/6/2' : '/6/4'}!/4/2/1:0)", "${dir}", "paginated", false, "20", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "all", 1, null, ${twoPage ? 600 : null}`,
+          twoPage ? [900, 600] : undefined, holdFurigana);
+        try {
+          const target = 'epubcfi(/6/2!/4/10/1:100)'; // character 661 of chapter one
+          await p.evaluate(`_furiganaCache.clear(); toCfi("${target}"); setTimeout(() => next(), ${ms})`);
+          await new Promise((resolve) => setTimeout(resolve, 60));
+          await p.evaluate('__release(30)');
+          await settle(p);
+          const { shown, placeAt } = await p.evaluate(charsShown);
+          if (placeAt <= 661 || !shown.includes(placeAt)) wrong.push(`${mode}${twoPage ? ', two pages' : ''}, turned after ${ms} ms: shows ${shown[0]} to ${shown.at(-1)}, the place is ${placeAt}`);
+        } finally {
+          await p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
   }],
 
   ['a page taken down leaves nothing behind that reads it', async () => {

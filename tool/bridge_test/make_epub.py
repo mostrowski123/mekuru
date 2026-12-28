@@ -275,6 +275,16 @@ illustrated_entries = entries[:2] + [
     ('OEBPS/i.png', png, zipfile.ZIP_STORED),
 ]
 
+# many_lines.epub: chapter one has 600 paragraphs, so its furigana is asked for
+# in 12 calls. They are longer than a line: above the first line of a paragraph
+# there is room for it, and it would move nothing.
+many_lines_entries = entries[:2] + [
+    ('OEBPS/content.opf', opf.replace('bridge-test-1', 'bridge-test-16'), zipfile.ZIP_DEFLATED),
+    ('OEBPS/nav.xhtml', nav, zipfile.ZIP_DEFLATED),
+    ('OEBPS/c1.xhtml', chapter('第一章', 600, style='', text='名前はまだ無い。' * 6), zipfile.ZIP_DEFLATED),
+    ('OEBPS/c2.xhtml', chapter('第二章', 2, style=''), zipfile.ZIP_DEFLATED),
+]
+
 for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('horizontal_rtl.epub', horizontal_rtl_entries), ('arabic_rtl.epub', arabic_entries),
                     ('japanese_name.epub', japanese_name_entries), ('small_kana.epub', small_kana_entries),
@@ -282,7 +292,8 @@ for file, files in [('book.epub', entries), ('bad_href.epub', bad_href_entries),
                     ('calibre_en.epub', calibre_entries), ('nav_subfolder.epub', nav_subfolder_entries),
                     ('ncx_subfolder.epub', ncx_subfolder_entries), ('root_box.epub', root_box_entries),
                     ('float_page.epub', float_page_entries), ('pictures.epub', picture_book(13, None)),
-                    ('short_text.epub', picture_book(14, '短い文。')), ('illustrated.epub', illustrated_entries)]:
+                    ('short_text.epub', picture_book(14, '短い文。')), ('illustrated.epub', illustrated_entries),
+                    ('many_lines.epub', many_lines_entries)]:
     out = here / file
     with zipfile.ZipFile(out, 'w') as z:
         for name, data, method in files:

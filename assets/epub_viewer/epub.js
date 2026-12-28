@@ -430,7 +430,12 @@ function nodeBounds(node) {
   let elPos;
   let doc = node.ownerDocument;
   if (node.nodeType == Node.TEXT_NODE) {
-    let elRange = doc.createRange();
+    // [MEKURU PATCH] One Range for all nodes of a document, kept by the
+    // document itself. Upstream made one for each node a page's search passes,
+    // thousands in a long chapter. Until they are collected the browser
+    // updates every one of them with each change to the text, such as
+    // generated furigana, which took longer than the change.
+    let elRange = doc._mekuruBounds || (doc._mekuruBounds = doc.createRange());
     elRange.selectNodeContents(node);
     elPos = elRange.getBoundingClientRect();
   } else {
