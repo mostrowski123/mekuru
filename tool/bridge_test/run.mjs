@@ -108,11 +108,13 @@ const lastRelocated = (p) =>
   p.evaluate(() => window.__calls.filter((c) => c.name === 'relocated').at(-1).args[0]);
 
 // Runs `js` (a page turn or a jump) on page p, waits for its pageChars and
-// then for 300 ms without a call, and returns the calls it sent.
-async function turned(p, js) {
+// then for 300 ms without a call, and returns the calls it sent. A page with no
+// characters, or none that scroll view has not counted yet, sends no pageChars:
+// it is told by its `relocated`.
+async function turned(p, js, told = 'pageChars') {
   const start = await p.evaluate(() => window.__calls.length);
   await p.evaluate(js);
-  await p.waitForFunction(`window.__calls.slice(${start}).some((c) => c.name === 'pageChars')`, null, { timeout: 5000 })
+  await p.waitForFunction(`window.__calls.slice(${start}).some((c) => c.name === '${told}')`, null, { timeout: 5000 })
     .catch(() => { throw new Error(`${js} showed no page`); });
   for (let n = -1, m = 0; n !== m; ) {
     [n, m] = [m, await p.evaluate(() => window.__calls.length)];
@@ -207,6 +209,85 @@ function marksOff() {
   });
   const onText = boxes.length === 1 && boxes[0].every((d) => Math.abs(d) <= 1);
   return onText ? null : JSON.stringify(boxes);
+}
+
+// Runs in the page: the characters of the chapter's text on screen, by their
+// number in it, how many it has, and the number of the one at the reader's
+// place. Furigana doesn't count.
+function charsShown() {
+  const doc = rendition.getContents()[0].document;
+  const frame = doc.defaultView.frameElement.getBoundingClientRect();
+  const box = rendition.manager.container.getBoundingClientRect();
+  const place = new ePub.CFI(rendition.place).toRange(doc);
+  const shown = [];
+  let total = 0;
+  let placeAt = 0;
+  for (const node of _textNodes(doc)) {
+    if (place.comparePoint(node, 0) < 0) placeAt = total + (node === place.startContainer ? place.startOffset : node.length);
+    for (let i = 0; i < node.length; i++) {
+      const range = doc.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      const [x, y] = [frame.left + (r.left + r.right) / 2, frame.top + (r.top + r.bottom) / 2];
+      if (x > box.left && x < box.right && y > box.top && y < box.bottom) shown.push(total + i);
+    }
+    total += node.length;
+  }
+  return { shown, total, placeAt };
+}
+
+// Runs in the page: which of the chapter's pictures are on screen, by their
+// number.
+function picturesShown() {
+  const doc = rendition.getContents()[0].document;
+  const frame = doc.defaultView.frameElement.getBoundingClientRect();
+  const box = rendition.manager.container.getBoundingClientRect();
+  return [...doc.images].map((picture, i) => {
+    const r = picture.getBoundingClientRect();
+    const [x, y] = [frame.left + (r.left + r.right) / 2, frame.top + (r.top + r.bottom) / 2];
+    return x > box.left && x < box.right && y > box.top && y < box.bottom ? i : null;
+  }).filter((i) => i !== null);
+}
+
+// illustrated.epub opened at [picture], one of the four in its first chapter: the
+// second and the third are in a row, and the last ends the chapter. see() says
+// what is on the page, and check() notes in [wrong] what is not [right].
+async function openPicture(picture, mode, furigana, wrong, before = null) {
+  const place = `epubcfi(/6/2!/4/${[12, 22, 24, 34][picture]}/2)`;
+  const p = await openBook('illustrated.epub',
+    `"${place}", "${mode === 'vertical-rl' ? 'rtl' : 'ltr'}", "paginated", false, "20", "#000000", {"body, body :not(rt)":{"line-height":"1.2 !important"}}, 28, 28, "${mode}", "${furigana}", 1, null, 600`,
+    undefined, before);
+  const see = async () => {
+    const { shown, placeAt } = await p.evaluate(charsShown);
+    const section = await p.evaluate(() => rendition.getContents()[0].sectionIndex);
+    return { shown, placeAt, is: section ? 'chapter two' : (await p.evaluate(picturesShown)).join() || `${shown[0]} to ${shown.at(-1)}` };
+  };
+  const check = (when, is, right) => {
+    if (!right) wrong.push(`${mode}, picture ${picture}, ${when}: shows ${is}`);
+  };
+  const isPicture = async (when) => {
+    const { is } = await see();
+    check(when, is, is === `${picture}`);
+  };
+  return { p, picture, place, see, check, isPicture };
+}
+
+// Turns on from the page of openPicture() and back to it, and back from it: the
+// very next and the very last character are beside it.
+async function turnFromPicture({ p, picture, place, see, check, isPicture }) {
+  const { placeAt: at } = await see(); // how many characters come before it
+  await turned(p, 'next()', 'relocated');
+  const on = await see();
+  check('next()', on.is, [on.shown[0] === at, on.is === '2', on.shown[0] === at, on.is === 'chapter two'][picture]);
+  await turned(p, 'previous()', 'relocated');
+  await isPicture('next() and previous()');
+  const { startCfi } = await lastRelocated(p);
+  check('next() and previous()', `at ${startCfi}`, startCfi === place);
+  await turned(p, 'previous()', 'relocated');
+  const back = await see();
+  check('previous()', back.is, picture === 2 ? back.is === '1' : back.shown.at(-1) === at - 1);
+  expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
 }
 
 let firstPage; // the relocation the book opened on
@@ -958,13 +1039,7 @@ const onOwnPages = [
           await settle(p);
           for (const [js, chapter] of [['', 1], ['next()', 2], ['next()', 3], ['next()', 4], ['next()', 5],
             ['toProgress(0.5)', 3], ['toProgress(0)', 1], ['toProgress(0.9)', 5]]) {
-            // Not turned(): a picture has no characters, and so no pageChars.
-            const start = await p.evaluate(() => window.__calls.length);
-            if (js) {
-              await p.evaluate(js);
-              await p.waitForFunction(`window.__calls.slice(${start}).some((c) => c.name === 'relocated')`, null, { timeout: 3000 }).catch(() => {});
-            }
-            await new Promise((resolve) => setTimeout(resolve, 150));
+            if (js) await turned(p, js, 'relocated');
             const { href, progress } = await lastRelocated(p);
             const share = chapter === 5 ? 1 : (chapter - 1) / 5;
             if (href !== `c${chapter}.xhtml` || progress === null || Math.abs(progress - share) > 0.04) {
@@ -993,6 +1068,59 @@ const onOwnPages = [
         if (pages.length !== 1 || page.href !== `c${chapter}.xhtml` || page.progress > progress || page.progress < progress - 0.12) {
           wrong.push(`${progress}: ${pages.map((l) => `${l.href} ${l.progress}`).join(', ')}`);
         }
+      } finally {
+        await p.close();
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a page with only a picture is a place: a book opens there again, and turns from it', async () => {
+    // epub.js names a page by its text, and one without any by the text after
+    // it, or in the chapter's last page before it.
+    const wrong = [];
+    for (const mode of ['vertical-rl', 'horizontal-tb']) {
+      for (const picture of [0, 1, 2, 3]) {
+        const page = await openPicture(picture, mode, 'book', wrong);
+        try {
+          await page.isPicture('reopened');
+          // On its side it shows two pages: also the text before or after the picture.
+          for (const [width, height] of [[900, 640], [412, 800]]) {
+            await page.p.setViewportSize({ width, height });
+            await settle(page.p);
+          }
+          await page.isPicture('turned on its side and back');
+          await turnFromPicture(page);
+        } finally {
+          await page.p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
+  ['a bookmark that was made on a page with only a picture is known there', async () => {
+    // Such a page was named as epub.js does it, by the text beside the picture.
+    const wrong = [];
+    const pages = `"rtl", "paginated", false, "20", "#000000", null, 28, 28, "", "book", 1, null`;
+    // A chapter of a picture, with a line break before it or none, and pictures inside a chapter.
+    const lineBreak = `void book.spine.hooks.content.register((doc) => { doc.querySelector('body').prepend('\\n'); })`;
+    for (const [file, cfi, before] of [
+      ['pictures.epub', 'epubcfi(/6/6!/4/2/2)', lineBreak],
+      ['pictures.epub', 'epubcfi(/6/6!/4/2/2)', null],
+      ...[12, 22, 24, 34].map((step) => ['illustrated.epub', `epubcfi(/6/2!/4/${step}/2)`, null]),
+    ]) {
+      const p = await openBook(file, `"${cfi}", ${pages}`, undefined, before);
+      try {
+        const [old, name, known, other] = await p.evaluate(() => {
+          const old = rendition.location.start.cfi;
+          const { pageStartCfi } = window.__calls.filter((c) => c.name === 'relocated').at(-1).args[0];
+          const elsewhere = 'epubcfi(/6/2!/4/4/1:5)';
+          return [old, pageStartCfi, ...JSON.parse(normalizeCfis([old, elsewhere]))];
+        });
+        if (name !== cfi) wrong.push(`${file}: the page of ${cfi} is called ${name}`);
+        if (old === cfi || known !== name) wrong.push(`${file}: a bookmark at ${old} is ${known}, and its page ${name}`);
+        if (other === name) wrong.push(`${file}: a bookmark in the text is ${name} too`);
       } finally {
         await p.close();
       }

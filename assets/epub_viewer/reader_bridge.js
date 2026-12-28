@@ -368,8 +368,14 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
   rendition.on('relocated', function (location) {
     if (!location || !location.start) return;
     // A single-page spread has no `end`; the page is then its own end.
-    var endCfi = location.end ? location.end.cfi : location.start.cfi;
-    var start = { index: location.start.index, cfi: keepPlace(location.start.cfi, endCfi) };
+    var pageStart = location.start.cfi;
+    var endCfi = location.end ? location.end.cfi : pageStart;
+    // epub.js names a page by its text. One with only a picture gets the text
+    // after it, or before it at a chapter's end; the picture is its place.
+    var picture = _isShown(pageStart) ? null : _picturesShown()[0];
+    if (picture) pageStart = endCfi = picture;
+    _pageName = { byText: location.start.cfi, reported: pageStart };
+    var start = { index: location.start.index, cfi: keepPlace(pageStart, endCfi) };
     // displayed.page (1-based) / total locates the page within the current
     // spine item; Readium locators want that as a 0-based fraction.
     var displayed = location.start.displayed;
@@ -380,7 +386,7 @@ function loadBook(cfi, direction, flow, snap, fontSize, foregroundColor, customC
       startCfi: start.cfi,
       // The page's own start, which a bookmark marks: startCfi is the place,
       // which keepPlace() can hold mid-page.
-      pageStartCfi: location.start.cfi,
+      pageStartCfi: pageStart,
       endCfi: endCfi,
       progress: _isCounted()
         ? book.locations.percentageFromCfi(start.cfi)
@@ -793,18 +799,51 @@ document.addEventListener('pointerup', function (e) {
 // the place is reported again: what Dart saves, the progress it shows, and
 // the page key and first character pageChars counts from.
 function keepPlace(pageStart, pageEnd) {
-  var start = pageStart;
-  var place = rendition.place;
-  if (_holdPlace && place && place !== pageStart) {
-    try {
-      var cfi = new ePub.CFI();
-      if (cfi.compare(pageStart, place) <= 0 && cfi.compare(place, pageEnd) <= 0) start = place;
-    } catch (e) {
-      console.log('[EPUB_BRIDGE] keepPlace: compare failed:', e);
-    }
+  // A picture above all text of the page comes before pageStart.
+  if (!_holdPlace || !(_isOnPage(rendition.place, pageStart, pageEnd) ||
+      _picturesShown().includes(rendition.place))) {
+    rendition.place = pageStart;
   }
-  rendition.place = start;
-  return start;
+  return rendition.place;
+}
+
+// Whether [place], a CFI, is on the page from pageStart to pageEnd, where the
+// next page starts.
+function _isOnPage(place, pageStart, pageEnd) {
+  if (!place || place === pageStart) return !!place;
+  try {
+    var cfi = new ePub.CFI();
+    return cfi.compare(pageStart, place) <= 0 && cfi.compare(place, pageEnd) < 0;
+  } catch (e) {
+    console.log('[EPUB_BRIDGE] place: compare failed:', e);
+    return false;
+  }
+}
+
+// Whether [cfi], a place in the chapter on screen, is on the page.
+function _isShown(cfi) {
+  var contents = rendition.getContents()[0];
+  var box = contents.charBox(cfi);
+  return !!box && _overlapsPage(contents, box.rect);
+}
+
+// The CFIs of the pictures on the page.
+function _picturesShown() {
+  var contents = rendition.getContents()[0];
+  return Array.from(contents.document.querySelectorAll('img, svg')).filter(function (picture) {
+    return _overlapsPage(contents, picture.getBoundingClientRect());
+  }).map(function (picture) {
+    return contents.cfiFromNode(picture);
+  });
+}
+
+// Whether [rect], a box in the chapter's frame, reaches into the page, which can
+// be a pixel off.
+function _overlapsPage(contents, rect) {
+  var frame = contents.window.frameElement.getBoundingClientRect();
+  var page = rendition.manager.container.getBoundingClientRect();
+  return frame.left + rect.right > page.left + 1 && frame.left + rect.left < page.right - 1 &&
+    frame.top + rect.bottom > page.top + 1 && frame.top + rect.top < page.bottom - 1;
 }
 
 // ── Navigation (section-aware — bypasses epub.js broken scroll-delta logic) ──
@@ -2210,11 +2249,17 @@ function _redrawMarksSoon() {
   });
 }
 
+// What the page on screen is called: by epub.js, which goes by its text, and as
+// it was reported.
+var _pageName = { byText: '', reported: '' };
+
 // Each CFI as the reader writes one now, found in the displayed section, or
 // null. A bookmark saved while generated furigana still counted in CFIs
 // (before the epub.js hasFurigana() patch) never equals the current
 // location's CFI as stored; found and written again, it does, so the
 // bookmark icon still shows it.
+// So does one of a page with only a picture, which was named by the text beside
+// it.
 function normalizeCfis(cfis) {
   var contents = rendition ? rendition.getContents() : [];
   return JSON.stringify(cfis.map(function (cfi) {
@@ -2223,7 +2268,9 @@ function normalizeCfis(cfis) {
       for (var i = 0; i < contents.length; i++) {
         if (contents[i].sectionIndex !== parsed.spinePos) continue;
         var range = parsed.toRange(contents[i].document);
-        return range ? contents[i].cfiFromRange(range) : null;
+        var written = range ? contents[i].cfiFromRange(range) : null;
+        var isThisPage = cfi === _pageName.byText || written === _pageName.byText;
+        return isThisPage ? _pageName.reported : written;
       }
     } catch (e) {
       console.log('[EPUB_BRIDGE] normalizeCfis failed:', e);
