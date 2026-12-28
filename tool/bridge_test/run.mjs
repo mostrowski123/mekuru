@@ -8,7 +8,8 @@
 // viewer-dir defaults to assets/epub_viewer. Point it at a copy with an
 // older reader_bridge.js to replay a past bug; the Dart side (handler
 // names, the bridge functions it calls) is always read from this checkout.
-// The checks run in order on one page, each starting where the last ended.
+// The first checks run in order on one page, each starting where the last ended.
+// The others open pages of their own, and run a few at a time.
 // Chrome only: WKWebView (iOS) is not covered.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -210,7 +211,7 @@ function marksOff() {
 
 let firstPage; // the relocation the book opened on
 
-const checks = [
+const inOrder = [
   ['a book loads', async (from) => {
     await page.goto('http://viewer.localhost/reader.html');
     await until(from, `c.name === 'readyToLoad'`);
@@ -517,6 +518,9 @@ const checks = [
     }
   }],
 
+];
+
+const onOwnPages = [
   ['a re-layout keeps the reader on the character they were at, not the start of its page', async () => {
     // A book reopened mid-page (another mode, a turned phone), then turned
     // and given other font sizes. The page holding the place usually starts
@@ -1341,6 +1345,9 @@ const checks = [
     }
   }],
 
+];
+
+inOrder.push(
   ['every handler the page calls is registered in Dart', async () => {
     // The calls seen so far, and every name written in reader_bridge.js.
     const source = fs.readFileSync(path.join(viewer, 'reader_bridge.js'), 'utf8');
@@ -1377,26 +1384,35 @@ const checks = [
     const all = Array.from({ length: total }, (_, i) => i + 1).join();
     expect(total >= 3 && pages.join() === all, `chapter 1 showed pages ${pages.join()} of ${total}`);
   }],
-];
+);
 
+const total = inOrder.length + onOwnPages.length;
 let passed = 0;
+// `isShared`: it runs on the page that all share, whose calls are printed.
+async function run([name, body], isShared) {
+  const from = isShared ? await mark() : 0;
+  let problem = null;
+  try {
+    await body(from);
+    passed++;
+  } catch (e) {
+    problem = e.message.split('\n')[0];
+  }
+  const sent = isShared && seq(await calls(from));
+  console.log(`${problem ? 'FAIL' : 'PASS'}  ${name}${sent ? `\n      calls: ${sent}` : ''}`);
+  if (problem) console.log(`      ${problem}`);
+}
 try {
-  for (const [name, body] of checks) {
-    const from = await mark();
-    let problem = null;
-    try {
-      await body(from);
-      passed++;
-    } catch (e) {
-      problem = e.message.split('\n')[0];
-    }
-    const sent = seq(await calls(from));
-    console.log(`${problem ? 'FAIL' : 'PASS'}  ${name}${sent ? `\n      calls: ${sent}` : ''}`);
-    if (problem) console.log(`      ${problem}`);
+  for (const check of inOrder) {
+    await run(check, true);
     if (!firstPage) break; // the rest needs a book on screen
   }
+  const oneByOne = async () => {
+    while (onOwnPages.length) await run(onOwnPages.shift(), false);
+  };
+  if (firstPage) await Promise.all([oneByOne(), oneByOne(), oneByOne(), oneByOne()]);
 } finally {
   await browser.close();
 }
-console.log(`${passed} of ${checks.length} checks passed in ${(Date.now() - started) / 1000} s`);
-process.exitCode = passed === checks.length ? 0 : 1;
+console.log(`${passed} of ${total} checks passed in ${(Date.now() - started) / 1000} s`);
+process.exitCode = passed === total ? 0 : 1;
