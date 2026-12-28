@@ -2258,8 +2258,9 @@ var _pageName = { byText: '', reported: '' };
 // (before the epub.js hasFurigana() patch) never equals the current
 // location's CFI as stored; found and written again, it does, so the
 // bookmark icon still shows it.
-// So does one of a page with only a picture, which was named by the text beside
-// it.
+// So does one of a page that had another name: with only a picture it was named
+// by the text beside it, and others by text that is hidden, or a reading
+// (Mapping.walk() in epub.js).
 function normalizeCfis(cfis) {
   var contents = rendition ? rendition.getContents() : [];
   return JSON.stringify(cfis.map(function (cfi) {
@@ -2269,7 +2270,8 @@ function normalizeCfis(cfis) {
         if (contents[i].sectionIndex !== parsed.spinePos) continue;
         var range = parsed.toRange(contents[i].document);
         var written = range ? contents[i].cfiFromRange(range) : null;
-        var isThisPage = cfi === _pageName.byText || written === _pageName.byText;
+        var isThisPage = cfi === _pageName.byText || written === _pageName.byText ||
+          !!range && _isUnseen(range) && _isShown(cfi);
         return isThisPage ? _pageName.reported : written;
       }
     } catch (e) {
@@ -2277,6 +2279,15 @@ function normalizeCfis(cfis) {
     }
     return null;
   }));
+}
+
+// Whether [range], a place, is in text that names no page: without a box, or a
+// reading.
+function _isUnseen(range) {
+  var node = range.startContainer;
+  if (node.nodeType !== Node.TEXT_NODE) return false;
+  var box = ePub.utils.nodeBounds(node);
+  return !box.width && !box.height || isInRubyAnnotation(node, node.ownerDocument.body);
 }
 
 // text is the highlight's saved text, which picks the reading of its CFI

@@ -5123,7 +5123,13 @@ class Mapping {
     var node;
     var result;
     while (node = treeWalker.nextNode()) {
-      result = func(node);
+      // [MEKURU PATCH] Text without a box is on no page: hidden furigana, <rp>,
+      // a hidden heading. Its box is all zeros, and where pages run right to
+      // left (vertical text in scroll view or two pages wide) that lies in
+      // every page's way: each was named by the chapter's first such text.
+      let box = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["nodeBounds"])(node);
+      if (!box.width && !box.height) continue;
+      result = func(node, box);
       if (result) break;
     }
     return result;
@@ -5162,11 +5168,8 @@ class Mapping {
     var $prev = root;
     while (stack.length) {
       $el = stack.shift();
-      found = this.walk($el, node => {
+      found = this.walk($el, (node, elPos) => {
         var left, right, top, bottom;
-        var elPos;
-        var elRange;
-        elPos = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["nodeBounds"])(node);
         if (this.horizontal && this.direction === "ltr") {
           left = this.horizontal ? elPos.left : elPos.top;
           right = this.horizontal ? elPos.right : elPos.bottom;
@@ -5226,11 +5229,8 @@ class Mapping {
     var found;
     while (stack.length) {
       $el = stack.shift();
-      found = this.walk($el, node => {
+      found = this.walk($el, (node, elPos) => {
         var left, right, top, bottom;
-        var elPos;
-        var elRange;
-        elPos = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["nodeBounds"])(node);
         if (this.horizontal && this.direction === "ltr") {
           left = Math.round(elPos.left);
           right = Math.round(elPos.right);
@@ -6121,11 +6121,33 @@ class Contents {
     return this.document.documentElement;
   }
 
+  // [MEKURU PATCH] range(), but a place in text without a box (see
+  // Mapping.walk()) is where the text goes on after it. Places were saved
+  // there, and a box of all zeros led to the chapter's start or its end.
+  shownRange(cfi, ignoreClass) {
+    let range = this.range(cfi, ignoreClass);
+    let node = range && range.startContainer;
+    let hasBox = text => {
+      let box = Object(_utils_core__WEBPACK_IMPORTED_MODULE_1__["nodeBounds"])(text);
+      return box.width > 0 || box.height > 0;
+    };
+    if (!node || node.nodeType !== Node.TEXT_NODE || hasBox(node)) return range;
+    let walker = this.document.createTreeWalker(this.document.body, NodeFilter.SHOW_TEXT);
+    walker.currentNode = node;
+    while (node = walker.nextNode()) {
+      if (!node.data.trim() || !hasBox(node)) continue;
+      range = this.document.createRange();
+      range.setStart(node, node.data.search(/\S/));
+      return range;
+    }
+    return range;
+  }
+
   // [MEKURU PATCH] Box of the single character a CFI points at, and the
   // line size (line-height) around it, for DefaultViewManager.alignTarget().
   charBox(target, ignoreClass) {
     if (!this.document || !this.epubcfi.isCfiString(target)) return null;
-    let range = this.range(target, ignoreClass);
+    let range = this.shownRange(target, ignoreClass);
     if (!range) return null;
     let node = range.startContainer;
     let rect;
@@ -6161,7 +6183,7 @@ class Contents {
     };
     if (!this.document) return targetPos;
     if (this.epubcfi.isCfiString(target)) {
-      let range = new _epubcfi__WEBPACK_IMPORTED_MODULE_2__[/* default */ "a"](target).toRange(this.document, ignoreClass);
+      let range = this.shownRange(target, ignoreClass); // [MEKURU PATCH] see there
       if (range) {
         try {
           if (!range.endContainer || range.startContainer == range.endContainer && range.startOffset == range.endOffset) {

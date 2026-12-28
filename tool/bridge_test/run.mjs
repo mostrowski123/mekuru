@@ -1128,6 +1128,70 @@ const onOwnPages = [
     expect(wrong.length === 0, wrong.join('; '));
   }],
 
+  ['a page is not named by text that is hidden, so a book opens where it was left', async () => {
+    // Hidden text has a box of zeros. In vertical text that runs sideways, in
+    // scroll view and two pages wide, each page was named by the chapter's
+    // first such text: hidden furigana, or an <rp>, which browsers never show.
+    const wrong = [];
+    // The chapter's first, as people have it saved and bookmarked.
+    const old = 'epubcfi(/6/2!/4/4/2/2/1:0)';
+    for (const [what, furigana, before] of [
+      ['hidden furigana', 'hide', null],
+      ['an <rp>', 'book', `book.spine.hooks.content.register((doc) => {
+        for (const ruby of doc.querySelectorAll('ruby')) {
+          const rp = doc.createElementNS(ruby.namespaceURI, 'rp');
+          rp.textContent = '(';
+          ruby.insertBefore(rp, ruby.lastElementChild);
+        }
+      })`],
+    ]) {
+      for (const [flow, twoPage, size] of [['scrolled', false, [412, 800]], ['paginated', true, [900, 600]]]) {
+        const open = (cfi) => openBook('book.epub',
+          `"${cfi}", "rtl", "${flow}", false, "26", "#000000", null, 28, 28, "vertical-rl", "${furigana}", 1, null, ${twoPage ? 600 : null}`,
+          size, before && `void ${before}`);
+        const label = `${flow}${twoPage ? ', two pages' : ''}, ${what}`;
+        let p = await open('');
+        let left;
+        let place;
+        try {
+          await turned(p, 'next()');
+          await turned(p, 'next()');
+          const { shown, total } = await p.evaluate(charsShown);
+          expect(shown[0] > 300 && shown.at(-1) < total - 100, `${label}: shows ${shown[0]} to ${shown.at(-1)} of ${total}, so this checks nothing`);
+          left = shown[60]; // Scroll View puts the first whole line at the edge.
+          place = (await lastRelocated(p)).startCfi;
+        } finally {
+          await p.close();
+        }
+        p = await open(place);
+        try {
+          await settle(p);
+          const { shown } = await p.evaluate(charsShown);
+          if (!shown.includes(left)) wrong.push(`${label}: left at ${left}, opened again at ${shown[0]} to ${shown.at(-1)}`);
+        } finally {
+          await p.close();
+        }
+        p = await open(old);
+        try {
+          await settle(p);
+          const { shown } = await p.evaluate(charsShown);
+          // The chapter's title is three characters.
+          if (!shown.includes(3)) wrong.push(`${label}: an old place there opens at ${shown[0]} to ${shown.at(-1)}`);
+          const { pageStartCfi } = await lastRelocated(p);
+          const [named] = JSON.parse(await p.evaluate(`normalizeCfis(["${old}"])`));
+          if (named !== pageStartCfi) wrong.push(`${label}: an old bookmark there is ${named}, and its page ${pageStartCfi}`);
+          await turned(p, 'next()');
+          const [next] = JSON.parse(await p.evaluate(`normalizeCfis(["${old}"])`));
+          if (next === (await lastRelocated(p)).pageStartCfi) wrong.push(`${label}: an old bookmark there is on the next page too`);
+          expect(p.thrown.length === 0, `the page threw ${p.thrown.join(' | ')}`);
+        } finally {
+          await p.close();
+        }
+      }
+    }
+    expect(wrong.length === 0, wrong.join('; '));
+  }],
+
   ['a book whose chapter at its percentage is damaged opens at its start', async () => {
     // epub.js never answers for such a chapter.
     const p = await openBook('damaged.epub',
