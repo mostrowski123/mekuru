@@ -285,6 +285,27 @@ final _rows = [
     },
   ),
   _Row(
+    'registerOneOffTask',
+    _matching(r'\bregisterOneOffTask\b'),
+    'WatchedJob, whose work goes on when Mekuru is swiped away '
+        '(lib/core/services/watched_job.dart)',
+    allowed: {
+      'lib/core/services/watched_job.dart': (2, 'the job and its watch'),
+    },
+  ),
+  _Row(
+    'cancelByUniqueName',
+    _matching(r'\bcancelByUniqueName\b'),
+    'cancelByTag, which cancels the watch of a WatchedJob as well: one that is '
+        'left registers the work again (lib/core/services/watched_job.dart)',
+    allowed: {
+      'lib/core/services/watched_job.dart': (
+        1,
+        'a run that is over, which ends only its watch',
+      ),
+    },
+  ),
+  _Row(
     'Image.file or FileImage',
     _matching(r'\bImage\.file\(|\bFileImage\('),
     'fileImage(), which also shows AVIF on iOS and Android 7-11 '

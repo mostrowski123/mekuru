@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:local_manga_ocr/local_manga_ocr.dart';
 import 'package:mekuru/core/platform/network_status.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/services/watched_job.dart';
 import 'package:mekuru/features/manga/data/services/model_download_job.dart';
+import 'package:mekuru/features/manga/data/services/ocr_background_worker.dart'
+    show runWorkerTask;
 import 'package:mekuru/features/reader/data/services/gemma_translation.dart';
 import 'package:mekuru/features/sync/data/services/server_download_work.dart';
 import 'package:path/path.dart' as p;
@@ -19,6 +22,7 @@ import 'package:workmanager_platform_interface/workmanager_platform_interface.da
 import '../../../../shared/fake_download_notifiers.dart';
 import '../../../../shared/fake_path_provider.dart';
 import '../../../../shared/free_space_fakes.dart';
+import '../../../../shared/loopback_http.dart';
 
 class _FakeWorkmanager extends WorkmanagerPlatform {
   final registered =
@@ -29,6 +33,7 @@ class _FakeWorkmanager extends WorkmanagerPlatform {
           Map<String, dynamic>? input,
           NetworkType? network,
           ExistingWorkPolicy? policy,
+          String? tag,
         })
       >[];
   final cancelled = <String>[];
@@ -63,6 +68,7 @@ class _FakeWorkmanager extends WorkmanagerPlatform {
       input: inputData,
       network: constraints?.networkType,
       policy: existingWorkPolicy,
+      tag: tag,
     ));
     final hold = holdEnqueue;
     if (hold != null) {
@@ -74,8 +80,8 @@ class _FakeWorkmanager extends WorkmanagerPlatform {
   }
 
   @override
-  Future<void> cancelByUniqueName(String uniqueName) async {
-    cancelled.add(uniqueName);
+  Future<void> cancelByTag(String tag) async {
+    cancelled.add(tag);
     scheduled = false;
   }
 
@@ -436,7 +442,7 @@ void main() {
       final job = workmanager.registered.single;
       expect(job.name, gemmaDownloadWorkName);
       expect(job.task, gemmaDownloadTaskName);
-      expect(job.input, {'dir': modelDir()});
+      expect(job.input, containsPair('dir', modelDir()));
       // No OK for mobile data: WorkManager waits for Wi-Fi if it goes.
       expect(job.network, NetworkType.unmetered);
       // A second start joins the job instead of starting it over.
@@ -509,6 +515,30 @@ void main() {
       expect(workmanager.scheduled, isFalse);
       final status = await work().readStatus();
       expect(status?.error, serverDownloadStoppedError);
+    });
+
+    test('a cancel goes by the tag, which the watch of the job has as well, '
+        'and one that comes late brings nothing back', () async {
+      final loopback = await LoopbackHttp.start();
+      addTearDown(loopback.close);
+      final done = gemma.downloadModel(
+        network: NetworkConsent.wifiOnly,
+        every: every,
+      );
+      await workmanager.enqueued.future;
+      gemma.cancelDownload();
+      await expectLater(done, throwsA(isA<HttpException>()));
+      final job = workmanager.registered.single;
+      expect(workmanager.cancelled, contains(job.tag));
+
+      expect(await runWorkerTask(jobWatchTaskName, job.input), isTrue);
+      final again = workmanager.registered.last;
+      expect(again.policy, ExistingWorkPolicy.replace);
+      expect(again.network, NetworkType.unmetered);
+      expect(await runWorkerTask(again.task, again.input), isTrue);
+
+      expect(loopback.requests, isEmpty);
+      expect((await work().readStatus())?.error, serverDownloadStoppedError);
     });
 
     test('the user chose mobile data: any network', () async {

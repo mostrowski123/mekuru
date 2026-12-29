@@ -108,7 +108,7 @@ class _QueuedWorkmanager extends WorkmanagerPlatform {
   }
 
   @override
-  Future<void> cancelByUniqueName(String uniqueName) async => scheduled = false;
+  Future<void> cancelByTag(String tag) async => scheduled = false;
 
   @override
   Future<bool> isScheduledByUniqueName(String uniqueName) async => scheduled;

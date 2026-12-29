@@ -67,6 +67,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | No `billingApiV2` bypass; no consumable acknowledged without the grant | partly: `test/features/manga/data/services/ocr_store_service_test.dart` |
 | AnkiDroid only on Android; iOS behind `AnkidroidService` | nothing |
 | Every WorkManager job through `ocrWorkerCallbackDispatcher`, never renamed or moved | nothing |
+| A WorkManager job registered in Dart is a `WatchedJob`, which goes on when Mekuru is swiped away. It is cancelled by its tag: a cancel by name leaves its watch, which registers it again | partly: `test/architecture/raw_api_test.dart` (no other file registers one, or cancels by name), `test/core/services/watched_job_test.dart`; that it does go on, only a device shows |
 | A job that needs a network waits for one before it begins (`WatchedJob.run`), and a try without one is none. On Android only | `test/core/services/watched_job_test.dart`, `test/features/sync/server_download_work_test.dart` |
 | Runtime permissions through `FullBackupJobBridge` | nothing |
 | Keep rules for JNI-built classes; OCR changes tested on `--release` | nothing |

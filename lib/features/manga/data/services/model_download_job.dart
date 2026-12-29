@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:local_manga_ocr/local_manga_ocr.dart';
 import 'package:mekuru/core/platform/network_status.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/services/watched_job.dart';
 import 'package:mekuru/features/backup/data/services/full_backup_service.dart'
     show InsufficientSpaceException;
 import 'package:mekuru/features/manga/data/services/model_download.dart';
@@ -120,24 +121,20 @@ class ModelDownloadJob {
           total: file.bytes,
         ),
       );
-      await Workmanager().registerOneOffTask(
-        workName,
-        taskName,
-        inputData: {'dir': folder.path},
+      await WatchedJob(
+        name: workName,
+        task: taskName,
+        input: {'dir': folder.path},
         tag: workName,
-        constraints: Constraints(
-          networkType: network.allowsMobileData
-              ? NetworkType.connected
-              : NetworkType.unmetered,
-        ),
+        network: network.allowsMobileData
+            ? NetworkType.connected
+            : NetworkType.unmetered,
         // Linear: a retry backs off from its own start, and a download of
         // gigabytes over a slow line may need many. Android stopping the job
         // (its 10 minutes are up) runs it again without a new backoff.
         backoffPolicy: BackoffPolicy.linear,
-        backoffPolicyDelay: const Duration(seconds: 30),
         // Joins a job queued meanwhile instead of starting it over.
-        existingWorkPolicy: ExistingWorkPolicy.keep,
-      );
+      ).register(ExistingWorkPolicy.keep);
     }
     // A job waits for the network its WorkManager constraint names: Wi-Fi,
     // unless it may use mobile data, then any. It says so, and so does a
@@ -226,10 +223,10 @@ class ModelDownloadJob {
     }
   }
 
-  /// Cancels the queued or running job and nothing else.
+  /// Cancels the queued or running job, with its watch, and nothing else.
   Future<void> cancelJob() async {
     try {
-      await Workmanager().cancelByUniqueName(workName);
+      await Workmanager().cancelByTag(workName);
     } catch (_) {
       // No WorkManager (tests).
     }
