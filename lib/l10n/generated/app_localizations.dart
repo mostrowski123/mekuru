@@ -2186,12 +2186,6 @@ abstract class AppLocalizations {
   /// **'Custom shared key'**
   String get settingsCustomOcrServerKeyLabel;
 
-  /// Hint for the custom OCR shared key field.
-  ///
-  /// In en, this message translates to:
-  /// **'Required AUTH_API_KEY'**
-  String get settingsCustomOcrServerKeyHint;
-
   /// Description shown in the custom OCR server dialog.
   ///
   /// In en, this message translates to:

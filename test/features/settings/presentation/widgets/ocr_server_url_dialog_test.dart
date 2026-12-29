@@ -17,10 +17,12 @@ Future<List<_DialogResult?>> _openDialog(
   String initialUrl = '',
   String initialBearerKey = '',
   bool initialAllowSelfSigned = false,
+  Locale? locale,
 }) async {
   final results = <_DialogResult?>[];
   await tester.pumpWidget(
     buildLocalizedTestApp(
+      locale: locale,
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async {
@@ -151,6 +153,48 @@ void main() {
     expect(results.single?.allowSelfSigned, isFalse);
   });
 
+  for (final (language, size, text, label) in const [
+    ('en', Size(320, 640), 1.5, 'Custom shared key'),
+    ('es', Size(360, 740), 1.0, 'Clave compartida personalizada'),
+  ]) {
+    testWidgets('the label of the key can be read whole on $size with text '
+        '$text ($language)', (tester) async {
+      usePhone(tester, size: size, text: text);
+      await _openDialog(tester, locale: Locale(language));
+      expectWhole(tester, label);
+    });
+  }
+
+  testWidgets(
+    'a screen reader has the label of the key with its field, and the '
+    'buttons in that apart',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _openDialog(tester, initialBearerKey: 'himitsu');
+
+      expect(
+        tester.getSemantics(find.byType(EditableText).last),
+        isSemantics(
+          label: 'Custom shared key',
+          isTextField: true,
+          isObscured: true,
+        ),
+      );
+      for (final button in ['Show', 'Clear']) {
+        expect(
+          tester.getSemantics(find.byTooltip(button)),
+          isSemantics(
+            tooltip: button,
+            isButton: true,
+            isTextField: false,
+            hasTapAction: true,
+          ),
+        );
+      }
+      semantics.dispose();
+    },
+  );
+
   for (final (:size, :text) in dialogPhones) {
     testWidgets('on $size with text $text the field being typed in is in '
         'view', (tester) async {
@@ -183,6 +227,7 @@ void main() {
       await typeInView(tester, url, 'https://example.com:8443');
       await pressButton(tester, 'Save');
       expectErrorInView(tester, key);
+      expectInView(tester, find.text('Custom shared key'));
 
       await typeInView(tester, key, 'himitsu');
       await typeInView(tester, url, 'https://not an address');

@@ -1240,10 +1240,6 @@
   "@settingsCustomOcrServerKeyLabel": {
     "description": "Label for the custom OCR shared key field."
   },
-  "settingsCustomOcrServerKeyHint": "Diperlukan AUTH_API_KEY",
-  "@settingsCustomOcrServerKeyHint": {
-    "description": "Hint for the custom OCR shared key field."
-  },
   "settingsCustomOcrServerDescription": "Masukkan AUTH_API_KEY bersama yang sama dengan server OCR Anda. Mekuru akan mengirim sebagai Authorization: Bearer <key> untuk permintaan OCR manga jarak jauh.",
   "@settingsCustomOcrServerDescription": {
     "description": "Description shown in the custom OCR server dialog."

@@ -346,7 +346,6 @@
   "settingsCustomOcrServerTesting": "Проверка соединения…",
   "settingsCustomOcrServerHealthy": "Соединение установлено. Ответ /health: {status}.",
   "settingsCustomOcrServerKeyLabel": "Общий ключ",
-  "settingsCustomOcrServerKeyHint": "Обязательный AUTH_API_KEY",
   "settingsCustomOcrServerDescription": "Введите тот же общий ключ AUTH_API_KEY, что использует ваш сервер OCR. Mekuru отправляет его как Authorization: Bearer <key> в запросах удалённого OCR манги.",
   "settingsCustomOcrServerUrlRequired": "Введите адрес сервера.",
   "settingsCustomOcrServerUrlInvalid": "Введите полный адрес сервера, начиная с http:// или https://.",

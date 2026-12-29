@@ -1629,10 +1629,6 @@
   "@settingsCustomOcrServerKeyLabel": {
     "description": "Label for the custom OCR shared key field."
   },
-  "settingsCustomOcrServerKeyHint": "Required AUTH_API_KEY",
-  "@settingsCustomOcrServerKeyHint": {
-    "description": "Hint for the custom OCR shared key field."
-  },
   "settingsCustomOcrServerDescription": "Enter the same shared AUTH_API_KEY used by your OCR server. Mekuru sends it as Authorization: Bearer <key> for remote manga OCR requests.",
   "@settingsCustomOcrServerDescription": {
     "description": "Description shown in the custom OCR server dialog."

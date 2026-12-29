@@ -1278,9 +1278,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Clave compartida personalizada';
 
   @override
-  String get settingsCustomOcrServerKeyHint => 'AUTH_API_KEY requerido';
-
-  @override
   String get settingsCustomOcrServerDescription =>
       'Introduce el mismo AUTH_API_KEY compartido que utiliza tu servidor OCR. Mekuru lo envía como Authorization: Bearer <key> para solicitudes de OCR remoto de manga.';
 

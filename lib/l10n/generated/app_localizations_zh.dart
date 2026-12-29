@@ -1210,9 +1210,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCustomOcrServerKeyLabel => '自定义共享密钥';
 
   @override
-  String get settingsCustomOcrServerKeyHint => '需要 AUTH_API_KEY';
-
-  @override
   String get settingsCustomOcrServerDescription =>
       '请填写与您的 OCR 服务器相同的 AUTH_API_KEY。Mekuru 会以 Authorization: Bearer <key> 的形式发送远程漫画 OCR 请求。';
 
@@ -5932,9 +5929,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsCustomOcrServerKeyLabel => '自定义共享密钥';
-
-  @override
-  String get settingsCustomOcrServerKeyHint => '需要 AUTH_API_KEY';
 
   @override
   String get settingsCustomOcrServerDescription =>

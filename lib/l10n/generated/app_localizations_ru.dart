@@ -1273,9 +1273,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsCustomOcrServerKeyLabel => 'Общий ключ';
 
   @override
-  String get settingsCustomOcrServerKeyHint => 'Обязательный AUTH_API_KEY';
-
-  @override
   String get settingsCustomOcrServerDescription =>
       'Введите тот же общий ключ AUTH_API_KEY, что использует ваш сервер OCR. Mekuru отправляет его как Authorization: Bearer <key> в запросах удалённого OCR манги.';
 

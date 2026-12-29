@@ -1269,9 +1269,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsCustomOcrServerKeyLabel => 'Shared key kustom';
 
   @override
-  String get settingsCustomOcrServerKeyHint => 'Diperlukan AUTH_API_KEY';
-
-  @override
   String get settingsCustomOcrServerDescription =>
       'Masukkan AUTH_API_KEY bersama yang sama dengan server OCR Anda. Mekuru akan mengirim sebagai Authorization: Bearer <key> untuk permintaan OCR manga jarak jauh.';
 

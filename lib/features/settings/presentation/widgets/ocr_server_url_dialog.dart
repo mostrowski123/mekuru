@@ -273,50 +273,54 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
                       }),
               ),
             const SizedBox(height: 8),
-            TextField(
+            LabelledField(
               key: _keyFieldKey,
-              controller: _keyController,
-              scrollPadding: FormDialog.scrollPadding,
-              obscureText: _obscureKey,
-              decoration: InputDecoration(
-                labelText: l10n.settingsCustomOcrServerKeyLabel,
-                hintText: l10n.settingsCustomOcrServerKeyHint,
-                border: const OutlineInputBorder(),
-                errorText: _keyError,
-                errorMaxLines: 10,
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: _obscureKey ? l10n.commonShow : l10n.commonHide,
-                      onPressed: () {
-                        setState(() {
-                          _obscureKey = !_obscureKey;
-                        });
-                      },
-                      icon: Icon(
-                        _obscureKey
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                    if (_keyController.text.trim().isNotEmpty)
+              label: l10n.settingsCustomOcrServerKeyLabel,
+              field: (focus) => TextField(
+                focusNode: focus,
+                controller: _keyController,
+                scrollPadding: FormDialog.scrollPadding,
+                obscureText: _obscureKey,
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  errorText: _keyError,
+                  errorMaxLines: 10,
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       IconButton(
-                        tooltip: l10n.commonClear,
+                        tooltip: _obscureKey
+                            ? l10n.commonShow
+                            : l10n.commonHide,
                         onPressed: () {
-                          _keyController.clear();
                           setState(() {
-                            _keyError = null;
+                            _obscureKey = !_obscureKey;
                           });
                         },
-                        icon: const Icon(Icons.clear),
+                        icon: Icon(
+                          _obscureKey
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
                       ),
-                  ],
+                      if (_keyController.text.trim().isNotEmpty)
+                        IconButton(
+                          tooltip: l10n.commonClear,
+                          onPressed: () {
+                            _keyController.clear();
+                            setState(() {
+                              _keyError = null;
+                            });
+                          },
+                          icon: const Icon(Icons.clear),
+                        ),
+                    ],
+                  ),
                 ),
+                onChanged: (_) => setState(() {
+                  _keyError = null;
+                }),
               ),
-              onChanged: (_) => setState(() {
-                _keyError = null;
-              }),
             ),
             const SizedBox(height: 8),
             Text(

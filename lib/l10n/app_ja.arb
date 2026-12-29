@@ -335,7 +335,6 @@
   "settingsCustomOcrServerTesting": "接続をテスト中…",
   "settingsCustomOcrServerHealthy": "接続しました。/healthの応答ステータス：{status}。",
   "settingsCustomOcrServerKeyLabel": "カスタム共有キー",
-  "settingsCustomOcrServerKeyHint": "AUTH_API_KEY（必須）",
   "settingsCustomOcrServerDescription": "OCRサーバーで使用しているものと同じ共有AUTH_API_KEYを入力してください。Mekuruはリモートでのマンガ OCRリクエストの際に、これをAuthorization: Bearer <key>として送信します。",
   "settingsCustomOcrServerUrlRequired": "サーバーURLを入力してください。",
   "settingsCustomOcrServerUrlInvalid": "http://またはhttps://で始まる完全なサーバーURLを入力してください。",
