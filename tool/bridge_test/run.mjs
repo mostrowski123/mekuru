@@ -1802,8 +1802,9 @@ const onOwnPages = [
           twoPage ? [900, 600] : undefined, holdFurigana);
         try {
           const target = 'epubcfi(/6/2!/4/10/1:100)'; // character 661 of chapter one
-          await p.evaluate(`_furiganaCache.clear(); toCfi("${target}"); setTimeout(() => next(), ${ms})`);
-          await new Promise((resolve) => setTimeout(resolve, 60));
+          // The furigana waits until the page turned to is reported: on a slow
+          // machine it came before that, and the place was then the start of that page.
+          await turned(p, `_furiganaCache.clear(); toCfi("${target}"); setTimeout(() => next(), ${ms})`);
           await p.evaluate('__release(30)');
           await settle(p);
           const { shown, placeAt } = await p.evaluate(charsShown);

@@ -16,6 +16,17 @@ export const launch = () =>
     args: ['--force-device-scale-factor=2.625'],
   });
 
+// Runs in the reader and in each chapter: draws Japanese in square.ttf
+// (make_font.py), so that a page ends at the same character on every machine.
+const font = fs.readFileSync(path.join(here, 'square.ttf')).toString('base64');
+const setInSquares = `(() => {
+  const bytes = Uint8Array.from(atob('${font}'), (c) => c.charCodeAt(0));
+  document.fonts.add(new FontFace('Square', bytes.buffer));
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('html { font-family: "Times New Roman", Square; }');
+  document.adoptedStyleSheets = [sheet];
+})()`;
+
 // A page of the given size that serves the reader in `viewer` at
 // viewer.localhost. p.thrown collects its script errors.
 export async function readerPage(browser, viewer, [width, height]) {
@@ -27,5 +38,6 @@ export async function readerPage(browser, viewer, [width, height]) {
     return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
   });
   await p.addInitScript({ path: path.join(here, 'stub.js') });
+  await p.addInitScript(setInSquares);
   return p;
 }
