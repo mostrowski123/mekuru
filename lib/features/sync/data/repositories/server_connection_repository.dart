@@ -56,15 +56,16 @@ class ServerConnectionRepository {
         ),
       );
 
-  /// Unlink all books, then delete the connection row.
-  Future<void> delete(int id) async {
+  /// Unlink all books and delete the connection row: in one transaction, or
+  /// [linkBook] could link a book between the two.
+  Future<void> delete(int id) => _db.transaction(() async {
     await (_db.update(
       _db.books,
     )..where((t) => t.serverConnectionId.equals(id))).write(_unlinked);
     await (_db.delete(
       _db.serverConnections,
     )..where((t) => t.id.equals(id))).go();
-  }
+  });
 
   /// Unlink one book (e.g. the server no longer has it), which makes it
   /// eligible for relinking again. Link columns only, like [delete].
@@ -79,17 +80,22 @@ class ServerConnectionRepository {
   );
 
   /// Link a local book to a server book. Metadata-only: never touches the
-  /// book's files or reading data.
+  /// book's files or reading data. Not to a connection that is gone, as when
+  /// its server was removed while the book was still being imported: nothing
+  /// would ever match or link such a book again.
   Future<void> linkBook(
     int bookId,
     int connectionId,
     Map<String, String> remoteIds,
-  ) => (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
-    BooksCompanion(
-      serverConnectionId: Value(connectionId),
-      remoteIds: Value(jsonEncode(remoteIds)),
-    ),
-  );
+  ) => _db.transaction(() async {
+    if (await getById(connectionId) == null) return;
+    await (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
+      BooksCompanion(
+        serverConnectionId: Value(connectionId),
+        remoteIds: Value(jsonEncode(remoteIds)),
+      ),
+    );
+  });
 
   Future<List<Book>> booksLinkedTo(int connectionId) => (_db.select(
     _db.books,

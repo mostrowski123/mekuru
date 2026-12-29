@@ -101,6 +101,45 @@ void main() {
     expect(await repo.findLinkedBook(connectionId, {'bookId': 'zzz'}), isNull);
   });
 
+  for (final (moment, link) in [
+    (
+      'after its deletion',
+      (int bookId, int id) async {
+        await repo.delete(id);
+        await repo.linkBook(bookId, id, {'bookId': 'abc'});
+      },
+    ),
+    (
+      'while it is being deleted',
+      (int bookId, int id) => Future.wait([
+        repo.delete(id),
+        repo.linkBook(bookId, id, {'bookId': 'abc'}),
+      ]),
+    ),
+    (
+      'whose deletion begins meanwhile',
+      (int bookId, int id) => Future.wait([
+        repo.linkBook(bookId, id, {'bookId': 'abc'}),
+        repo.delete(id),
+      ]),
+    ),
+  ]) {
+    test('a book is not linked to a connection $moment', () async {
+      final connectionId = await repo.create(
+        serverType: 'komga',
+        name: 'Home',
+        baseUrl: 'http://nas',
+      );
+      final bookId = await insertBook();
+
+      await link(bookId, connectionId);
+
+      final book = await db.select(db.books).getSingle();
+      expect((book.serverConnectionId, book.remoteIds), (null, null));
+      expect((await repo.findUnlinkedTitleMatch('本', 'manga'))?.id, bookId);
+    });
+  }
+
   test('delete unlinks books but keeps their data intact', () async {
     final connectionId = await repo.create(
       serverType: 'kavita',

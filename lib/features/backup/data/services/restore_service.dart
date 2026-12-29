@@ -7,6 +7,7 @@ import 'package:mekuru/features/backup/data/services/backup_serializer.dart';
 import 'package:mekuru/features/backup/data/services/book_match_service.dart';
 import 'package:mekuru/features/manga/data/services/manga_lookup_override_storage.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
+import 'package:mekuru/features/sync/data/repositories/server_connection_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Result of a full restore operation.
@@ -406,9 +407,7 @@ class RestoreService {
       replace: true,
     );
 
-    // Update reading progress and overrides. The server link (already
-    // remapped to this device's connection ids) rides along. A new book's
-    // lastSyncedAt is null, so its first open does a fresh push/pull.
+    // Update reading progress and overrides.
     await (_db.update(_db.books)..where((t) => t.id.equals(bookId))).write(
       BooksCompanion(
         lastReadCfi: Value(entry.lastReadCfi),
@@ -424,14 +423,21 @@ class RestoreService {
         mangaViewMode: Value(entry.mangaViewMode),
         // Null in a backup from before favorites: keep what the book has.
         isFavorite: Value.absentIfNull(entry.favorite),
-        serverConnectionId: entry.serverLink != null
-            ? Value(entry.serverLink!.connectionId)
-            : const Value.absent(),
-        remoteIds: entry.serverLink != null
-            ? Value(entry.serverLink!.remoteIds)
-            : const Value.absent(),
       ),
     );
+    // Already remapped to this device's connection ids. A new book's
+    // lastSyncedAt is null, so its first open does a fresh push/pull.
+    if (entry.serverLink case BackupServerLink(
+      :final connectionId,
+      :final remoteIds,
+    )) {
+      final ids = ServerConnectionRepository.decodeRemoteIds(remoteIds);
+      if (ids != null) {
+        await ServerConnectionRepository(
+          _db,
+        ).linkBook(bookId, connectionId, ids);
+      }
+    }
 
     // Insert bookmarks, skip those whose CFI the book has
     final bookmarked = {

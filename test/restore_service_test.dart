@@ -12,6 +12,7 @@ import 'package:mekuru/features/backup/data/services/book_match_service.dart';
 import 'package:mekuru/features/backup/data/services/restore_service.dart';
 import 'package:mekuru/features/reader/data/services/reader_settings_storage.dart';
 import 'package:mekuru/features/settings/data/services/app_settings_storage.dart';
+import 'package:mekuru/features/sync/data/repositories/server_connection_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -744,6 +745,28 @@ void main() {
         db.books,
       )..where((t) => t.title.equals('坊っちゃん'))).getSingle();
       expect(book.serverConnectionId, existingId);
+    });
+
+    test('a book imported after its server was removed gets its data, not the '
+        'link', () async {
+      await restoreService.restoreBooks(
+        manifestWithLink(bookKey: 'epub::坊っちゃん'),
+      );
+      final pending = await db.select(db.pendingBookDatas).getSingle();
+      final connection = await db.select(db.serverConnections).getSingle();
+      await ServerConnectionRepository(db).delete(connection.id);
+      final bookId = await db
+          .into(db.books)
+          .insert(BooksCompanion.insert(title: '坊っちゃん', filePath: '/n'));
+
+      await restoreService.applyBookData(
+        bookId,
+        BackupSerializer.decodeBookEntry(pending.dataJson),
+      );
+
+      final book = await db.select(db.books).getSingle();
+      expect(book.readProgress, 0.4);
+      expect((book.serverConnectionId, book.remoteIds), (null, null));
     });
 
     test('pending book data carries the remapped connection id', () async {
