@@ -267,6 +267,11 @@ void main() {
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     expect(find.text('Accept self-signed certificate'), findsOneWidget);
 
+    // Its type is not to be changed any more, and Save would drop that.
+    await tester.tap(find.text('Kavita'));
+    await tester.pump();
+    expect(find.text('API key (or user:password)'), findsOneWidget);
+
     await tester.tap(toggle);
     await tester.pump();
     await tester.tap(find.text('Save'));

@@ -11,6 +11,7 @@ import 'package:mekuru/features/sync/presentation/providers/sync_providers.dart'
 import 'package:mekuru/features/sync/presentation/screens/server_browse_screen.dart';
 import 'package:mekuru/l10n/l10n.dart';
 import 'package:mekuru/shared/theme/app_theme.dart';
+import 'package:mekuru/shared/widgets/form_dialog.dart';
 import 'package:mekuru/shared/widgets/load_failed_text.dart';
 import 'package:mekuru/shared/utils/app_routes.dart';
 
@@ -243,6 +244,9 @@ class _ServerConnectionDialogState
   bool _testing = false;
   bool _saving = false;
 
+  final _urlKey = GlobalKey();
+  final _testResultKey = GlobalKey();
+
   bool get _isNew => widget.existing == null;
 
   /// The self-signed switch only matters (and only shows) for https.
@@ -262,6 +266,14 @@ class _ServerConnectionDialogState
         : ServerType.komga;
     _enabled = existing?.enabled ?? true;
     _allowSelfSigned = existing?.allowSelfSignedCert ?? false;
+  }
+
+  void _showTestResult(String text, {bool ok = false}) {
+    setState(() {
+      _testOk = ok;
+      _testResult = text;
+    });
+    FormDialog.bringIntoView(_testResultKey);
   }
 
   @override
@@ -288,11 +300,13 @@ class _ServerConnectionDialogState
             l10n.settingsCustomOcrServerUrlInvalid,
         },
       );
+      FormDialog.bringIntoView(_urlKey);
     }
     return problem == null ? url : null;
   }
 
   Future<void> _test() async {
+    FormDialog.closeKeyboard();
     final l10n = context.l10n;
     final url = _validatedUrl();
     if (url == null) return;
@@ -321,12 +335,7 @@ class _ServerConnectionDialogState
         'sync.connection_tested',
         attrs: {'server_type': _type.storageValue, 'result': 'ok'},
       );
-      if (mounted) {
-        setState(() {
-          _testOk = true;
-          _testResult = l10n.serverDialogConnectionOk;
-        });
-      }
+      if (mounted) _showTestResult(l10n.serverDialogConnectionOk, ok: true);
     } catch (e) {
       logFailure(
         'sync.connection_tested',
@@ -334,14 +343,13 @@ class _ServerConnectionDialogState
         attrs: {'server_type': _type.storageValue},
       );
       if (mounted) {
-        setState(() {
-          _testOk = false;
-          _testResult = isUntrustedCertificateError(e)
+        _showTestResult(
+          isUntrustedCertificateError(e)
               ? l10n.serverCertificateUntrusted
               : l10n.serverDialogConnectionFailed(
                   reason: serverErrorReason(l10n, e),
-                );
-        });
+                ),
+        );
       }
     } finally {
       client.dispose();
@@ -350,6 +358,7 @@ class _ServerConnectionDialogState
   }
 
   Future<void> _save() async {
+    FormDialog.closeKeyboard();
     final url = _validatedUrl();
     if (url == null) return;
     setState(() {
@@ -395,6 +404,8 @@ class _ServerConnectionDialogState
   }
 
   Future<void> _delete() async {
+    // Or it comes back when the question is answered.
+    FormDialog.closeKeyboard();
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -423,90 +434,105 @@ class _ServerConnectionDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
+    return FormDialog(
       title: Text(
         _isNew ? l10n.serverSettingsAddServer : l10n.serverDialogEditTitle,
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SegmentedButton<ServerType>(
-              segments: const [
-                ButtonSegment(value: ServerType.komga, label: Text('Komga')),
-                ButtonSegment(value: ServerType.kavita, label: Text('Kavita')),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) =>
-                  setState(() => _type = selection.first),
+      form: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SegmentedButton<ServerType>(
+            segments: [
+              for (final type in ServerType.values)
+                ButtonSegment(
+                  value: type,
+                  label: Text(type.displayName),
+                  // A saved server keeps its type: the books linked to it
+                  // have that server's own ids.
+                  enabled: _isNew || type == _type,
+                ),
+            ],
+            selected: {_type},
+            onSelectionChanged: (selection) =>
+                setState(() => _type = selection.first),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _nameController,
+            scrollPadding: FormDialog.scrollPadding,
+            decoration: InputDecoration(
+              labelText: l10n.serverDialogNameLabel,
+              hintText: l10n.serverDialogNameHint,
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: l10n.serverDialogNameLabel,
-                hintText: l10n.serverDialogNameHint,
-              ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: _urlKey,
+            controller: _urlController,
+            scrollPadding: FormDialog.scrollPadding,
+            keyboardType: TextInputType.url,
+            // Shows or hides the self-signed switch.
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.serverDialogUrlLabel,
+              hintText: l10n.serverDialogUrlHint,
+              errorText: _urlError,
+              errorMaxLines: 10,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _urlController,
-              keyboardType: TextInputType.url,
-              // Shows or hides the self-signed switch.
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: l10n.serverDialogUrlLabel,
-                hintText: l10n.serverDialogUrlHint,
-                errorText: _urlError,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
+          ),
+          const SizedBox(height: 16),
+          LabelledField(
+            label: _type == ServerType.komga
+                ? l10n.serverDialogSecretLabelKomga
+                : l10n.serverDialogSecretLabel,
+            field: (focus) => TextField(
+              focusNode: focus,
               controller: _secretController,
+              scrollPadding: FormDialog.scrollPadding,
               obscureText: true,
               decoration: InputDecoration(
-                labelText: _type == ServerType.komga
-                    ? l10n.serverDialogSecretLabelKomga
-                    : l10n.serverDialogSecretLabel,
                 hintText: _isNew ? null : l10n.serverDialogSecretKeepHint,
+                hintMaxLines: 10,
+                maintainHintSize: false,
               ),
             ),
-            if (_isHttps) ...[
-              const SizedBox(height: 4),
-              SwitchListTile(
-                key: const ValueKey('server_dialog_allow_self_signed'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.serverDialogAllowSelfSigned),
-                subtitle: Text(l10n.serverDialogAllowSelfSignedSubtitle),
-                isThreeLine: true,
-                value: _allowSelfSigned,
-                onChanged: (value) => setState(() => _allowSelfSigned = value),
-              ),
-            ],
-            if (!_isNew) ...[
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.serverDialogEnabled),
-                value: _enabled,
-                onChanged: (value) => setState(() => _enabled = value),
-              ),
-            ],
-            if (_testResult != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _testResult!,
-                style: TextStyle(
-                  color: _testOk
-                      ? Theme.of(context).colorScheme.success
-                      : Theme.of(context).colorScheme.error,
-                ),
-              ),
-            ],
+          ),
+          if (_isHttps) ...[
+            const SizedBox(height: 4),
+            SwitchListTile(
+              key: const ValueKey('server_dialog_allow_self_signed'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.serverDialogAllowSelfSigned),
+              subtitle: Text(l10n.serverDialogAllowSelfSignedSubtitle),
+              isThreeLine: true,
+              value: _allowSelfSigned,
+              onChanged: (value) => setState(() => _allowSelfSigned = value),
+            ),
           ],
-        ),
+          if (!_isNew) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.serverDialogEnabled),
+              value: _enabled,
+              onChanged: (value) => setState(() => _enabled = value),
+            ),
+          ],
+          if (_testResult != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _testResult!,
+              key: _testResultKey,
+              style: TextStyle(
+                color: _testOk
+                    ? Theme.of(context).colorScheme.success
+                    : Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
+        ],
       ),
-      actions: [
+      buttons: [
         if (!_isNew)
           TextButton(
             onPressed: _saving ? null : _delete,

@@ -156,10 +156,6 @@ final _rows = [
         1,
         'the name Comic Text Detector',
       ),
-      'lib/features/sync/presentation/screens/server_settings_screen.dart': (
-        2,
-        'the names Komga and Kavita',
-      ),
     },
   ),
   _Row(

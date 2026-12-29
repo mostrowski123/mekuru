@@ -5,6 +5,7 @@ import 'package:mekuru/features/settings/data/services/ocr_server_config.dart'
     as ocr_server_config;
 import 'package:mekuru/features/settings/data/services/ocr_server_health_client.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/form_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OcrServerUrlDialog extends StatefulWidget {
@@ -40,6 +41,10 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
   String? _urlError;
   String? _keyError;
 
+  final _urlFieldKey = GlobalKey();
+  final _keyFieldKey = GlobalKey();
+  final _testMessageKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +61,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
   }
 
   void _onSave() {
+    FormDialog.closeKeyboard();
     final l10n = context.l10n;
     final url = ocr_server_config.normalizeOcrServerUrl(_urlController.text);
     final customKey = _keyController.text.trim();
@@ -74,6 +80,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
         _urlError = null;
         _keyError = l10n.settingsCustomOcrServerKeyRequired;
       });
+      FormDialog.bringIntoView(_keyFieldKey);
       return;
     }
 
@@ -82,6 +89,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
         _urlError = l10n.settingsCustomOcrServerUrlInvalid;
         _keyError = null;
       });
+      FormDialog.bringIntoView(_urlFieldKey);
       return;
     }
 
@@ -93,6 +101,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
   }
 
   Future<void> _onTestConnection() async {
+    FormDialog.closeKeyboard();
     final l10n = context.l10n;
     final url = ocr_server_config.normalizeOcrServerUrl(_urlController.text);
     if (ocr_server_config.tryParseOcrServerUrl(url) == null) {
@@ -103,6 +112,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
         _testSucceeded = false;
         _testMessage = null;
       });
+      FormDialog.bringIntoView(_urlFieldKey);
       return;
     }
 
@@ -129,6 +139,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
           status: result.status,
         );
       });
+      FormDialog.bringIntoView(_testMessageKey);
     } catch (e) {
       if (!mounted) return;
       final message = isUntrustedCertificateError(e)
@@ -141,6 +152,7 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
         _testSucceeded = false;
         _testMessage = message;
       });
+      FormDialog.bringIntoView(_testMessageKey);
     } finally {
       healthClient.dispose();
     }
@@ -151,167 +163,170 @@ class _OcrServerUrlDialogState extends State<OcrServerUrlDialog> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
 
-    return AlertDialog(
+    return FormDialog(
       title: Text(l10n.settingsCustomOcrServerTitle),
-      content: SizedBox(
+      form: SizedBox(
         width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _urlController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: l10n.settingsCustomOcrServerUrlLabel,
-                  hintText: l10n.settingsCustomOcrServerUrlHint,
-                  border: const OutlineInputBorder(),
-                  errorText: _urlError,
-                ),
-                keyboardType: TextInputType.url,
-                onChanged: (_) => setState(() {
-                  _urlError = null;
-                  _testSucceeded = null;
-                  _testMessage = null;
-                }),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: _urlFieldKey,
+              controller: _urlController,
+              scrollPadding: FormDialog.scrollPadding,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.settingsCustomOcrServerUrlLabel,
+                hintText: l10n.settingsCustomOcrServerUrlHint,
+                border: const OutlineInputBorder(),
+                errorText: _urlError,
+                errorMaxLines: 10,
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => launchUrl(
-                      Uri.parse(ocr_server_config.mekuruOcrRepoUrl),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    icon: const Icon(Icons.open_in_new),
-                    label: Text(l10n.settingsCustomOcrServerLearnHow),
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() {
+                _urlError = null;
+                _testSucceeded = null;
+                _testMessage = null;
+              }),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(ocr_server_config.mekuruOcrRepoUrl),
+                    mode: LaunchMode.externalApplication,
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _isTestingConnection ? null : _onTestConnection,
-                    icon: _isTestingConnection
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.health_and_safety_outlined),
-                    label: Text(
-                      _isTestingConnection
-                          ? l10n.settingsCustomOcrServerTesting
-                          : l10n.settingsCustomOcrServerTestAction,
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(l10n.settingsCustomOcrServerLearnHow),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _isTestingConnection ? null : _onTestConnection,
+                  icon: _isTestingConnection
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.health_and_safety_outlined),
+                  label: Text(
+                    _isTestingConnection
+                        ? l10n.settingsCustomOcrServerTesting
+                        : l10n.settingsCustomOcrServerTestAction,
+                  ),
+                ),
+              ],
+            ),
+            if (_testMessage != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                key: _testMessageKey,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    _testSucceeded == true
+                        ? Icons.check_circle_outline
+                        : _testSucceeded == false
+                        ? Icons.error_outline
+                        : Icons.info_outline,
+                    size: 18,
+                    color: _testSucceeded == true
+                        ? theme.colorScheme.primary
+                        : _testSucceeded == false
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _testMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: _testSucceeded == true
+                            ? theme.colorScheme.primary
+                            : _testSucceeded == false
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (_testMessage != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+            if (_isHttps)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.settingsCustomOcrServerAllowSelfSigned),
+                subtitle: Text(
+                  l10n.settingsCustomOcrServerAllowSelfSignedSubtitle,
+                ),
+                value: _allowSelfSigned,
+                onChanged: _isTestingConnection
+                    ? null
+                    : (value) => setState(() {
+                        _allowSelfSigned = value;
+                        _testSucceeded = null;
+                        _testMessage = null;
+                      }),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              key: _keyFieldKey,
+              controller: _keyController,
+              scrollPadding: FormDialog.scrollPadding,
+              obscureText: _obscureKey,
+              decoration: InputDecoration(
+                labelText: l10n.settingsCustomOcrServerKeyLabel,
+                hintText: l10n.settingsCustomOcrServerKeyHint,
+                border: const OutlineInputBorder(),
+                errorText: _keyError,
+                errorMaxLines: 10,
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      _testSucceeded == true
-                          ? Icons.check_circle_outline
-                          : _testSucceeded == false
-                          ? Icons.error_outline
-                          : Icons.info_outline,
-                      size: 18,
-                      color: _testSucceeded == true
-                          ? theme.colorScheme.primary
-                          : _testSucceeded == false
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _testMessage!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: _testSucceeded == true
-                              ? theme.colorScheme.primary
-                              : _testSucceeded == false
-                              ? theme.colorScheme.error
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
+                    IconButton(
+                      tooltip: _obscureKey ? l10n.commonShow : l10n.commonHide,
+                      onPressed: () {
+                        setState(() {
+                          _obscureKey = !_obscureKey;
+                        });
+                      },
+                      icon: Icon(
+                        _obscureKey
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
                       ),
                     ),
-                  ],
-                ),
-              ],
-              if (_isHttps)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.settingsCustomOcrServerAllowSelfSigned),
-                  subtitle: Text(
-                    l10n.settingsCustomOcrServerAllowSelfSignedSubtitle,
-                  ),
-                  value: _allowSelfSigned,
-                  onChanged: _isTestingConnection
-                      ? null
-                      : (value) => setState(() {
-                          _allowSelfSigned = value;
-                          _testSucceeded = null;
-                          _testMessage = null;
-                        }),
-                ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _keyController,
-                obscureText: _obscureKey,
-                decoration: InputDecoration(
-                  labelText: l10n.settingsCustomOcrServerKeyLabel,
-                  hintText: l10n.settingsCustomOcrServerKeyHint,
-                  border: const OutlineInputBorder(),
-                  errorText: _keyError,
-                  suffixIcon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                    if (_keyController.text.trim().isNotEmpty)
                       IconButton(
-                        tooltip: _obscureKey
-                            ? l10n.commonShow
-                            : l10n.commonHide,
+                        tooltip: l10n.commonClear,
                         onPressed: () {
+                          _keyController.clear();
                           setState(() {
-                            _obscureKey = !_obscureKey;
+                            _keyError = null;
                           });
                         },
-                        icon: Icon(
-                          _obscureKey
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
+                        icon: const Icon(Icons.clear),
                       ),
-                      if (_keyController.text.trim().isNotEmpty)
-                        IconButton(
-                          tooltip: l10n.commonClear,
-                          onPressed: () {
-                            _keyController.clear();
-                            setState(() {
-                              _keyError = null;
-                            });
-                          },
-                          icon: const Icon(Icons.clear),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                onChanged: (_) => setState(() {
-                  _keyError = null;
-                }),
               ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.settingsCustomOcrServerDescription,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
+              onChanged: (_) => setState(() {
+                _keyError = null;
+              }),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.settingsCustomOcrServerDescription,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
         ),
       ),
-      actions: [
+      buttons: [
         TextButton(
           onPressed: () {
             _urlController.clear();

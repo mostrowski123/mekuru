@@ -1,7 +1,12 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/settings/presentation/widgets/ocr_server_url_dialog.dart';
 
+import '../../../../shared/dialog_room.dart';
+import '../../../../shared/failing_http_client.dart';
+import '../../../../shared/use_phone.dart';
 import '../../../../test_app.dart';
 
 typedef _DialogResult = ({String url, String? bearerKey, bool allowSelfSigned});
@@ -145,4 +150,53 @@ void main() {
     expect(results.single?.bearerKey, '');
     expect(results.single?.allowSelfSigned, isFalse);
   });
+
+  for (final (:size, :text) in dialogPhones) {
+    testWidgets('on $size with text $text the field being typed in is in '
+        'view', (tester) async {
+      usePhone(tester, size: size, text: text);
+      await _openDialog(tester);
+      await settleWithKeyboard(tester);
+      expectInView(tester, find.byType(TextField).first);
+
+      for (final i in [0, 1, 0]) {
+        await typeInView(
+          tester,
+          find.byType(TextField).at(i),
+          'https://example.com:8443',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on $size with text $text the answer to each button is in '
+        'view', (tester) async {
+      usePhone(tester, size: size, text: text);
+      await _openDialog(tester);
+      final url = find.byType(TextField).first;
+      final key = find.byType(TextField).last;
+
+      await typeInView(tester, url, 'not an address');
+      await pressButton(tester, 'Test connection');
+      expectErrorInView(tester, url);
+
+      await typeInView(tester, url, 'https://example.com:8443');
+      await pressButton(tester, 'Save');
+      expectErrorInView(tester, key);
+
+      await typeInView(tester, key, 'himitsu');
+      await typeInView(tester, url, 'https://not an address');
+      await pressButton(tester, 'Save');
+      expectErrorInView(tester, url);
+
+      await typeInView(tester, url, 'https://example.com:8443');
+      // The longest answer there is.
+      await HttpOverrides.runZoned(
+        () => pressButton(tester, 'Test connection'),
+        createHttpClient: (_) => FailingHttpClient(untrustedCertificate),
+      );
+      expectInView(tester, find.textContaining("certificate isn't trusted"));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

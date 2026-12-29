@@ -6,6 +6,7 @@ import 'package:mekuru/features/dictionary/data/repositories/dictionary_reposito
 import 'package:mekuru/features/dictionary/data/services/dictionary_query_service.dart';
 import 'package:mekuru/features/dictionary/presentation/providers/dictionary_providers.dart';
 import 'package:mekuru/l10n/l10n.dart';
+import 'package:mekuru/shared/widgets/form_dialog.dart';
 
 /// Opens the form for the user's own definition: a new one for [term] and
 /// [reading], or [entry] to edit. True once saved.
@@ -178,42 +179,43 @@ class _UserDefinitionDialogState extends ConsumerState<_UserDefinitionDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     void refresh(String _) => setState(() {});
-    return AlertDialog(
+    return FormDialog(
       title: Text(
         widget.entry == null ? l10n.userDefinitionAdd : l10n.userDefinitionEdit,
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _term,
-              decoration: InputDecoration(
-                labelText: l10n.userDefinitionTermLabel,
-              ),
-              onChanged: refresh,
+      form: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _term,
+            scrollPadding: FormDialog.scrollPadding,
+            decoration: InputDecoration(
+              labelText: l10n.userDefinitionTermLabel,
             ),
-            TextField(
-              controller: _reading,
-              decoration: InputDecoration(
-                labelText: l10n.userDefinitionReadingLabel,
-              ),
+            onChanged: refresh,
+          ),
+          TextField(
+            controller: _reading,
+            scrollPadding: FormDialog.scrollPadding,
+            decoration: InputDecoration(
+              labelText: l10n.userDefinitionReadingLabel,
             ),
-            TextField(
-              controller: _definition,
-              autofocus: true,
-              minLines: 3,
-              maxLines: 8,
-              keyboardType: TextInputType.multiline,
-              decoration: InputDecoration(
-                labelText: l10n.userDefinitionDefinitionLabel,
-              ),
-              onChanged: refresh,
+          ),
+          TextField(
+            controller: _definition,
+            scrollPadding: FormDialog.scrollPadding,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 8,
+            keyboardType: TextInputType.multiline,
+            decoration: InputDecoration(
+              labelText: l10n.userDefinitionDefinitionLabel,
             ),
-          ],
-        ),
+            onChanged: refresh,
+          ),
+        ],
       ),
-      actions: [
+      buttons: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.commonCancel),
