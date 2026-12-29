@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:http/http.dart' as http;
 import 'package:local_manga_ocr/local_manga_ocr.dart';
 import 'package:path/path.dart' as p;
@@ -356,10 +357,20 @@ Future<void> _processOcrTask(Map<String, dynamic> inputData) async {
   try {
     var selectedPages = (inputData['selectedPages'] as List?)?.cast<int>();
     if (LocalMangaOcr.available && leaseId != null) {
-      final lease = await LocalMangaOcr.channel
-          .invokeMapMethod<String, dynamic>('ensureRemoteLease', {
-            'id': leaseId,
-          });
+      final Map<String, dynamic>? lease;
+      try {
+        lease = await LocalMangaOcr.channel.invokeMapMethod<String, dynamic>(
+          'ensureRemoteLease',
+          {'id': leaseId},
+        );
+      } on PlatformException {
+        // The scan is over and has said how it ended, but its process was
+        // killed before WorkManager heard of it.
+        if (OcrProgress.load(prefs, bookId)?.status != OcrStatus.running) {
+          return;
+        }
+        rethrow;
+      }
       final done = lease!['outcomes'] as Map? ?? const {};
       selectedPages = (lease['pages'] as List)
           .cast<int>()

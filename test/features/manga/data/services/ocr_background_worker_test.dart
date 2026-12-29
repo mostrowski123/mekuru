@@ -414,6 +414,36 @@ void main() {
 
         expect((await progress()).status, OcrStatus.cancelled);
       });
+
+      test('that is refused says why the scan failed', () async {
+        await schedule();
+
+        expect(await runWork(workmanager.registered.single), isTrue);
+
+        final failed = await progress();
+        expect(failed.status, OcrStatus.failed);
+        expect(failed.errorMessage, contains('job_stopped'));
+      });
+
+      // Mekuru can be closed before WorkManager has noted the end of a scan.
+      test('that is refused as the scan had ended before leaves it as it '
+          'ended', () async {
+        await schedule();
+        const ended = OcrProgress(
+          completed: 3,
+          total: 3,
+          status: OcrStatus.completed,
+        );
+        await OcrProgress.save(
+          await SharedPreferences.getInstance(),
+          42,
+          ended,
+        );
+
+        expect(await runWork(workmanager.registered.single), isTrue);
+
+        expect((await progress()).toJson(), ended.toJson());
+      });
     });
 
     for (final (what, stop, left) in [
