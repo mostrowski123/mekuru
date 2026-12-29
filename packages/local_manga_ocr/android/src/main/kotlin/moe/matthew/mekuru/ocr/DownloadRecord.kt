@@ -1,6 +1,5 @@
 package moe.matthew.mekuru.ocr
 
-import androidx.work.NetworkType
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -25,8 +24,8 @@ class DownloadRecord(private val file: File) {
         it.optString("downloadId") == id && it.optString("status") in unfinished
     }
     /** Saves how far the run of [id] is. False, and nothing saved, if it isn't wanted. */
-    fun report(id: String?, status: String, error: String? = null): Boolean =
-        save(id) { put("status", status).put("error", error) }
+    fun report(id: String?, status: String): Boolean =
+        save(id) { put("status", status).remove("error") }
     /** Saves that a try has failed. False when no other one follows: after the fourth,
      * however many processes they were in, and on a full disk at once. */
     fun fail(id: String?, error: String?): Boolean = OcrWrites.lock.withLock {
@@ -40,9 +39,6 @@ class DownloadRecord(private val file: File) {
         // put drops a key whose value is null.
         isWanted(id).also { if (it) OcrWrites.atomic(file, read().apply(change).toString()) }
     }
-    /** What the next run needs. One that found no Wi-Fi no longer tries on mobile data. */
-    fun network(): NetworkType =
-        if (read().optString("error") == "wifi_required") NetworkType.UNMETERED else NetworkType.CONNECTED
     /** The pause after the next failure. WorkManager doubles it for the work that it knows,
      * and what the next process registers begins where that was. */
     fun pauseSeconds(): Long = 30L shl read().optInt("failures")

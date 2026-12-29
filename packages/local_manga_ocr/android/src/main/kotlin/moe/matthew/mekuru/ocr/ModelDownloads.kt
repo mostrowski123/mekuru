@@ -2,7 +2,6 @@ package moe.matthew.mekuru.ocr
 
 import android.content.Context
 import android.os.Build
-import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.io.File
@@ -179,21 +178,38 @@ class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Watc
     private val network = ModelDownloadNetwork(context, allowMobileData)
     private val transfer = ModelTransfer(network::open)
     private val downloadId = inputData.getString("downloadId")
+    /** Set once the download is registered anew, which stops this run: it has said what there is to say. */
+    @Volatile private var isReplaced = false
     override fun onStopped() {
         transfer.interrupt()
         OcrRuntime.initialize(applicationContext)
         // Android runs it again by itself, after a lost network as soon as there is one.
-        val lostWifi=!allowMobileData && Build.VERSION.SDK_INT>=31 &&
-            stopReason==WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY
-        if(isOurs) OcrRuntime.models.download.report(downloadId,"queued",if(lostWifi) "wifi_required" else null)
+        if(isOurs && !isReplaced) OcrRuntime.models.download.report(downloadId,"queued")
         super.onStopped()
+    }
+    private fun cancelled() = isStopped || !OcrRuntime.models.download.isWanted(downloadId)
+    /** Registers the download anew, to run as soon as Android has what it needs, or a little later. */
+    private fun registerAgain(hasLostNetwork: Boolean = false): Result = try {
+        isReplaced = true
+        OcrRuntime.enqueueDownload(hasLostNetwork).result.get()
+        Result.success()
+    } catch (_: Exception) {
+        isReplaced = false
+        Result.retry()
+    }
+    override fun await(): Result? {
+        val hadPause = runAttemptCount > 0 || inputData.getBoolean("paused", false)
+        return when (awaitNetwork(hadPause, network::isConnected, ::cancelled) { Thread.sleep(it) }) {
+            NetworkLook.THERE -> null
+            NetworkLook.REGISTER_AGAIN -> registerAgain()
+            NetworkLook.OVER -> Result.success()
+        }
     }
     override fun perform(): Result {
         val pack = OcrRuntime.models
         val download = pack.download
         if (pack.installed()) return Result.success()
         val started = System.currentTimeMillis()
-        fun cancelled() = isStopped || !download.isWanted(downloadId)
         return try {
             if (isStopped || !download.report(downloadId, "downloading")) return Result.success()
             // cancelled() re-reads download.json; once a second is plenty for a 64 KB loop.
@@ -203,6 +219,8 @@ class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Watc
                 if (isStopped || now-started > 8*60*1000) return true
                 if (now-checkedAt < 1000) return false
                 checkedAt = now
+                // Android ends the run too, but before Android 9 not for every such network.
+                if (network.hasLeftWifi()) throw IOException("wifi_required")
                 return cancelled()
             }
             for (spec in pack.files) transfer.download(spec, File(pack.staging, spec.name), ::stopped)
@@ -214,16 +232,39 @@ class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Watc
                 download.report(downloadId, "queued"); Result.retry()
             }
         } catch (error: Exception) {
-            if (cancelled()) Result.success() else if (error.message == "wifi_required") {
-                download.report(downloadId, "queued", "wifi_required"); Result.retry()
-            } else if (download.fail(downloadId, reason(error))) Result.retry() else Result.failure()
+            val code = codeOf(error)
+            if (cancelled()) Result.success() else when (meaningOf(code, network::isConnected)) {
+                FailureMeaning.NO_TRY -> { download.report(downloadId, "queued"); registerAgain(hasLostNetwork = true) }
+                // Registered for Wi-Fi as it is, Android sees one where the app finds none: not again at once.
+                FailureMeaning.NO_WIFI -> { download.report(downloadId, "queued"); Result.retry() }
+                FailureMeaning.COUNTS ->
+                    if (download.fail(downloadId, code)) Result.retry() else Result.failure()
+            }
         }
     }
-
-    /** The code the app words for [error]; a failed connection's own message is English. */
-    private fun reason(error: Exception) = when (error) {
-        is java.net.SocketException, is java.net.SocketTimeoutException,
-        is java.net.UnknownHostException, is javax.net.ssl.SSLException -> "network_error"
-        else -> error.message
-    }
 }
+
+/** The code the app words for [error]; a failed connection's own message is English. */
+internal fun codeOf(error: Exception): String? = when (error) {
+    is java.net.SocketException, is java.net.SocketTimeoutException,
+    is java.net.UnknownHostException, is javax.net.ssl.SSLException -> "network_error"
+    else -> error.message
+}
+
+internal enum class FailureMeaning { NO_TRY, NO_WIFI, COUNTS }
+
+/** What a try means that failed with the code [error]. One that reached nobody says nothing
+ * of the download while there is no network, as in _isPhoneOffline of server_download_work.dart. */
+internal fun meaningOf(error: String?, isConnected: () -> Boolean): FailureMeaning = when (error) {
+    "wifi_required" -> FailureMeaning.NO_WIFI
+    "network_unavailable" -> FailureMeaning.NO_TRY
+    "network_error" -> if (isConnected()) FailureMeaning.COUNTS else FailureMeaning.NO_TRY
+    else -> FailureMeaning.COUNTS
+}
+
+/** [state] of the model as the app shows it: a download without a yes to mobile data waits for
+ * Wi-Fi while there is none. Android starts no run then that could say so. */
+internal fun shownState(state: JSONObject, isOnWifi: () -> Boolean): JSONObject =
+    if (state.optString("status") !in setOf("queued", "downloading", "paused") ||
+        state.optBoolean("allowMobileData") || isOnWifi()) state
+    else state.put("status", "queued").put("error", "wifi_required")

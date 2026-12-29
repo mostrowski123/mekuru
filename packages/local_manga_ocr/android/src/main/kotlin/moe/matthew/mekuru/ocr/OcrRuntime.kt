@@ -51,17 +51,9 @@ object OcrRuntime {
         models.download.begin(allowMobileData)
         enqueueDownload().result.get()
     }
-    /** Registers the download that is saved. */
-    private fun enqueueDownload(): Operation {
-        val download=models.download
-        val saved=download.read()
-        return WorkManager.getInstance(context).enqueueUniqueWork(DOWNLOAD,ExistingWorkPolicy.REPLACE,
-            WatchedWorker.request<ModelDownloadWorker>()
-                .setInputData(workDataOf("downloadId" to saved.optString("downloadId"),
-                    "allowMobileData" to saved.optBoolean("allowMobileData")))
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,download.pauseSeconds(),TimeUnit.SECONDS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(download.network()).build()).build())
-    }
+    /** Registers the download that is saved, in place of any other. */
+    internal fun enqueueDownload(hasLostNetwork: Boolean=false): Operation = WorkManager.getInstance(context)
+        .enqueueUniqueWork(DOWNLOAD,ExistingWorkPolicy.REPLACE,downloadRequest(models.download,hasLostNetwork))
     fun cancelDownload() {
         models.download.forget()
         WorkManager.getInstance(context).cancelUniqueWork(DOWNLOAD).result.get()
@@ -83,12 +75,8 @@ object OcrRuntime {
     }
     /** Ends all work for a restore, which then cancels what WorkManager has. */
     fun quiesce() {
-        if(models.state().optString("status") in DownloadRecord.unfinished) cancelDownload()
-        for(job in store.all().filter { it.optString("backend")=="remote" && it.getString("status") in OcrStore.active }) {
-            store.transition(job.getString("id"),"paused","interrupted")
-        }
-        for(job in store.all().filter { it.optString("backend")=="onDevice" && it.getString("status") in OcrStore.active }) {
-            requestStop(job.getString("id"),false)
+        quiesce(store,{ requestStop(it,false) }) {
+            if(models.state().optString("status") in DownloadRecord.unfinished) cancelDownload()
         }
         // Never hold the cache lock while awaiting resource release.
         val deadline=System.nanoTime()+30_000_000_000L
@@ -114,3 +102,29 @@ class ProcessExit(val process: String?,val at: Long,val reason: Int)
 fun endedByUser(exits: List<ProcessExit>,process: String,writtenAt: Long)=
     exits.lastOrNull { it.process==process && it.at>=writtenAt }?.reason in
         setOf(ApplicationExitInfo.REASON_USER_REQUESTED,ApplicationExitInfo.REASON_PACKAGE_UPDATED)
+
+/** Pauses every scan in [store], one on the phone with [requestStop], and then ends the
+ * download: that fails when WorkManager's database does, and would keep the scans going. */
+internal fun quiesce(store: OcrStore,requestStop: (String)->Unit,endDownload: ()->Unit) {
+    for(job in store.all().filter { it.optString("backend")=="remote" && it.getString("status") in OcrStore.active }) {
+        store.transition(job.getString("id"),"paused","interrupted")
+    }
+    for(job in store.all().filter { it.optString("backend")=="onDevice" && it.getString("status") in OcrStore.active }) {
+        requestStop(job.getString("id"))
+    }
+    endDownload()
+}
+
+/** The next run of the saved [download]. It is Android that holds it to the network that was
+ * agreed to: it starts no run on another, and ends one when the traffic moves to another.
+ * After a run that has just lost its network ([hasLostNetwork]) it comes a little later, as
+ * _untilDozeCounts in lib/core/services/watched_job.dart says. */
+internal fun downloadRequest(download: DownloadRecord,hasLostNetwork: Boolean=false)=download.read().let { saved ->
+    val allowMobileData=saved.optBoolean("allowMobileData")
+    WatchedWorker.request<ModelDownloadWorker>()
+        .setInputData(workDataOf("downloadId" to saved.optString("downloadId"),
+            "allowMobileData" to allowMobileData,"paused" to hasLostNetwork))
+        .setInitialDelay(if(hasLostNetwork) UNTIL_DOZE_COUNTS_S else 0,TimeUnit.SECONDS)
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,download.pauseSeconds(),TimeUnit.SECONDS)
+        .setConstraints(ModelDownloadNetwork.constraints(allowMobileData)).build()
+}

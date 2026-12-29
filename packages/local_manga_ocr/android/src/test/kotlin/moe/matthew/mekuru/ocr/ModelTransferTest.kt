@@ -78,6 +78,19 @@ class ModelTransferTest {
             ModelTransfer { error("must not open") }.download(spec(),File(root,"model"),{true})
         }
     }
+    @Test fun aTransferThatLeavesTheWifiEndsAndKeepsWhatItHas() {
+        val file=File(root,"model.part")
+        val big=ByteArray(200*1024)
+        val spec=spec().copy(bytes=big.size.toLong())
+        var looks=0
+        val response=Response(200,big)
+        val error=assertThrows(IOException::class.java) {
+            // The first look is before the connection is opened.
+            ModelTransfer { response }.download(spec,file,{ if(++looks>2) throw IOException("wifi_required") else false })
+        }
+        assertEquals("wifi_required",error.message)
+        assertEquals(64*1024L,file.length()); assertTrue(response.disconnected)
+    }
     @Test fun verifiedExistingFileNeedsNoNetwork() {
         val file=File(root,"model.part"); file.writeBytes(bytes)
         ModelTransfer { error("must not open") }.download(spec(),file)

@@ -108,7 +108,8 @@ class LocalMangaOcrPlugin : FlutterPlugin,MethodChannel.MethodCallHandler {
         val store=OcrRuntime.store
         return when(method) {
             "diagnostics" -> OcrDiagnostics.read()
-            "modelState" -> OcrRuntime.models.state()
+            "modelState" -> shownState(OcrRuntime.models.state(),
+                ModelDownloadNetwork(OcrRuntime.context, false)::isWifiConnected)
             "isWifiConnected" -> ModelDownloadNetwork(OcrRuntime.context, false).isWifiConnected()
             "isNetworkConnected" -> ModelDownloadNetwork(OcrRuntime.context, false).isConnected()
             "isVpnActive" -> ModelDownloadNetwork(OcrRuntime.context, false).isVpn()

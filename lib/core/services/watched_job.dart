@@ -35,7 +35,8 @@ const jobWatchTaskName = 'mekuru.job_watch';
 /// does. In the background, or with the phone asleep, Mekuru has a network only
 /// while Android runs a job of it. So a run without one waits, and leaves the
 /// job that Android has alone. When Android starts that, WorkManager takes the
-/// run that waits for it.
+/// run that waits for it. The one download that is made in Kotlin follows the
+/// same rule (`awaitNetwork` in `WatchedWorker.kt`).
 class WatchedJob {
   const WatchedJob({
     required this.name,

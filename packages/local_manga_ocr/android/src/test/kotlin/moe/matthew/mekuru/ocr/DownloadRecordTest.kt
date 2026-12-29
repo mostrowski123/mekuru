@@ -44,7 +44,7 @@ class DownloadRecordTest {
         val old=begin()
         val id=begin()
         assertFalse(record.isWanted(old))
-        assertFalse(record.report(old,"queued","wifi_required"))
+        assertFalse(record.report(old,"queued"))
         assertFalse(record.fail(old,"network_error"))
         assertEquals("queued",status); assertNull(error)
         assertTrue(record.isWanted(id))
@@ -64,10 +64,10 @@ class DownloadRecordTest {
         assertEquals("failed",status); assertEquals("network_error",error)
         assertFalse(record.isWanted(id))
     }
-    @Test fun aRunThatWasStoppedOrFoundNoWifiIsNoFailure() {
+    @Test fun aRunThatWasStoppedIsNoFailure() {
         val id=begin()
         assertEquals(30L,record.pauseSeconds())
-        repeat(5) { record.report(id,"downloading"); record.report(id,"queued"); record.report(id,"queued","wifi_required") }
+        repeat(5) { record.report(id,"downloading"); record.report(id,"queued") }
         assertEquals(30L,record.pauseSeconds())
         assertTrue(record.fail(id,"network_error"))
     }
@@ -80,13 +80,33 @@ class DownloadRecordTest {
         assertFalse(record.fail(begin(),"insufficient_storage"))
         assertEquals("failed",status); assertEquals("insufficient_storage",error)
     }
-    @Test fun onlyADownloadThatFoundNoWifiWaitsForIt() {
+    private fun networkOfTheNextRun()=downloadRequest(record).workSpec.constraints.requiredNetworkType
+    @Test fun aDownloadWithoutAYesToMobileDataIsRegisteredForWifiFromItsFirstRunOn() {
+        // All that can be asked for before Android 9, which these tests count as.
         val id=begin()
-        assertEquals(NetworkType.CONNECTED,record.network())
-        record.report(id,"queued","wifi_required")
-        assertEquals(NetworkType.UNMETERED,record.network())
+        assertEquals(NetworkType.UNMETERED,networkOfTheNextRun())
         record.report(id,"downloading")
-        assertEquals(NetworkType.CONNECTED,record.network())
+        record.fail(id,"network_error")
+        assertEquals(NetworkType.UNMETERED,networkOfTheNextRun())
+        assertFalse(downloadRequest(record).workSpec.input.getBoolean("allowMobileData",true))
+    }
+    @Test fun theRunAfterALostNetworkComesAfterAShortPauseAndKnowsIt() {
+        begin()
+        val paused=downloadRequest(record,hasLostNetwork=true).workSpec
+        assertEquals(10_000L,paused.initialDelay)
+        assertTrue(paused.input.getBoolean("paused",false))
+        val next=downloadRequest(record).workSpec
+        assertEquals(0L,next.initialDelay)
+        assertFalse(next.input.getBoolean("paused",true))
+    }
+    @Test fun aDownloadWithAYesTakesAnyNetwork() {
+        begin(allowMobileData=true)
+        assertEquals(NetworkType.CONNECTED,networkOfTheNextRun())
+        assertTrue(downloadRequest(record).workSpec.input.getBoolean("allowMobileData",false))
+    }
+    @Test fun aDownloadThatAnOlderMekuruSavedWaitsForWifi() {
+        file.writeText(JSONObject().put("status","paused").put("downloadId","old").toString())
+        assertEquals(NetworkType.UNMETERED,networkOfTheNextRun())
     }
     @Test fun aDownloadThatAnOlderMekuruSavedGoesOn() {
         file.writeText(JSONObject().put("status","paused").put("downloadId","old").toString())

@@ -15,10 +15,15 @@ import java.util.concurrent.TimeUnit
 abstract class WatchedWorker(context: Context,parameters: WorkerParameters) : Worker(context,parameters) {
     /** Whether this process registered the run. */
     protected val isOurs get()=process in tags
+    /** Waits for what the run needs. Its result ends the run, and null lets it begin. */
+    protected open fun await(): Result?=null
     protected abstract fun perform(): Result
     final override fun doWork(): Result {
         OcrRuntime.initialize(applicationContext)
         if(!isOurs) return Result.success()
+        // Not in the lock, as another run can go on meanwhile, and without a watch, which
+        // would wake the phone for nothing.
+        await()?.let { return it }
         // One at a time. The run that Android ended can still be winding down when the next
         // comes, and that one waits: a retry would only come a minute or more later.
         synchronized(lock) {
@@ -44,4 +49,27 @@ abstract class WatchedWorker(context: Context,parameters: WorkerParameters) : Wo
 /** The watch: starting the process is all it has to do, see [WatchedWorker]. */
 class OcrWatchWorker(context: Context,parameters: WorkerParameters) : Worker(context,parameters) {
     override fun doWork(): Result { OcrRuntime.initialize(applicationContext); return Result.success() }
+}
+
+private const val LOOKS_FOR_NETWORK=240
+private const val LOOK_FOR_NETWORK_EVERY_MS=2000L
+internal const val UNTIL_DOZE_COUNTS_S=10L
+
+internal enum class NetworkLook { THERE,REGISTER_AGAIN,OVER }
+
+/** Waits for a network, by the rule of WatchedJob.run (lib/core/services/watched_job.dart),
+ * which has the reasons. While the process lives, WorkManager starts a run itself, before
+ * Android does, and in the background Mekuru has a network only while Android runs a job of
+ * it. So the run waits, and leaves the job that Android has alone. After a pause
+ * ([hadPause]) Android comes late, and such a run is registered again without one. So is a
+ * run that has waited for eight minutes. [sleep] is what goes by between two looks. */
+internal fun awaitNetwork(hadPause: Boolean,isConnected: ()->Boolean,isOver: ()->Boolean,
+                          sleep: (Long)->Unit): NetworkLook {
+    var looks=0
+    while(true) {
+        if(isOver()) return NetworkLook.OVER
+        if(isConnected()) return NetworkLook.THERE
+        if(hadPause || looks++==LOOKS_FOR_NETWORK) return NetworkLook.REGISTER_AGAIN
+        sleep(LOOK_FOR_NETWORK_EVERY_MS)
+    }
 }

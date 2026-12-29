@@ -1,8 +1,12 @@
 package moe.matthew.mekuru.ocr
 
 import android.app.ApplicationExitInfo
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class OcrRuntimeTest {
     @Test fun speedTestHoldsTheModelLease() {
@@ -10,6 +14,23 @@ class OcrRuntimeTest {
         OcrRuntime.benchmarking=true
         try { assertTrue(OcrRuntime.hasModelLease()) } finally { OcrRuntime.benchmarking=false }
         assertFalse(OcrRuntime.hasModelLease())
+    }
+    @Test fun aDownloadThatCannotBeEndedKeepsNoScanFromBeingPaused() {
+        val root=Files.createTempDirectory("ocr-runtime-test").toFile()
+        try {
+            val cache=File(root,"pages_cache.json")
+            cache.writeText(JSONObject().put("pages",JSONArray().put(JSONObject().put("pageIndex",0)
+                .put("imageFileName","1.png").put("blocks",JSONArray()))).toString())
+            val store=OcrStore(File(root,"jobs"))
+            fun scan(bookId: Int,backend: String)=store.create(JSONObject().put("bookId",bookId).put("title","Test")
+                .put("cachePath",cache.path).put("pages",JSONArray(listOf(0))),"v1",backend).getString("id")
+            val onServer=scan(1,"remote")
+            val onPhone=scan(2,"onDevice")
+            assertThrows(IllegalStateException::class.java) {
+                quiesce(store,{ store.transition(it,"paused") }) { error("WorkManager's database is full") }
+            }
+            for(id in listOf(onServer,onPhone)) assertEquals("paused",store.read(id).getString("status"))
+        } finally { root.deleteRecursively() }
     }
     private val swipe=ApplicationExitInfo.REASON_USER_REQUESTED
     private val crash=ApplicationExitInfo.REASON_CRASH
