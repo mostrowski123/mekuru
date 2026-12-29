@@ -1234,6 +1234,23 @@ class BookRepository {
       await clearOcrTaskState(bookId);
     }
     final book = await getBookById(bookId);
+
+    // The book with its bookmarks, highlights and places in collections: all of
+    // it, or none.
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.bookCollections,
+      )..where((t) => t.bookId.equals(bookId))).go();
+      await (_db.delete(
+        _db.bookmarks,
+      )..where((t) => t.bookId.equals(bookId))).go();
+      await (_db.delete(
+        _db.highlights,
+      )..where((t) => t.bookId.equals(bookId))).go();
+      await (_db.delete(_db.books)..where((t) => t.id.equals(bookId))).go();
+    });
+
+    // Only now: a book that can't be deleted keeps its files.
     if (book != null) {
       // Manga rows store the import dir itself; EPUB rows store its
       // `content/` subdir. The name guard makes it impossible for a
@@ -1243,23 +1260,16 @@ class BookRepository {
       final dir = Directory(
         book.bookType == 'manga' ? book.filePath : p.dirname(book.filePath),
       );
-      if (importDirName.hasMatch(p.basename(dir.path)) && await dir.exists()) {
-        await dir.delete(recursive: true);
+      try {
+        if (importDirName.hasMatch(p.basename(dir.path)) &&
+            await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      } on FileSystemException catch (e) {
+        // No book has them any more: a later launch sweeps them.
+        logFailure('library.book_files_not_deleted', e);
       }
     }
-
-    // Clean up bookmarks, highlights and collection memberships for this book
-    await (_db.delete(
-      _db.bookCollections,
-    )..where((t) => t.bookId.equals(bookId))).go();
-    await (_db.delete(
-      _db.bookmarks,
-    )..where((t) => t.bookId.equals(bookId))).go();
-    await (_db.delete(
-      _db.highlights,
-    )..where((t) => t.bookId.equals(bookId))).go();
-
-    await (_db.delete(_db.books)..where((t) => t.id.equals(bookId))).go();
   }
 
   // ──────────────── Orphan sweep ────────────────

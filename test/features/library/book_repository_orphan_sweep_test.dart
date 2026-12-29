@@ -33,6 +33,32 @@ class _ReadsThenWaits extends BookRepository {
   }
 }
 
+/// No directory can be deleted, as when a file in it is held.
+final class _UndeletableDirectories extends IOOverrides {
+  @override
+  Directory createDirectory(String path) =>
+      _UndeletableDirectory(super.createDirectory(path));
+}
+
+class _UndeletableDirectory implements Directory {
+  _UndeletableDirectory(this._directory);
+
+  final Directory _directory;
+
+  @override
+  String get path => _directory.path;
+
+  @override
+  Future<bool> exists() => _directory.exists();
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async =>
+      throw FileSystemException('Deletion failed', path);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -486,6 +512,40 @@ void main() {
         expect(dir.existsSync(), isFalse);
       },
     );
+
+    test('a book that cannot be deleted keeps its files', () async {
+      final dir = plantDir('manga_7');
+      final id = await insertManga('manga_7');
+      await db
+          .into(db.bookmarks)
+          .insert(BookmarksCompanion.insert(bookId: id, cfi: '3'));
+      await db.customStatement(
+        'CREATE TRIGGER full BEFORE DELETE ON books '
+        "BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END",
+      );
+
+      await expectLater(repo.deleteBook(id), throwsA(anything));
+
+      expect(dir.existsSync(), isTrue);
+      expect(await repo.getBookById(id), isNotNull);
+      expect(await db.select(db.bookmarks).get(), hasLength(1));
+    });
+
+    test('files that cannot be deleted are left to the sweep', () async {
+      final dir = plantDir('manga_7');
+      final id = await insertManga('manga_7');
+      await insertManga('manga_8');
+
+      await IOOverrides.runWithIOOverrides(
+        () => repo.deleteBook(id),
+        _UndeletableDirectories(),
+      );
+
+      expect(await repo.getBookById(id), isNull);
+      expect(dir.existsSync(), isTrue);
+      expect(await repo.sweepOrphanImportDirs(), 1);
+      expect(dir.existsSync(), isFalse);
+    });
 
     test('a malformed row can never delete the books root', () async {
       final survivor = plantDir('manga_1');
