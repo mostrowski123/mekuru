@@ -218,8 +218,10 @@ class OcrStore(private val directory: File,
                 continue
             }
             // Never started, or deferred by Android: WorkManager still owes it a run.
-            if (job.getString("status") == "queued") {
-                if (job.optString("backend") == "onDevice") waiting = true
+            // A remote lease is queued only for a moment while it is claimed, so one
+            // found here was interrupted then.
+            if (job.getString("status") == "queued" && job.optString("backend") == "onDevice") {
+                waiting = true
                 continue
             }
             try { reconcile(job) } catch (_: Exception) { job.put("reason","cache_invalid") }

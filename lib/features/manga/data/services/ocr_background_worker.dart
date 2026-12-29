@@ -354,6 +354,8 @@ Future<void> _processOcrTask(Map<String, dynamic> inputData) async {
         selectedPages: (inputData['selectedPages'] as List?)?.cast<int>(),
         replace: inputData['replace'] == true,
       );
+  // From here on: a lease that is held when this ends, also one that was
+  // refused, would keep the book from every later scan.
   try {
     var selectedPages = (inputData['selectedPages'] as List?)?.cast<int>();
     if (LocalMangaOcr.available && leaseId != null) {
@@ -383,11 +385,18 @@ Future<void> _processOcrTask(Map<String, dynamic> inputData) async {
       'selectedPages': selectedPages,
     });
   } finally {
-    if (LocalMangaOcr.available && leaseId != null) {
-      await LocalMangaOcr.channel.invokeMethod('releaseRemote', {
-        'id': leaseId,
-      });
-    }
+    await _releaseRemoteLease(leaseId);
+  }
+}
+
+/// Lets the next scan of the book have it. When that fails it is only logged:
+/// what counts is how the scan went.
+Future<void> _releaseRemoteLease(String? leaseId) async {
+  if (!LocalMangaOcr.available || leaseId == null) return;
+  try {
+    await LocalMangaOcr.channel.invokeMethod('releaseRemote', {'id': leaseId});
+  } catch (e) {
+    logFailure('ocr.lease_not_released', e);
   }
 }
 
@@ -1326,11 +1335,7 @@ Future<void> scheduleOcrTask({
     }
   } catch (_) {
     await _cancelWorkmanagerTask(bookId);
-    if (LocalMangaOcr.available && leaseId != null) {
-      await LocalMangaOcr.channel.invokeMethod('releaseRemote', {
-        'id': leaseId,
-      });
-    }
+    await _releaseRemoteLease(leaseId);
     rethrow;
   }
 }

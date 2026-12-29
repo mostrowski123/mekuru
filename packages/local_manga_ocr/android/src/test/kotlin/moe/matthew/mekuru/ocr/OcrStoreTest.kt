@@ -82,6 +82,16 @@ class OcrStoreTest {
         assertTrue(store.recover())
         assertEquals("queued",store.read(id).getString("status"))
     }
+    @Test fun leaseThatDiedBeforeItRanIsInterruptedNotQueued() {
+        // No worker takes a lease from the queue, and queued it kept the book busy.
+        val id=store.create(JSONObject().put("bookId",1).put("cachePath",cache.path)
+            .put("pages",JSONArray(listOf(0,1))),"remote","remote").getString("id")
+        store=OcrStore(File(root,"jobs"))
+        assertFalse(store.recover())
+        assertEquals("paused",store.read(id).getString("status"))
+        assertEquals("interrupted",store.read(id).getString("reason"))
+        assertNull(store.activeFor(1))
+    }
     @Test fun crashBetweenPageAndJournalIsReconciled() {
         val id=start(create())
         try { store.commit(id,0,JSONArray(),"hash") { throw Error("process died") } } catch(_: Error) {}

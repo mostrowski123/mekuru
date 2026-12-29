@@ -385,7 +385,12 @@ void main() {
     });
 
     group('with a lease', () {
+      final released = <Object?>[];
+      // What is said of the lease when the scan begins.
+      late Map<String, Object?> Function() ensure;
       setUp(() {
+        released.clear();
+        ensure = () => throw PlatformException(code: 'job_stopped');
         LocalMangaOcr.availableForTest = true;
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -394,7 +399,12 @@ void main() {
             case 'claimRemote':
               return {'id': 'lease'};
             case 'ensureRemoteLease':
-              throw PlatformException(code: 'job_stopped');
+              return ensure();
+            case 'mergeCache':
+              return (call.arguments as Map)['after'];
+            case 'releaseRemote':
+              released.add((call.arguments as Map)['id']);
+              throw PlatformException(code: 'no such lease');
           }
           return null;
         });
@@ -415,19 +425,45 @@ void main() {
         expect((await progress()).status, OcrStatus.cancelled);
       });
 
-      test('that is refused says why the scan failed', () async {
+      test('that says nothing of its pages gives it back', () async {
+        ensure = () => {};
         await schedule();
 
         expect(await runWork(workmanager.registered.single), isTrue);
 
+        expect(released, ['lease']);
+        expect((await progress()).status, OcrStatus.failed);
+      });
+
+      test('is done also when that cannot be given back', () async {
+        ensure = () => {
+          'pages': [0, 1, 2],
+          'outcomes': <String, String>{},
+        };
+        await schedule();
+
+        expect(await runWork(workmanager.registered.single), isTrue);
+
+        expect(sent, 3);
+        expect(released, ['lease']);
+        expect((await progress()).status, OcrStatus.completed);
+      });
+
+      test('that is refused gives it back, or no later scan would get one, and '
+          'says why it failed', () async {
+        await schedule();
+
+        expect(await runWork(workmanager.registered.single), isTrue);
+
+        expect(released, ['lease']);
         final failed = await progress();
         expect(failed.status, OcrStatus.failed);
         expect(failed.errorMessage, contains('job_stopped'));
       });
 
       // Mekuru can be closed before WorkManager has noted the end of a scan.
-      test('that is refused as the scan had ended before leaves it as it '
-          'ended', () async {
+      test('that is refused gives it back when it had ended before, and stays '
+          'as it ended', () async {
         await schedule();
         const ended = OcrProgress(
           completed: 3,
@@ -442,6 +478,7 @@ void main() {
 
         expect(await runWork(workmanager.registered.single), isTrue);
 
+        expect(released, ['lease']);
         expect((await progress()).toJson(), ended.toJson());
       });
     });
