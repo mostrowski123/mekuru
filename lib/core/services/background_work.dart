@@ -40,7 +40,11 @@ class BackgroundWork {
   final MethodChannel _channel;
   bool _listening = false;
   final _jobs = <String, _Job>{};
+
+  /// Whether iOS was asked to keep Mekuru running, and has neither refused nor
+  /// ended it since. [_asked] tells the answers apart: one can come late.
   bool _open = false;
+  int _asked = 0;
   Timer? _pendingUpdate;
   DateTime _lastUpdate = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -50,7 +54,8 @@ class BackgroundWork {
   static bool get _supported => longWork == LongWork.inApp;
 
   /// Work [id] of [kind] began. [onStopped] runs if the system or the user
-  /// ends the background task; the work must then stop.
+  /// ends the background task; the work must then stop. When iOS refused to
+  /// keep Mekuru running for the work before, it is asked again.
   void start(
     String id,
     BackgroundJobKind kind, {
@@ -66,17 +71,24 @@ class BackgroundWork {
     _jobs[id] = _Job(kind, onStopped);
     if (!_open) {
       _open = true;
-      final text = _text();
-      unawaited(
-        _channel
-            .invokeMethod<bool>('begin', {
-              'title': text.title,
-              'subtitle': text.subtitle,
-            })
-            .catchError((Object _) => false),
-      );
+      unawaited(_begin());
     }
     _scheduleUpdate();
+  }
+
+  Future<void> _begin() async {
+    final asked = ++_asked;
+    final text = _text();
+    bool? begun;
+    try {
+      begun = await _channel.invokeMethod<bool>('begin', {
+        'title': text.title,
+        'subtitle': text.subtitle,
+      });
+    } catch (_) {
+      begun = false;
+    }
+    if (begun == false && asked == _asked) _open = false;
   }
 
   /// [id] is [fraction] (0..1) done.

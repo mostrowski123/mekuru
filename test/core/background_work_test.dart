@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,7 +81,7 @@ void main() {
           required int downloads,
           required int scans,
           required int dictionaries,
-      required int wordAudio,
+          required int wordAudio,
           required int percent,
         }) => (title: '$downloads/$scans/$dictionaries', subtitle: '');
     work.start('dictionary:a', BackgroundJobKind.dictionary, onStopped: () {});
@@ -113,6 +115,62 @@ void main() {
     // New work opens a new task.
     work.start('download:b', BackgroundJobKind.download, onStopped: () {});
     expect(calls.where((c) => c.method == 'begin'), hasLength(2));
+  });
+
+  group('when iOS refuses to keep Mekuru running', () {
+    late List<Completer<bool>> answers;
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      answers = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            if (call.method != 'begin') return null;
+            answers.add(Completer());
+            return answers.last.future;
+          });
+    });
+
+    void start(String id) =>
+        work.start(id, BackgroundJobKind.download, onStopped: () {});
+    tearDown(() {
+      for (final id in ['a', 'b', 'c']) {
+        work.finish('download:$id');
+      }
+    });
+
+    test('the next work has it asked again', () async {
+      start('download:a');
+      await pumpEventQueue();
+      answers.single.complete(false);
+      await pumpEventQueue();
+      expect(work.isRunning('download:a'), isTrue);
+
+      start('download:b');
+      await pumpEventQueue();
+      answers.last.complete(true);
+      await pumpEventQueue();
+      expect(answers, hasLength(2));
+      // That covers all there is.
+      start('download:c');
+      await pumpEventQueue();
+      expect(answers, hasLength(2));
+    });
+
+    test('an answer that comes late is not taken for the last one', () async {
+      start('download:a');
+      await pumpEventQueue();
+      work.finish('download:a');
+      start('download:b');
+      await pumpEventQueue();
+      answers.last.complete(true);
+      answers.first.complete(false);
+      await pumpEventQueue();
+
+      start('download:c');
+      await pumpEventQueue();
+      expect(answers, hasLength(2));
+    });
   });
 
   test('does nothing off iOS', () async {
