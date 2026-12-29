@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/features/sync/data/services/server_download_work.dart';
 import 'package:path/path.dart' as p;
 
+import '../../shared/fake_download_notifiers.dart' show mockWifiConnected;
 import '../../shared/self_signed_cert.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late HttpServer server;
   late Directory tempDir;
   final original = List<int>.generate(200 * 1024 + 3, (i) => i % 253);
@@ -74,6 +77,9 @@ void main() {
   }
 
   setUp(() async {
+    // The binding's own answers every request with 400.
+    HttpOverrides.global = null;
+    mockWifiConnected(true);
     tempDir = Directory.systemTemp.createTempSync('server_download_work_');
     rangesSeen.clear();
     ifRangesSeen.clear();
@@ -257,10 +263,16 @@ void main() {
       expect(status.error, '${serverDownloadStatusErrorPrefix}404');
     });
 
-    test('retries an unreachable server, then gives up', () async {
+    /// An address where nobody answers.
+    Future<String> nobody() async {
       final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final deadUrl = 'http://127.0.0.1:${closed.port}/file';
+      final address = 'http://127.0.0.1:${closed.port}/file';
       await closed.close();
+      return address;
+    }
+
+    test('retries an unreachable server, then gives up', () async {
+      final deadUrl = await nobody();
 
       for (var i = 1; i < serverDownloadMaxFailedAttempts; i++) {
         expect(await runServerDownloadWork(input(deadUrl)), isFalse);
@@ -273,6 +285,32 @@ void main() {
       expect(status!.state, ServerDownloadWorkState.failed);
       expect(status.error, '${serverDownloadStatusErrorPrefix}0');
     });
+
+    for (final (platform, tries) in [
+      // Android takes the network from Mekuru in the background, and the job
+      // waits for the next one. On iOS nothing does.
+      (TargetPlatform.android, 3),
+      (TargetPlatform.iOS, 4),
+    ]) {
+      test('a run without a network leaves $tries failed ones on '
+          '${platform.name}', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await dir.writeStatus(
+          const ServerDownloadWorkStatus(
+            state: ServerDownloadWorkState.running,
+            failedAttempts: 3,
+          ),
+        );
+        mockWifiConnected(false, offline: true);
+
+        expect(await runServerDownloadWork(input(await nobody())), isFalse);
+
+        final status = await dir.readStatus();
+        expect(status!.state, ServerDownloadWorkState.running);
+        expect(status.failedAttempts, tries);
+      });
+    }
 
     test('ends quietly when its folder was deleted (cancelled)', () async {
       await Directory(dir.path).delete(recursive: true);

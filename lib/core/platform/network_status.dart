@@ -25,8 +25,9 @@ Future<bool> isOnWifi() async {
   }
 }
 
-/// Whether there is any network to download over: an active network on
-/// Android, a path that is not unsatisfied on iOS; false in airplane mode.
+/// Whether there is any network to download over: on Android an active network
+/// that isn't blocked for Mekuru, as it is in the background while no job of
+/// it runs; on iOS a path that is not unsatisfied. False in airplane mode.
 /// True where it can't tell, so the caller asks or tries as before: when the
 /// check fails or has no answer.
 Future<bool> isConnected() async {

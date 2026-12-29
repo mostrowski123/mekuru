@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkInfo
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,9 +18,14 @@ class ModelDownloadNetwork(context: Context, private val allowMobileData: Boolea
 
     fun isWifiConnected(): Boolean = connectivity.activeNetwork?.let(::isUnmeteredWifi) == true
 
-    /** Any network at all: false in airplane mode, or with Wi-Fi and mobile
-     * data both off (see isConnected in the app's network_status.dart). */
-    fun isConnected(): Boolean = connectivity.activeNetwork != null
+    /** Any network at all: false in airplane mode, with Wi-Fi and mobile data both
+     * off, and while Android blocks Mekuru, in the background or with the phone asleep
+     * (see isConnected in the app's network_status.dart). For a blocked app there is no
+     * active network, unless a VPN carries its traffic: then only the state of that
+     * tells. activeNetworkInfo would be null for a VPN that doesn't say what it uses. */
+    @Suppress("DEPRECATION")
+    fun isConnected(): Boolean = connectivity.activeNetwork
+        ?.let { isUsable(connectivity.getNetworkInfo(it)?.detailedState) } == true
 
     /** A VPN carries the traffic (see isOnVpn in the app's network_status.dart). */
     fun isVpn(): Boolean = connectivity.activeNetwork
@@ -42,3 +48,8 @@ class ModelDownloadNetwork(context: Context, private val allowMobileData: Boolea
                 it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         } == true
 }
+
+/** Whether Mekuru can use its active network, of which Android says [state]. Yes when
+ * Android can't say, so that nothing waits for ever. */
+@Suppress("DEPRECATION")
+internal fun isUsable(state: NetworkInfo.DetailedState?) = state != NetworkInfo.DetailedState.BLOCKED

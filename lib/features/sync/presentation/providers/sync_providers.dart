@@ -8,6 +8,7 @@ import 'package:mekuru/core/platform/capabilities.dart';
 import 'package:mekuru/core/services/background_work.dart';
 import 'package:mekuru/core/services/server_http_client.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
+import 'package:mekuru/core/services/watched_job.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/manga/presentation/widgets/scanned_pdf_notice.dart';
@@ -291,15 +292,13 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
         );
         switch (longWork) {
           case LongWork.systemJob:
-            await Workmanager().registerOneOffTask(
-              serverDownloadWorkName(key),
-              serverDownloadTaskName,
-              inputData: input,
+            await WatchedJob(
+              name: serverDownloadWorkName(key),
+              task: serverDownloadTaskName,
+              input: input,
               tag: serverDownloadWorkTag,
-              constraints: Constraints(networkType: NetworkType.connected),
               backoffPolicy: BackoffPolicy.exponential,
-              existingWorkPolicy: ExistingWorkPolicy.replace,
-            );
+            ).register(ExistingWorkPolicy.replace);
           case LongWork.inApp:
             _runInApp(key, dir, input);
         }

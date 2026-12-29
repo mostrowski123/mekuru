@@ -18,6 +18,7 @@ import '../../../../core/services/firebase_runtime.dart';
 import '../../../../core/services/server_http_client.dart';
 import '../../../../core/services/sentry_setup.dart';
 import '../../../../core/services/usage_telemetry.dart';
+import '../../../../core/services/watched_job.dart';
 import '../../../../core/utils/atomic_file.dart';
 import '../../../sync/data/services/server_download_work.dart';
 import '../../data/models/mokuro_models.dart';
@@ -155,90 +156,103 @@ class OcrProgress {
   }
 }
 
-/// Top-level callback dispatcher for WorkManager: remote OCR scans, server
-/// book downloads (see `server_download_work.dart`) and the Gemma model
-/// download (`runGemmaDownloadWork`). Must be a top-level function (not a
-/// method or closure); its name is what queued jobs look up, so keep it.
+/// Top-level callback dispatcher for WorkManager. Must be a top-level
+/// function (not a method or closure); its name is what queued jobs look up,
+/// so keep it.
 @pragma('vm:entry-point')
-void ocrWorkerCallbackDispatcher() {
-  Workmanager().executeTask((taskName, inputData) async {
-    if (taskName == serverDownloadTaskName && inputData != null) {
-      await initSentryForBackgroundIsolate();
-      try {
-        return await runServerDownloadWork(inputData);
-      } catch (e, st) {
-        // runServerDownloadWork records its own failures; this is a bug.
-        // Give up rather than retry it forever; the app reports the job as
-        // interrupted.
-        logFailure(
-          'sync.book_downloaded',
-          e,
-          stackTrace: st,
-          attrs: {'route': 'worker'},
-        );
-        return true;
-      } finally {
-        await _flushSentry();
-      }
-    }
-    if (taskName == gemmaDownloadTaskName && inputData != null) {
-      return _runModelDownloadTask(
-        'translation.high_quality_download_failed',
-        () => runGemmaDownloadWork(inputData),
-      );
-    }
-    if (taskName == wordAudioPackTaskName && inputData != null) {
-      return _runModelDownloadTask(
-        'word_audio.pack_download_failed',
-        () => runWordAudioPackWork(inputData),
-      );
-    }
-    if (taskName != ocrTaskName || inputData == null) return true;
+void ocrWorkerCallbackDispatcher() => Workmanager().executeTask(runWorkerTask);
 
-    // Own isolate, own Sentry hub; see sentry_setup.dart.
-    await initSentryForBackgroundIsolate();
-    try {
-      return await _processOcrTask(inputData);
-    } catch (e, st) {
-      unawaited(Sentry.captureException(e, stackTrace: st));
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final bookId = inputData['bookId'] as int;
-        await OcrProgress.save(
-          prefs,
-          bookId,
-          OcrProgress(
-            completed: 0,
-            total: 0,
-            status: OcrStatus.failed,
-            errorMessage: ocrErrorCode(e),
-          ),
-        );
-      } catch (progressError) {
-        // Last-resort handler — can't even save failure state.
-        debugPrint(
-          '[OCR_WORKER] failed to save error progress: $progressError',
-        );
-      }
-      return false;
-    } finally {
-      await _flushSentry();
-    }
-  });
+/// Every job Mekuru gives WorkManager: remote OCR scans, server book downloads
+/// (see `server_download_work.dart`), the model downloads
+/// (`runGemmaDownloadWork`, `runWordAudioPackWork`), and the watches of those
+/// that have one ([WatchedJob]).
+@visibleForTesting
+Future<bool> runWorkerTask(
+  String taskName,
+  Map<String, dynamic>? inputData,
+) async {
+  if (inputData == null) return true;
+  final job = WatchedJob.of(inputData);
+  if (taskName == jobWatchTaskName) {
+    return job == null ? true : _runWatch(job);
+  }
+  final work = switch (taskName) {
+    serverDownloadTaskName => () => _runDownloadTask(
+      'sync.book_downloaded',
+      () => runServerDownloadWork(inputData),
+    ),
+    gemmaDownloadTaskName => () => _runDownloadTask(
+      'translation.high_quality_download_failed',
+      () => runGemmaDownloadWork(inputData),
+    ),
+    wordAudioPackTaskName => () => _runDownloadTask(
+      'word_audio.pack_download_failed',
+      () => runWordAudioPackWork(inputData),
+    ),
+    ocrTaskName => () => _runOcrTask(inputData),
+    _ => null,
+  };
+  if (work == null) return true;
+  return job == null ? work() : job.run(work);
 }
 
-/// A model download's worker records its own failures, so what escapes is a
-/// bug. Gives up rather than retry it forever; the app reports it interrupted.
-Future<bool> _runModelDownloadTask(
+Future<bool> _runOcrTask(Map<String, dynamic> inputData) =>
+    _withSentry(() async {
+      try {
+        return await _processOcrTask(inputData);
+      } catch (e, st) {
+        unawaited(Sentry.captureException(e, stackTrace: st));
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final bookId = inputData['bookId'] as int;
+          await OcrProgress.save(
+            prefs,
+            bookId,
+            OcrProgress(
+              completed: 0,
+              total: 0,
+              status: OcrStatus.failed,
+              errorMessage: ocrErrorCode(e),
+            ),
+          );
+        } catch (progressError) {
+          // Last-resort handler — can't even save failure state.
+          debugPrint(
+            '[OCR_WORKER] failed to save error progress: $progressError',
+          );
+        }
+        return false;
+      }
+    });
+
+/// The watch of [job] came. That it had to is logged: how often phones forget
+/// a job is not known.
+Future<bool> _runWatch(WatchedJob job) => job.resume(
+  onResumed: () => _withSentry(
+    () async => logUsage('job.resumed_by_watch', attrs: {'task': job.task}),
+  ),
+);
+
+/// A download's worker records its own failures, so what escapes is a bug.
+/// Gives up rather than retry it forever; the app reports it interrupted.
+Future<bool> _runDownloadTask(
   String failedEvent,
   Future<bool> Function() work,
-) async {
-  await initSentryForBackgroundIsolate();
+) => _withSentry(() async {
   try {
     return await work();
   } catch (e, st) {
     logFailure(failedEvent, e, stackTrace: st, attrs: {'route': 'worker'});
     return true;
+  }
+});
+
+/// Runs [work] with a Sentry hub of this isolate's own (see
+/// sentry_setup.dart), and sends what it logged before the isolate goes away.
+Future<T> _withSentry<T>(Future<T> Function() work) async {
+  await initSentryForBackgroundIsolate();
+  try {
+    return await work();
   } finally {
     await _flushSentry();
   }

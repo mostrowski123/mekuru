@@ -10,6 +10,7 @@ import 'package:mekuru/features/manga/data/services/model_download_job.dart';
 import 'package:mekuru/features/sync/data/services/server_download_work.dart';
 import 'package:path/path.dart' as p;
 
+import '../../shared/fake_download_notifiers.dart' show mockWifiConnected;
 import '../../shared/self_signed_cert.dart';
 
 /// What the two worker downloads write, in which order, and what they ask the
@@ -17,6 +18,7 @@ import '../../shared/self_signed_cert.dart';
 /// whatever worker the update brings, so the records below are the ones
 /// 1.74.5's workers leave, captured from runs of its code.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   // Odd length, over the server's 8 KB buffer.
   final payload = List<int>.generate(100 * 1024 + 7, (i) => i % 241);
   final n = payload.length;
@@ -73,6 +75,10 @@ void main() {
   }
 
   setUp(() async {
+    // The binding's own answers every request with 400.
+    HttpOverrides.global = null;
+    // So a try that fails has something to say about the server.
+    mockWifiConnected(true);
     dir = Directory.systemTemp.createTempSync('worker_download_');
     seen.clear();
     cutNext = false;

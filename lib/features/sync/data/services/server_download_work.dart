@@ -9,6 +9,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mekuru/core/platform/capabilities.dart';
+import 'package:mekuru/core/platform/network_status.dart';
 import 'package:mekuru/core/services/server_http_client.dart';
 import 'package:mekuru/core/utils/atomic_file.dart';
 import 'package:mekuru/core/utils/storage_full.dart';
@@ -312,8 +314,9 @@ Future<bool> runServerDownloadWork(
 /// resumed, then renamed to [name]. Progress goes into the status at most
 /// twice a second, then the outcome: done, else the failed attempts (1 again
 /// after a run that gained bytes), failed at [serverDownloadMaxFailedAttempts]
-/// or when a retry can't help. True when the download is over. Closes what
-/// [client] made.
+/// or when a retry can't help. True when the download is over. A run that
+/// failed because [_isPhoneOffline] is no attempt, and nothing is recorded.
+/// Closes what [client] made.
 ///
 /// A model passes [bytes] (its pinned size: the status counts against it, and
 /// a part or file that long is not fetched again), [verify] (the error of a
@@ -409,6 +412,10 @@ Future<bool> runWorkerDownload(
   } catch (e) {
     await writes;
     if (!Directory(work.path).existsSync()) return true;
+    if (serverDownloadErrorCode(e) == '${serverDownloadStatusErrorPrefix}0' &&
+        await _isPhoneOffline()) {
+      return false;
+    }
     if (isStorageFull(e)) {
       // ENOSPC: a retry can't fit either. Room goes first, or not even the
       // status that says so could be written.
@@ -456,6 +463,15 @@ Future<bool> runWorkerDownload(
     connection.close(force: true);
   }
 }
+
+/// Whether the phone has no network, so that a run which reached nobody says
+/// nothing about the server: Android takes it from Mekuru in the background.
+/// The job waits for the next one then (`WatchedJob.run`). On iOS nothing does,
+/// and such a run counts.
+Future<bool> _isPhoneOffline() async => switch (longWork) {
+  LongWork.systemJob => !await isConnected(),
+  LongWork.inApp => false,
+};
 
 Future<int> _lengthOrZero(String path) async {
   final file = File(path);

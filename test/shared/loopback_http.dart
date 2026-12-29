@@ -5,6 +5,24 @@ import 'dart:io';
 /// Answers one request to a [LoopbackHttp] server.
 typedef LoopbackHandler = Future<void> Function(HttpRequest request);
 
+/// A server on 127.0.0.1 that answers with [handler]. A client that goes away
+/// before its answer, which some tests make it do, is no error.
+Future<HttpServer> bindLoopback(LoopbackHandler handler) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    try {
+      await handler(request);
+    } on Object {
+      // The client went away.
+    }
+  });
+  return server;
+}
+
+/// Ends the connection that [response] belongs to, with no answer.
+Future<void> dropConnection(HttpResponse response) async =>
+    (await response.detachSocket(writeHeaders: false)).destroy();
+
 /// A server on 127.0.0.1 that every [HttpClient] made after [start] connects
 /// to, whatever host its URL names, so a download whose https URL is a
 /// constant can be served by the test. The routed connection skips TLS: the
@@ -13,9 +31,9 @@ typedef LoopbackHandler = Future<void> Function(HttpRequest request);
 /// Call it after `TestWidgetsFlutterBinding.ensureInitialized()`, whose own
 /// override answers every request with 400.
 class LoopbackHttp {
-  LoopbackHttp._(this._server);
+  LoopbackHttp._();
 
-  final HttpServer _server;
+  late final HttpServer _server;
 
   /// `host/path` of every request since [reset], in order.
   final requests = <String>[];
@@ -27,18 +45,13 @@ class LoopbackHttp {
   LoopbackHandler handler = notFound;
 
   static Future<LoopbackHttp> start() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final loopback = LoopbackHttp._(server);
-    server.listen((request) async {
+    final loopback = LoopbackHttp._();
+    loopback._server = await bindLoopback((request) {
       loopback.requests.add('${request.headers.host}${request.uri.path}');
       loopback.ranges.add(request.headers.value(HttpHeaders.rangeHeader));
-      try {
-        await loopback.handler(request);
-      } on Object {
-        // The client went away mid-answer, which some tests make it do.
-      }
+      return loopback.handler(request);
     });
-    HttpOverrides.global = _Routed(server.port);
+    HttpOverrides.global = _Routed(loopback._server.port);
     return loopback;
   }
 
