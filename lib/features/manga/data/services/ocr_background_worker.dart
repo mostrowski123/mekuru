@@ -196,10 +196,12 @@ Future<bool> runWorkerTask(
   return job == null ? work() : job.run(work);
 }
 
+/// A scan's job. It is over when it failed, too: that is recorded, the scan has
+/// lost its lease, and it is for the user to start the next one.
 Future<bool> _runOcrTask(Map<String, dynamic> inputData) =>
     _withSentry(() async {
       try {
-        return await _processOcrTask(inputData);
+        await _processOcrTask(inputData);
       } catch (e, st) {
         unawaited(Sentry.captureException(e, stackTrace: st));
         try {
@@ -221,8 +223,8 @@ Future<bool> _runOcrTask(Map<String, dynamic> inputData) =>
             '[OCR_WORKER] failed to save error progress: $progressError',
           );
         }
-        return false;
       }
+      return true;
     });
 
 /// The watch of [job] came. That it had to is logged: how often phones forget
@@ -331,11 +333,22 @@ Future<String?> _claimRemoteLease({
 }
 
 /// The actual OCR processing logic run by WorkManager.
-Future<bool> _processOcrTask(Map<String, dynamic> inputData) async {
+Future<void> _processOcrTask(Map<String, dynamic> inputData) async {
+  final bookId = inputData['bookId'] as int;
+  final prefs = await SharedPreferences.getInstance();
+  // Before the lease, which a stopped scan has lost: that would count as a
+  // failure, and a job can come after the stop.
+  final stopRequest = await _loadOcrStopRequest(prefs, bookId, reload: true);
+  if (stopRequest != null) {
+    if (stopRequest == OcrStopRequest.deleted) {
+      await _saveIdleOcrProgress(prefs, bookId);
+    }
+    return;
+  }
   final leaseId =
       inputData['leaseId'] as String? ??
       await _claimRemoteLease(
-        bookId: inputData['bookId'] as int,
+        bookId: bookId,
         cachePath: inputData['cacheFilePath'] as String,
         selectedPages: (inputData['selectedPages'] as List?)?.cast<int>(),
         replace: inputData['replace'] == true,
@@ -353,7 +366,7 @@ Future<bool> _processOcrTask(Map<String, dynamic> inputData) async {
           .where((index) => done[index.toString()] != 'done')
           .toList();
     }
-    return await _processRemoteOcrTask({
+    await _processRemoteOcrTask({
       ...inputData,
       'leaseId': leaseId,
       'selectedPages': selectedPages,
@@ -367,7 +380,7 @@ Future<bool> _processOcrTask(Map<String, dynamic> inputData) async {
   }
 }
 
-Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
+Future<void> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
   final jobStopwatch = Stopwatch()..start();
   final bookId = inputData['bookId'] as int;
   final cacheFilePath = inputData['cacheFilePath'] as String;
@@ -375,17 +388,6 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
   final jobId = inputData['jobId'] as String?;
 
   final prefs = await SharedPreferences.getInstance();
-  final initialStopRequest = await _loadOcrStopRequest(
-    prefs,
-    bookId,
-    reload: true,
-  );
-  if (initialStopRequest != null) {
-    if (initialStopRequest == OcrStopRequest.deleted) {
-      await _saveIdleOcrProgress(prefs, bookId);
-    }
-    return true;
-  }
   // iOS on-device OCR: the same page loop, with Apple Vision in place of a
   // server, so none of the server and sign-in setup below applies.
   final onDevice = inputData['onDevice'] == true;
@@ -413,7 +415,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       ),
     );
     await _clearActiveOcrJob(bookId);
-    return false;
+    return;
   }
 
   if (!onDevice &&
@@ -430,7 +432,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       ),
     );
     await _clearActiveOcrJob(bookId);
-    return false;
+    return;
   }
 
   if (!onDevice && !usesBuiltInServer && customBearerKey == null) {
@@ -445,7 +447,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       ),
     );
     await _clearActiveOcrJob(bookId);
-    return false;
+    return;
   }
 
   String? builtInBearerToken;
@@ -464,7 +466,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
         ),
       );
       await _clearActiveOcrJob(bookId);
-      return false;
+      return;
     }
   }
 
@@ -529,7 +531,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
     if (!cacheFile.existsSync()) {
       logFailure('ocr.job', const FileSystemException('pages cache missing'));
       await finalizeIfNeeded(OcrStatus.failed);
-      return false;
+      return;
     }
 
     final cacheJson =
@@ -591,7 +593,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
         stopRequest: await loadStopRequest(),
         pagesToKeep: mokuroBook.pages,
       )) {
-        return true;
+        return;
       }
 
       if (pagesNeedWordSegmentation(mokuroBook.pages)) {
@@ -600,7 +602,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           stopRequest: await loadStopRequest(),
           pagesToKeep: segmentedPages,
         )) {
-          return true;
+          return;
         }
         await _saveCache(
           cacheFile,
@@ -612,7 +614,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           stopRequest: await loadStopRequest(),
           pagesToKeep: segmentedPages,
         )) {
-          return true;
+          return;
         }
       } else if (!mokuroBook.ocrCompleted) {
         await _saveCache(
@@ -640,7 +642,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           'pages': 0,
         },
       );
-      return true;
+      return;
     }
 
     // Called once per finished page.
@@ -673,7 +675,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       }
     }
 
-    Future<bool> failWithError(String errorMessage, Object error) async {
+    Future<void> failWithError(String errorMessage, Object error) async {
       logFailure('ocr.job', error);
       await OcrProgress.save(
         prefs,
@@ -687,7 +689,6 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       );
       await _saveCache(cacheFile, mokuroBook, updatedPages);
       await finalizeIfNeeded(OcrStatus.failed);
-      return false;
     }
 
     await OcrProgress.save(
@@ -705,7 +706,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
         stopRequest: await loadStopRequest(),
         pagesToKeep: updatedPages,
       )) {
-        return true;
+        return;
       }
 
       final page = mokuroBook.pages[pageIndex];
@@ -718,7 +719,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
         stopRequest: await loadStopRequest(),
         pagesToKeep: updatedPages,
       )) {
-        return true;
+        return;
       }
       if (imageBytes == null) {
         consecutiveFailures++;
@@ -776,7 +777,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           stopRequest: await loadStopRequest(),
           pagesToKeep: updatedPages,
         )) {
-          return true;
+          return;
         }
         await saveRunningProgress();
       } on OcrServerException catch (e) {
@@ -784,7 +785,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           stopRequest: await loadStopRequest(),
           pagesToKeep: updatedPages,
         )) {
-          return true;
+          return;
         }
         if (e.statusCode == 401) {
           return await failWithError(OcrFailure.authFailed.code(), e);
@@ -801,7 +802,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
           stopRequest: await loadStopRequest(),
           pagesToKeep: updatedPages,
         )) {
-          return true;
+          return;
         }
         consecutiveFailures++;
         if (!anyPageSucceeded ||
@@ -821,7 +822,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       stopRequest: await loadStopRequest(),
       pagesToKeep: pagesToSave,
     )) {
-      return true;
+      return;
     }
 
     await _saveCache(
@@ -837,7 +838,7 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
       stopRequest: await loadStopRequest(),
       pagesToKeep: pagesToSave,
     )) {
-      return true;
+      return;
     }
     await OcrProgress.save(
       prefs,
@@ -853,7 +854,6 @@ Future<bool> _processRemoteOcrTask(Map<String, dynamic> inputData) async {
         'pages': pagesToProcess.length,
       },
     );
-    return true;
   } catch (e) {
     logFailure('ocr.job', e);
     await finalizeIfNeeded(OcrStatus.failed);
@@ -1163,12 +1163,15 @@ int activePageMillis({
   return math.min(pageMs, math.max(10000, 3 * activeMsBefore ~/ pagesBefore));
 }
 
-/// iOS applies a full restore inside the running app, so this process's page
-/// loops must stop writing into the library first. Best effort: a loop sees
-/// its stop request at the next page boundary.
-Future<void> pauseRunningIosOcr() async {
-  if (longWork != LongWork.inApp) return;
+/// Before a full restore: the page loops must not go on in the library that
+/// takes the place of this one. A loop sees its stop request at the next page
+/// boundary. On Android a watch that comes late can begin one more run. That
+/// finds the request too or, after the restore, which clears it, that its lease
+/// is over.
+Future<void> pauseRunningOcr() async {
   final prefs = await SharedPreferences.getInstance();
+  // A job on Android says in its own isolate that it is done.
+  await prefs.reload();
   for (final bookId in _runningOcrBookIds(prefs)) {
     await cancelOcrTask(bookId);
   }
@@ -1283,10 +1286,10 @@ Future<void> scheduleOcrTask({
       return;
     }
 
-    await Workmanager().registerOneOffTask(
-      '$ocrTaskTagPrefix$bookId',
-      ocrTaskName,
-      inputData: {
+    await WatchedJob(
+      name: '$ocrTaskTagPrefix$bookId',
+      task: ocrTaskName,
+      input: {
         'bookId': bookId,
         'cacheFilePath': cacheFilePath,
         'imageDir': imageDir,
@@ -1297,10 +1300,8 @@ Future<void> scheduleOcrTask({
         ...?reservedPages == null ? null : {'reservedPages': reservedPages},
       },
       tag: '$ocrTaskTagPrefix$bookId',
-      constraints: Constraints(networkType: NetworkType.connected),
       backoffPolicy: BackoffPolicy.exponential,
-      existingWorkPolicy: ExistingWorkPolicy.replace,
-    );
+    ).register(ExistingWorkPolicy.replace);
     await _saveScheduledOcrProgress(
       bookId: bookId,
       cacheFilePath: cacheFilePath,

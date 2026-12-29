@@ -2,26 +2,28 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:local_manga_ocr/local_manga_ocr.dart';
 import 'package:mekuru/features/manga/data/services/ocr_background_worker.dart';
+import 'package:mekuru/features/manga/data/services/ocr_failure.dart';
+import 'package:mekuru/features/settings/data/services/ocr_server_config.dart'
+    show ocrCustomServerSecretStore;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:workmanager_platform_interface/workmanager_platform_interface.dart';
 
+import '../../../../shared/fake_workmanager.dart';
+import '../../../../shared/loopback_http.dart';
 import '../../../../shared/self_signed_cert.dart';
 
-class _FakeWorkmanagerPlatform extends WorkmanagerPlatform {
-  final List<String> cancelledTags = <String>[];
-
-  @override
-  Future<void> cancelByTag(String tag) async {
-    cancelledTags.add(tag);
-  }
-}
-
 void main() {
+  late FakeWorkmanager workmanager;
+  setUp(() => WorkmanagerPlatform.instance = workmanager = FakeWorkmanager());
+
   group('OcrProgress', () {
     test('toJson and fromJson round-trip', () {
       const progress = OcrProgress(
@@ -194,19 +196,6 @@ void main() {
   });
 
   group('stop requests', () {
-    late WorkmanagerPlatform originalWorkmanagerPlatform;
-    late _FakeWorkmanagerPlatform fakeWorkmanagerPlatform;
-
-    setUp(() {
-      originalWorkmanagerPlatform = WorkmanagerPlatform.instance;
-      fakeWorkmanagerPlatform = _FakeWorkmanagerPlatform();
-      WorkmanagerPlatform.instance = fakeWorkmanagerPlatform;
-    });
-
-    tearDown(() {
-      WorkmanagerPlatform.instance = originalWorkmanagerPlatform;
-    });
-
     test('cancelOcrTask records a paused stop request', () async {
       SharedPreferences.setMockInitialValues({
         '${ocrProgressKeyPrefix}42': const OcrProgress(
@@ -225,7 +214,7 @@ void main() {
       expect(progress.total, 10);
       expect(progress.status, OcrStatus.cancelled);
       expect(await loadOcrStopRequest(42), OcrStopRequest.paused);
-      expect(fakeWorkmanagerPlatform.cancelledTags, ['${ocrTaskTagPrefix}42']);
+      expect(workmanager.cancelled, ['${ocrTaskTagPrefix}42']);
     });
 
     test('on iOS pausing and clearing never reach WorkManager', () async {
@@ -239,7 +228,7 @@ void main() {
       await clearOcrTaskState(42);
       expect(await loadOcrStopRequest(42), OcrStopRequest.deleted);
 
-      expect(fakeWorkmanagerPlatform.cancelledTags, isEmpty);
+      expect(workmanager.cancelled, isEmpty);
     });
 
     test(
@@ -262,11 +251,190 @@ void main() {
         expect(progress.total, 0);
         expect(progress.status, OcrStatus.idle);
         expect(await loadOcrStopRequest(42), OcrStopRequest.deleted);
-        expect(fakeWorkmanagerPlatform.cancelledTags, [
-          '${ocrTaskTagPrefix}42',
-        ]);
+        expect(workmanager.cancelled, ['${ocrTaskTagPrefix}42']);
       },
     );
+  });
+
+  group('a scan as a job', () {
+    late Directory dir;
+    // How many pages the server was sent, and what it answers.
+    var sent = 0;
+    var status = HttpStatus.ok;
+
+    /// A manga of three pages, of which the first [read] have been read.
+    Future<void> schedule({int read = 0}) async {
+      final cacheFile = File(p.join(dir.path, 'pages_cache.json'));
+      await cacheFile.writeAsString(
+        json.encode({
+          'title': 'テスト漫画',
+          'imageDirPath': dir.path,
+          'pages': [
+            for (var i = 0; i < 3; i++)
+              {
+                'pageIndex': i,
+                'imageFileName': '$i.jpg',
+                'imgWidth': 100,
+                'imgHeight': 100,
+                'blocks': const [],
+                if (i < read) 'ocr': {'completed': true, 'source': 'remote'},
+              },
+          ],
+        }),
+      );
+      for (var i = 0; i < 3; i++) {
+        File(p.join(dir.path, '$i.jpg')).writeAsBytesSync([0xFF, 0xD8, i]);
+      }
+      await scheduleOcrTask(
+        bookId: 42,
+        cacheFilePath: cacheFile.path,
+        imageDir: dir.path,
+      );
+    }
+
+    Future<OcrProgress> progress() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      return OcrProgress.load(prefs, 42)!;
+    }
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      HttpOverrides.global = null;
+      dir = Directory.systemTemp.createTempSync('ocr_job_');
+      sent = 0;
+      status = HttpStatus.ok;
+      final server = await bindLoopback((request) async {
+        sent++;
+        await request.drain<void>();
+        request.response.statusCode = status;
+        request.response.write(
+          '{"img_width": 100, "img_height": 100, "blocks": []}',
+        );
+        await request.response.close();
+      });
+      SharedPreferences.setMockInitialValues({
+        ocrServerUrlKey: 'http://127.0.0.1:${server.port}',
+      });
+      FlutterSecureStorage.setMockInitialValues({});
+      await ocrCustomServerSecretStore.save('key');
+      addTearDown(() async {
+        await server.close(force: true);
+        dir.deleteSync(recursive: true);
+      });
+    });
+
+    test('carries the tag that a pause or a delete cancels, and so does the '
+        'watch of its run', () async {
+      await schedule();
+      await runWork(workmanager.registered.single);
+
+      expect(workmanager.registered.single.tag, '${ocrTaskTagPrefix}42');
+      expect(workmanager.watches.single.tag, '${ocrTaskTagPrefix}42');
+    });
+
+    test('reads only the pages that a run before it had not', () async {
+      await schedule(read: 1);
+
+      expect(await runWork(workmanager.registered.single), isTrue);
+
+      expect(sent, 2);
+      expect((await progress()).status, OcrStatus.completed);
+      // As when Android runs it once more.
+      expect(await runWork(workmanager.registered.single), isTrue);
+      expect(sent, 2);
+    });
+
+    test('sends nothing in another process than registered it, and leaves '
+        'that to a new run', () async {
+      await schedule();
+      final job = workmanager.registered.single;
+      final input = inputFromAnotherProcess(job.input);
+
+      expect(await runWorkerTask(job.task, input), isFalse);
+
+      expect(sent, 0);
+      expect((await progress()).status, OcrStatus.running);
+      expect(await runWork(workmanager.registered.last), isTrue);
+      expect(sent, 3);
+    });
+
+    test('is read in another process by the run itself when that cannot be '
+        'registered again', () async {
+      await schedule();
+      final job = workmanager.registered.single;
+      final input = inputFromAnotherProcess(job.input);
+      workmanager.onRegister = () async => throw StateError('refused');
+
+      expect(await runWorkerTask(job.task, input), isTrue);
+
+      expect(sent, 3);
+      expect((await progress()).status, OcrStatus.completed);
+    });
+
+    test('is over when it failed, and keeps saying why', () async {
+      await schedule();
+      status = HttpStatus.unauthorized;
+
+      // Repeating it would find that the scan has ended.
+      expect(await runWork(workmanager.registered.single), isTrue);
+
+      final failed = await progress();
+      expect(failed.status, OcrStatus.failed);
+      expect(failed.errorMessage, OcrFailure.authFailed.code());
+    });
+
+    group('with a lease', () {
+      setUp(() {
+        LocalMangaOcr.availableForTest = true;
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(LocalMangaOcr.channel, (call) async {
+          switch (call.method) {
+            case 'claimRemote':
+              return {'id': 'lease'};
+            case 'ensureRemoteLease':
+              throw PlatformException(code: 'job_stopped');
+          }
+          return null;
+        });
+        addTearDown(() {
+          LocalMangaOcr.availableForTest = null;
+          messenger.setMockMethodCallHandler(LocalMangaOcr.channel, null);
+        });
+      });
+
+      test('that a pause took from it stays paused, also when a job comes '
+          'late', () async {
+        await schedule();
+        final job = workmanager.registered.single;
+        await cancelOcrTask(42);
+
+        expect(await runWork(job), isTrue);
+
+        expect((await progress()).status, OcrStatus.cancelled);
+      });
+    });
+
+    for (final (what, stop, left) in [
+      ('paused', cancelOcrTask, OcrStatus.cancelled),
+      ('deleted', clearOcrTaskState, OcrStatus.idle),
+      // As a full restore does.
+      ('paused with all others', (_) => pauseRunningOcr(), OcrStatus.cancelled),
+    ]) {
+      test('that was $what is not begun again by a watch that comes '
+          'late', () async {
+        await schedule();
+        final job = workmanager.registered.single;
+        await stop(42);
+
+        expect(await runWatchOf(job), isTrue);
+        expect(await runWork(workmanager.registered.last), isTrue);
+
+        expect(sent, 0);
+        expect((await progress()).status, left);
+      });
+    }
   });
 
   group('iOS runs scans inside the app', () {
@@ -321,7 +489,7 @@ void main() {
       });
       final prefs = await SharedPreferences.getInstance();
 
-      await pauseRunningIosOcr();
+      await pauseRunningOcr();
 
       expect(OcrProgress.load(prefs, 7)!.status, OcrStatus.cancelled);
       expect(await loadOcrStopRequest(7), OcrStopRequest.paused);

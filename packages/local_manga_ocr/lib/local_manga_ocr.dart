@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 enum OcrBackend { onDevice, remote }
@@ -111,7 +112,11 @@ class OcrModelState {
 /// No account, server client, Firebase, or purchase dependency belongs here.
 class LocalMangaOcr {
   static const channel = MethodChannel('mekuru/local_manga_ocr');
-  static bool get available => Platform.isAndroid;
+  static bool get available => availableForTest ?? Platform.isAndroid;
+
+  /// For a test that stands in for the plugin with a mock of [channel].
+  @visibleForTesting
+  static bool? availableForTest;
 
   static Future<Map<String, dynamic>> _map(
     String method, [

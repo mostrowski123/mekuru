@@ -475,8 +475,13 @@ class FullBackupService implements FullBackupApi {
     } catch (_) {
       // No WorkManager here (tests) or nothing scheduled.
     }
-    // iOS runs scans inside this process, which a restore no longer ends.
-    await pauseRunningIosOcr();
+    // iOS runs scans inside this process, which a restore no longer ends. On
+    // Android the watch of one can come after all of that.
+    try {
+      await pauseRunningOcr();
+    } catch (error) {
+      debugPrint('[FULL_BACKUP] pausing scans failed: $error');
+    }
   }
 
   static String exportFileName(DateTime now) {
