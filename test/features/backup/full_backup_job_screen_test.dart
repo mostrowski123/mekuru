@@ -448,7 +448,7 @@ void main() {
       tester,
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      await pumpGate(tester, status: done());
+      final container = await pumpGate(tester, status: done());
 
       expect(find.text(l10n.backupFullNotSavedTitle), findsOneWidget);
       expect(
@@ -472,10 +472,13 @@ void main() {
       await tester.pump();
       await tester.runAsync(() async {
         await tester.tap(find.text(l10n.commonDelete));
-        while (zip.existsSync()) {
+        // Not only until the file is gone: the rest of it would come after the
+        // test, whose providers are gone then.
+        while (container.read(fullBackupJobProvider).blocksApp) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
       });
+      expect(zip.existsSync(), isFalse);
       await tester.pumpAndSettle();
       expect(find.text('the app').hitTestable(), findsOneWidget);
       debugDefaultTargetPlatformOverride = null;
