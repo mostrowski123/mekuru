@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/database/database_provider.dart';
@@ -19,6 +21,7 @@ class FakeServerClient extends StubServerClient {
   SyncException? pushFailure;
   SyncException? connectionFailure;
   final List<(Map<String, String>, RemoteProgress)> pushes = [];
+  int pushCalls = 0;
   int pullCalls = 0;
 
   @override
@@ -38,9 +41,34 @@ class FakeServerClient extends StubServerClient {
     Map<String, String> ids,
     RemoteProgress progress,
   ) async {
+    pushCalls++;
     final error = failure ?? pushFailure;
     if (error != null) throw error;
     pushes.add((ids, progress));
+  }
+}
+
+/// A server that takes a push and says nothing, until its client is closed.
+class SilentServerClient extends FakeServerClient {
+  final _asked = Completer<void>();
+  final _closed = Completer<void>();
+
+  Future<void> get asked => _asked.future;
+
+  @override
+  Future<void> pushProgress(
+    Map<String, String> ids,
+    RemoteProgress progress,
+  ) async {
+    pushCalls++;
+    if (!_asked.isCompleted) _asked.complete();
+    await _closed.future;
+    throw const SyncException(0, 'Connection closed');
+  }
+
+  @override
+  void dispose() {
+    if (!_closed.isCompleted) _closed.complete();
   }
 }
 
@@ -270,6 +298,9 @@ void main() {
     expect(unchanged.lastSyncedAt!.toUtc(), before);
   });
 
+  Future<void> correctAddress() =>
+      connections.updateConnection(connectionId, baseUrl: 'http://nas2');
+
   group('after a request never reaches the server', () {
     late Book book;
 
@@ -296,12 +327,56 @@ void main() {
       expect(await pushesAfterPageTurn(), 1);
     });
 
+    test('an edit of the server lifts the pause', () async {
+      await correctAddress();
+      expect(await pushesAfterPageTurn(), 1);
+    });
+
     test('opening the book still tries and lifts the pause', () async {
       await service.syncOnOpen(book);
       expect(client.pullCalls, 1);
 
       final pushed = client.pushes.length;
       expect(await pushesAfterPageTurn(), pushed + 1);
+    });
+  });
+
+  group('a request that an edit of the server cut off', () {
+    late SilentServerClient silent;
+
+    setUp(() {
+      silent = SilentServerClient();
+      service.dispose();
+      service = ProgressSyncService(
+        db: db,
+        connections: connections,
+        clientFactory: (connection) async =>
+            connection.baseUrl == 'http://nas' ? silent : client,
+        pushDebounce: const Duration(milliseconds: 5),
+      );
+    });
+
+    test('has Sync Now go on at the new address', () async {
+      for (var i = 0; i < 4; i++) {
+        await insertLinkedManga(lastReadAt: readAt);
+      }
+      final syncing = service.syncAll();
+      await silent.asked;
+      await correctAddress();
+      final result = await syncing;
+      expect((result.pushed, result.failed), (3, 1));
+      expect((silent.pushCalls, client.pushCalls), (1, 3));
+    });
+
+    test('keeps no page turned after it from being pushed', () async {
+      final book = await insertLinkedManga(lastReadAt: readAt);
+      service.schedulePush(book.id);
+      await silent.asked;
+      await correctAddress();
+      await pumpEventQueue();
+      service.schedulePush(book.id);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect((silent.pushCalls, client.pushCalls), (1, 1));
     });
   });
 
@@ -398,6 +473,55 @@ void main() {
     expect(result.pushed, 1);
     expect(result.failed, 0);
     expect(client.pushes, hasLength(1));
+  });
+
+  test('Sync Now asks a server that is away once, and goes on with the '
+      'others', () async {
+    client.pushFailure = const SyncException(0, 'PATCH …/read-progress');
+    for (var i = 0; i < 3; i++) {
+      await insertLinkedManga(lastReadAt: readAt);
+    }
+    // Has no place yet, so it isn't one that could not be sent.
+    await insertLinkedManga(cfi: '0', progress: 0, lastReadAt: readAt);
+    connectionId = await connections.create(
+      serverType: 'komga',
+      name: 'Office',
+      baseUrl: 'http://office',
+    );
+    await insertLinkedManga(lastReadAt: readAt);
+    final office = FakeServerClient();
+    service.dispose();
+    service = ProgressSyncService(
+      db: db,
+      connections: connections,
+      clientFactory: (connection) async =>
+          connection.id == connectionId ? office : client,
+    );
+
+    var result = await service.syncAll();
+    expect((result.pushed, result.failed), (1, 3));
+    expect(client.pushCalls, 1);
+
+    // What it answers is about one book, and says nothing of the next.
+    client.pushFailure = const SyncException(500, 'PATCH …/read-progress');
+    result = await service.syncAll();
+    expect((result.pushed, result.failed), (0, 3));
+    expect(client.pushCalls, 1 + 3);
+  });
+
+  test('a push after a page turn that fails is only logged', () async {
+    final logged = <String>[];
+    usageLogSinkOverride = (event, _, {required isWarning}) =>
+        logged.add(event);
+    addTearDown(() => usageLogSinkOverride = null);
+    final book = await insertLinkedManga(lastReadAt: readAt);
+    client.pushFailure = const SyncException(500, 'PATCH …/read-progress');
+
+    // Nobody waits for it: what it throws would fail the test.
+    service.schedulePush(book.id);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(logged, ['sync.progress_pushed']);
   });
 
   // Pushed (lastSyncedAt) after the last local read; the server echoes that

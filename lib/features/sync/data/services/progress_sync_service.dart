@@ -44,7 +44,8 @@ class ProgressSyncService {
 
   /// How long page-turn pushes to a connection pause after a request to it
   /// never reached the server (a home server while the phone is out, say).
-  /// Opening a book and Sync Now still try, and any answer lifts the pause.
+  /// Opening a book and Sync Now still try. Any answer lifts the pause, and so
+  /// does an edit of a connection.
   static const unreachablePause = Duration(minutes: 5);
   final DateTime Function() _now;
   final Map<int, DateTime> _unreachableUntil = {};
@@ -70,6 +71,7 @@ class ProgressSyncService {
         client.dispose();
       }
       _clients.clear();
+      _unreachableUntil.clear();
     });
   }
 
@@ -91,34 +93,36 @@ class ProgressSyncService {
   void schedulePush(int bookId) {
     if (_disposed || _openSyncs.contains(bookId)) return;
     _pushTimers[bookId]?.cancel();
-    _pushTimers[bookId] = Timer(pushDebounce, () {
+    _pushTimers[bookId] = Timer(pushDebounce, () async {
       _pushTimers.remove(bookId);
-      pushBook(bookId, skipIfUnreachable: true).catchError((Object e) {
+      try {
+        await pushBook(bookId, skipIfUnreachable: true);
+      } catch (e) {
         debugPrint('[Sync] push failed for book $bookId: $e');
-      });
+      }
     });
   }
 
   /// Push the book's current progress to its server, if linked and enabled.
-  Future<void> pushBook(int bookId, {bool skipIfUnreachable = false}) async {
+  /// False when nothing was sent, as for a book that has no place yet.
+  Future<bool> pushBook(int bookId, {bool skipIfUnreachable = false}) async {
     final book = await _bookById(bookId);
-    if (book == null) return;
-    final connectionId = book.serverConnectionId;
-    if (connectionId == null) return;
-    if (skipIfUnreachable && _pausedAsUnreachable(connectionId)) return;
+    final connectionId = book?.serverConnectionId;
+    if (book == null || connectionId == null) return false;
+    if (skipIfUnreachable && _pausedAsUnreachable(connectionId)) return false;
     final link = await _linkFor(book);
-    if (link == null) return;
     final progress = _localProgress(book);
-    if (progress == null) return;
+    if (link == null || progress == null) return false;
     // Success and failure are counted here so every caller (debounced write,
     // open-time reconcile, Sync Now) feeds the same rate.
     try {
       await link.client.pushProgress(link.ids, progress);
-      _noteReachability(connectionId);
+      _noteReachability(connectionId, link.client);
       await _markSynced(bookId);
       countUsage('sync.progress_pushed', attrs: {'format': book.bookType});
+      return true;
     } catch (e) {
-      _noteReachability(connectionId, e);
+      _noteReachability(connectionId, link.client, e);
       if (!await _unlinkIfGone(book, link, e)) {
         logFailure('sync.progress_pushed', e, attrs: _failureAttrs(book, e));
       }
@@ -142,7 +146,7 @@ class ProgressSyncService {
       final localAt = book.lastReadAt;
       final syncedAt = book.lastSyncedAt;
       final remote = await link.client.pullProgress(link.ids);
-      _noteReachability(book.serverConnectionId!);
+      _noteReachability(book.serverConnectionId!, link.client);
 
       // Remote wins only when strictly newer than both the last local read
       // and the last sync: a record this device pushed is stamped after
@@ -184,7 +188,9 @@ class ProgressSyncService {
       // secure-storage failure all just log; the next open retries.
       debugPrint('[Sync] syncOnOpen failed: $e');
       final connectionId = book.serverConnectionId;
-      if (connectionId != null) _noteReachability(connectionId, e);
+      if (connectionId != null) {
+        _noteReachability(connectionId, link?.client, e);
+      }
       if (link == null || !await _unlinkIfGone(book, link, e)) {
         logFailure('sync.open_sync', e, attrs: _failureAttrs(book, e));
       }
@@ -203,21 +209,28 @@ class ProgressSyncService {
   }
 
   /// Push every linked book of every enabled connection whose local state
-  /// is newer than its last sync. Returns (pushed, failed) counts.
+  /// is newer than its last sync. Returns how many were sent, and how many
+  /// could not be. A server that doesn't answer is asked no more: that can take
+  /// fifteen seconds for each book.
   Future<({int pushed, int failed})> syncAll() async {
     var pushed = 0;
     var failed = 0;
     final connections = await _connections.watchConnections().first;
     for (final connection in connections.where((c) => c.enabled)) {
       final books = await _connections.booksLinkedTo(connection.id);
+      var isAway = false;
       for (final book in books) {
         if (!_hasUnsyncedReading(book)) continue;
+        if (isAway) {
+          if (_localProgress(book) != null) failed++;
+          continue;
+        }
         try {
-          await pushBook(book.id);
-          pushed++;
+          if (await pushBook(book.id)) pushed++;
         } catch (e) {
           debugPrint('[Sync] syncAll push failed: $e');
           failed++;
+          isAway = _pausedAsUnreachable(connection.id);
         }
       }
     }
@@ -241,9 +254,15 @@ class ProgressSyncService {
     return until != null && _now().isBefore(until);
   }
 
-  /// A request that never reached the server starts the [unreachablePause];
-  /// any other outcome lifts it.
-  void _noteReachability(int connectionId, [Object? error]) {
+  /// A request of [client] that never reached the server starts the
+  /// [unreachablePause]; any other outcome lifts it. When an edit closed the
+  /// client meanwhile, that says nothing of the server.
+  void _noteReachability(
+    int connectionId,
+    ServerClient? client, [
+    Object? error,
+  ]) {
+    if (_clients[connectionId] != client) return;
     if (error is SyncException && error.isUnreachable) {
       _unreachableUntil[connectionId] = _now().add(unreachablePause);
     } else {
