@@ -4,6 +4,8 @@ library;
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +145,28 @@ Future<void> until(bool Function() condition) async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
   fail('Timed out');
+}
+
+/// The snack bar's text; null while there is none.
+Future<String?> message(WidgetTester tester) async {
+  await tester.pump();
+  final bars = tester.widgetList<SnackBar>(find.byType(SnackBar)).toList();
+  return bars.isEmpty ? null : (bars.last.content as Text).data;
+}
+
+/// Runs [body] as on an iPhone, where the app downloads by itself.
+Future<void> onIos(Future<void> Function() body) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+  const channel = MethodChannel('mekuru/background_work');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (_) async => null);
+  try {
+    await body();
+  } finally {
+    debugDefaultTargetPlatformOverride = null;
+    messenger.setMockMethodCallHandler(channel, null);
+  }
 }
 
 /// The titles of the books that are linked to [komga].

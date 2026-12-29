@@ -622,27 +622,28 @@ Future<void> downloadResumable(
 class InAppServerDownloads {
   InAppServerDownloads._();
 
-  static final _clients = <String, HttpClient>{};
+  static final _aborts = <String, void Function()>{};
   static final _cancelled = <String>{};
 
-  static void start(String key, HttpClient client) {
+  /// [abort] ends the requests of the download [key].
+  static void start(String key, void Function() abort) {
     _cancelled.remove(key);
-    _clients[key] = client;
+    _aborts[key] = abort;
   }
 
-  static void finish(String key) => _clients.remove(key);
+  static void finish(String key) => _aborts.remove(key);
 
   /// Whether [key] ended because it was cancelled.
   static bool wasCancelled(String key) => _cancelled.contains(key);
 
   /// Abort the download [key], if it is running.
   static void cancel(String key) {
-    final client = _clients.remove(key);
-    if (client == null) return;
+    final abort = _aborts.remove(key);
+    if (abort == null) return;
     _cancelled.add(key);
-    client.close(force: true);
+    abort();
   }
 
   /// Abort every running in-app download.
-  static void cancelAll() => [..._clients.keys].forEach(cancel);
+  static void cancelAll() => [..._aborts.keys].forEach(cancel);
 }

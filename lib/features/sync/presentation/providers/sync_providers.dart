@@ -326,6 +326,12 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
     Map<String, dynamic> input,
   ) {
     final workId = 'download:$key';
+    HttpClient? client;
+    final stopped = Completer<void>();
+    InAppServerDownloads.start(key, () {
+      client?.close(force: true);
+      stopped.complete();
+    });
     BackgroundWork.instance.start(
       workId,
       BackgroundJobKind.download,
@@ -336,36 +342,31 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
       // (_stopFollowing).
       var done = false;
       try {
-        for (var attempt = 0; ; attempt++) {
-          final client = serverIoClient(
+        for (var attempt = 0; !stopped.isCompleted; attempt++) {
+          client = serverIoClient(
             input['baseUrl'] as String,
             allowSelfSigned: input['allowSelfSigned'] as bool? ?? false,
           );
-          InAppServerDownloads.start(key, client);
           final over = await runServerDownloadWork(input, client: client);
-          InAppServerDownloads.finish(key);
-          if (InAppServerDownloads.wasCancelled(key)) {
-            final status = await dir.readStatus();
-            if (status != null &&
-                status.state != ServerDownloadWorkState.done) {
-              await dir.writeStatus(
-                status.failedWith(serverDownloadStoppedError),
-              );
-            }
-            return;
-          }
-          if (over) {
+          if (over && !stopped.isCompleted) {
             done =
                 (await dir.readStatus())?.state == ServerDownloadWorkState.done;
             return;
           }
-          await Future<void>.delayed(
-            Duration(seconds: 2 << attempt.clamp(0, 5)),
-          );
+          // A stop ends the wait too.
+          await Future.any([
+            stopped.future,
+            Future<void>.delayed(Duration(seconds: 2 << attempt.clamp(0, 5))),
+          ]);
+        }
+        final status = await dir.readStatus();
+        if (status != null && status.state != ServerDownloadWorkState.done) {
+          await dir.writeStatus(status.failedWith(serverDownloadStoppedError));
         }
       } catch (_) {
         // The folder went away (full restore); nothing left to record.
       } finally {
+        InAppServerDownloads.finish(key);
         if (!done) BackgroundWork.instance.finish(workId);
       }
     }());

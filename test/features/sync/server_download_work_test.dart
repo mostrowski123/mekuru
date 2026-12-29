@@ -380,7 +380,7 @@ void main() {
 
   test('InAppServerDownloads.cancel stops one download and marks it', () {
     final client = HttpClient();
-    InAppServerDownloads.start('b1', client);
+    InAppServerDownloads.start('b1', () => client.close(force: true));
     InAppServerDownloads.cancel('b1');
     expect(InAppServerDownloads.wasCancelled('b1'), isTrue);
     // A closed client refuses new requests.
@@ -389,7 +389,7 @@ void main() {
       throwsStateError,
     );
     // Starting the key again clears the mark; cancelling nothing is a no-op.
-    InAppServerDownloads.start('b1', HttpClient());
+    InAppServerDownloads.start('b1', () {});
     expect(InAppServerDownloads.wasCancelled('b1'), isFalse);
     InAppServerDownloads.finish('b1');
     InAppServerDownloads.cancel('b1');

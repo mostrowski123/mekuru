@@ -223,7 +223,7 @@ class FreeBookDownloadNotifier extends Notifier<Map<String, double>> {
         .update((failures) => {...failures}..remove(key));
     final workId = 'download:$key';
     final client = HttpClient();
-    InAppServerDownloads.start(key, client);
+    InAppServerDownloads.start(key, () => client.close(force: true));
     // iOS or the user ended the background task, which the user is told;
     // a full restore also cancels, silently, as the app then restarts.
     var stoppedByUser = false;
