@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:mekuru/core/database/database_provider.dart';
@@ -9,6 +10,7 @@ import 'package:mekuru/core/services/background_work.dart';
 import 'package:mekuru/core/services/server_http_client.dart';
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/services/watched_job.dart';
+import 'package:mekuru/core/utils/file_fingerprint.dart';
 import 'package:mekuru/features/library/presentation/providers/library_providers.dart';
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/manga/presentation/widgets/scanned_pdf_notice.dart';
@@ -201,7 +203,12 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
   Future<void> resumeBackgroundDownloads() async {
     // Host-side tests have no app support directory.
     if (!Platform.isAndroid && !Platform.isIOS) return;
-    final root = Directory(await _downloadsRoot());
+    await resumeDownloadsIn(await _downloadsRoot());
+  }
+
+  @visibleForTesting
+  Future<void> resumeDownloadsIn(String path) async {
+    final root = Directory(path);
     if (!await root.exists()) return;
     await for (final entity in root.list()) {
       if (entity is! Directory) continue;
@@ -491,7 +498,8 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
       final job = await dir.readJob();
       if (job != null && ref.mounted) {
         await _importFile(
-          dir.filePath(job.fileName),
+          dir,
+          job.fileName,
           job.meta,
           onProgress: switch (longWork) {
             LongWork.systemJob => null,
@@ -548,45 +556,65 @@ class ServerDownloadNotifier extends Notifier<Map<String, double>> {
     }
   }
 
-  /// Import the downloaded file at [path] through the normal pipeline and
+  /// Import the file downloaded in [dir] through the normal pipeline and
   /// link the new row to the server described by [meta]. [onProgress] gets
   /// the import's progress where the importer reports it (CBZ, PDF), and
   /// 1.0 once the book is in the library.
   Future<void> _importFile(
-    String path,
+    ServerDownloadWorkDir dir,
+    String fileName,
     Map<String, dynamic> meta, {
     void Function(double progress)? onProgress,
   }) async {
+    final path = dir.filePath(fileName);
     final serverType = meta['serverType'] as String;
+    final connectionId = meta['connectionId'] as int;
+    final ids = (meta['ids'] as Map<String, dynamic>).cast<String, String>();
     // Jobs queued before the title was kept in the meta are named after it.
     final title = meta['title'] as String? ?? p.basenameWithoutExtension(path);
     try {
       final repo = ref.read(bookRepositoryProvider);
-      final imported = await switch (RemoteBookFormat.values.byName(
-        meta['format'] as String,
-      )) {
-        RemoteBookFormat.epub => repo.importEpub(path),
-        RemoteBookFormat.imageArchive =>
-          repo
-              .importCbz(path, title: title, onProgress: onProgress)
-              .then((cbz) => cbz.book),
-        RemoteBookFormat.pdf =>
-          repo
-              .importPdf(path, title: title, onProgress: onProgress)
-              .then(explainIfScanned),
-      };
+      final connections = ref.read(serverConnectionRepositoryProvider);
+      // Mekuru can be closed after an import but before the download's folder is
+      // gone. Only since the tap: the user can have had the book before, and
+      // have downloaded it anyway. By the second, as the library keeps its
+      // dates.
+      Future<Book?> importedBefore() async {
+        final since = dir.chosenAt;
+        final linked = await connections.findLinkedBook(
+          connectionId,
+          ids,
+          addedSince: since,
+        );
+        if (linked != null) return linked;
+        final same = await repo.getBookByFingerprint(
+          await fileFingerprint(path),
+          addedSince: since,
+        );
+        return same?.serverConnectionId == null ? same : null;
+      }
+
+      final Book imported =
+          await importedBefore() ??
+          await switch (RemoteBookFormat.values.byName(
+            meta['format'] as String,
+          )) {
+            RemoteBookFormat.epub => repo.importEpub(path),
+            RemoteBookFormat.imageArchive =>
+              repo
+                  .importCbz(path, title: title, onProgress: onProgress)
+                  .then((cbz) => cbz.book),
+            RemoteBookFormat.pdf =>
+              repo
+                  .importPdf(path, title: title, onProgress: onProgress)
+                  .then(explainIfScanned),
+          };
       // Re-applies any pending backup data (restores progress/bookmarks for
       // books re-downloaded after a restore).
       await ref
           .read(bookImportProvider.notifier)
           .applyPendingBackupData(imported);
-      await ref
-          .read(serverConnectionRepositoryProvider)
-          .linkBook(
-            imported.id,
-            meta['connectionId'] as int,
-            (meta['ids'] as Map<String, dynamic>).cast<String, String>(),
-          );
+      await connections.linkBook(imported.id, connectionId, ids);
       // Done, also for the EPUB importer, which reports no progress.
       onProgress?.call(1.0);
       logUsage(

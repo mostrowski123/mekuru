@@ -161,10 +161,20 @@ class BookRepository {
 
   /// The book imported from the file with [fingerprint]
   /// ([Books.sourceFingerprint]), if it is still in the library: the one read
-  /// last when the user added it twice.
-  Future<Book?> getBookByFingerprint(String fingerprint) =>
+  /// last when the user added it twice. With [addedSince] only one that was added
+  /// from then on.
+  Future<Book?> getBookByFingerprint(
+    String fingerprint, {
+    DateTime? addedSince,
+  }) =>
       (_db.select(_db.books)
-            ..where((t) => t.sourceFingerprint.equals(fingerprint))
+            ..where(
+              (t) =>
+                  t.sourceFingerprint.equals(fingerprint) &
+                  (addedSince == null
+                      ? const Constant(true)
+                      : t.dateAdded.isBiggerOrEqualValue(addedSince)),
+            )
             ..orderBy([(t) => OrderingTerm.desc(t.lastReadAt)])
             ..limit(1))
           .getSingleOrNull();

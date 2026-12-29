@@ -24,7 +24,8 @@ const serverDownloadTaskName = 'mekuru.server_download';
 /// Tag on every such task, so a full restore can cancel them all.
 const serverDownloadWorkTag = 'server_download';
 
-/// Folder-name prefix of download folders under `server_downloads/`.
+/// Folder-name prefix of download folders under `server_downloads/`. The time
+/// in microseconds follows it ([ServerDownloadWorkDir.chosenAt]).
 const serverDownloadJobDirPrefix = 'job_';
 
 /// [ServerDownloadWorkStatus.error] of a download the user (or iOS) stopped.
@@ -211,6 +212,11 @@ class ServerDownloadWorkDir {
   final String path;
 
   const ServerDownloadWorkDir(this.path);
+
+  /// When the download was chosen, by the name of its folder.
+  DateTime get chosenAt => DateTime.fromMicrosecondsSinceEpoch(
+    int.parse(p.basename(path).substring(serverDownloadJobDirPrefix.length)),
+  );
 
   File get _jobFile => File(p.join(path, 'job.json'));
   File get _statusFile => File(p.join(path, 'status.json'));

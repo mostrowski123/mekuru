@@ -102,14 +102,25 @@ class ServerConnectionRepository {
   )..where((t) => t.serverConnectionId.equals(connectionId))).get();
 
   /// The local book already linked to the server book identified by [ids],
-  /// or null. Identity is the primary remote id.
+  /// or null. Identity is the primary remote id. Several can be linked to the
+  /// same one; with [addedSince] only a book that was added from then on counts.
   Future<Book?> findLinkedBook(
     int connectionId,
-    Map<String, String> ids,
-  ) async {
+    Map<String, String> ids, {
+    DateTime? addedSince,
+  }) async {
     final primary = primaryRemoteId(ids);
     if (primary == null) return null;
-    for (final book in await booksLinkedTo(connectionId)) {
+    final linked =
+        await (_db.select(_db.books)..where(
+              (t) =>
+                  t.serverConnectionId.equals(connectionId) &
+                  (addedSince == null
+                      ? const Constant(true)
+                      : t.dateAdded.isBiggerOrEqualValue(addedSince)),
+            ))
+            .get();
+    for (final book in linked) {
       final stored = decodeRemoteIds(book.remoteIds);
       if (stored != null && primaryRemoteId(stored) == primary) return book;
     }
