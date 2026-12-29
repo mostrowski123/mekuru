@@ -78,7 +78,7 @@ You can follow the scan in several places:
 
 ![Manga reader with a panel that shows the progress of the scan](../screenshots/library-ocr-progress-overlay.jpg)
 
-The scan keeps running in the background when you leave Mekuru.
+The scan keeps running in the background when you leave Mekuru. On Android 11 and later, it also goes on when you close Mekuru.
 
 - **Pause** stops the scan and saves its progress. Tap **Resume** in the **Recognize text** sheet to go on.
 - **Cancel scan** stops the scan for good. Pages that are already done keep their text.
@@ -91,7 +91,7 @@ Mekuru pauses a scan by itself when:
 - the battery is below 15% and the phone is not charging.
 - you chose **Only while charging** and unplugged the phone.
 
-Android can also stop long background work for a while. The scan then shows **Queued** and goes on by itself later. If the phone restarts, or Android closes Mekuru, the scan is paused. Your progress is saved: open the **Recognize text** sheet and tap **Resume**.
+Android can also stop long background work for a while. The scan then shows **Queued** and goes on by itself later. If the phone restarts, or Android itself closes Mekuru, the scan is paused. On Android 10 and earlier, it is also paused when you close Mekuru. Your progress is saved: open the **Recognize text** sheet and tap **Resume**.
 
 ### On iPhone and iPad
 
