@@ -2,7 +2,7 @@ package moe.matthew.mekuru.ocr
 
 import android.content.Context
 import android.os.Build
-import androidx.work.Worker
+import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.io.File
@@ -124,7 +124,7 @@ class ModelPack(private val context: Context) {
     private val root = File(context.noBackupFilesDir, "local_manga_ocr")
     val staging = File(root, version + ".partial")
     val installedDirectory = File(root, version)
-    private val statusFile = File(root, "download.json")
+    val download = DownloadRecord(File(root, "download.json"))
     init {
         val previous=File(root,version+".previous")
         if(!installedDirectory.exists() && previous.exists()) previous.renameTo(installedDirectory)
@@ -140,9 +140,7 @@ class ModelPack(private val context: Context) {
         }
     }
     fun state(): JSONObject = OcrWrites.lock.withLock {
-        val state = if (statusFile.isFile) {
-            try { JSONObject(statusFile.readText()) } catch (_: Exception) { JSONObject() }
-        } else JSONObject()
+        val state = download.read()
         val ready = installed()
         if (ready) state.put("status", "installed")
         state.put("installed", ready).put("supported", supported)
@@ -150,17 +148,8 @@ class ModelPack(private val context: Context) {
             .put("downloadedBytes", if (ready) files.sumOf { it.bytes }
                 else files.sumOf { File(staging, it.name).length().coerceAtMost(it.bytes) })
     }
-    fun status(status: String, error: String? = null,downloadId: String? = null) = OcrWrites.lock.withLock {
-        val value = JSONObject().put("status", status)
-        val owner=downloadId ?: if(statusFile.isFile) {
-            try { JSONObject(statusFile.readText()).stringOrNull("downloadId") } catch(_: Exception) { null }
-        } else null
-        if(owner!=null) value.put("downloadId",owner)
-        if (error != null) value.put("error", error)
-        OcrWrites.atomic(statusFile, value.toString())
-    }
-    fun install() = OcrWrites.lock.withLock {
-        check(state().optString("status") != "cancelled") { "download_cancelled" }
+    fun install(downloadId: String?) = OcrWrites.lock.withLock {
+        check(download.isWanted(downloadId)) { "download_cancelled" }
         for (spec in files) {
             val file = File(staging, spec.name)
             check(file.length() == spec.bytes && sha256(file) == spec.sha256) { "model_corrupt" }
@@ -175,42 +164,38 @@ class ModelPack(private val context: Context) {
             error("model_install_failed")
         }
         previous.deleteRecursively()
-        status("installed")
+        download.report(downloadId, "installed")
     }
     fun remove() = OcrWrites.lock.withLock {
         check(!OcrRuntime.hasModelLease()) { "model_busy" }
-        check(state().optString("status") !in setOf("queued","downloading","verifying")) { "download_busy" }
+        check(state().optString("status") !in DownloadRecord.active) { "download_busy" }
         installedDirectory.deleteRecursively()
         staging.deleteRecursively()
-        status("missing")
     }
 }
 
-class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
-    private val network = ModelDownloadNetwork(context, inputData.getBoolean("allowMobileData", false))
+class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : WatchedWorker(context, parameters) {
+    private val allowMobileData = inputData.getBoolean("allowMobileData", false)
+    private val network = ModelDownloadNetwork(context, allowMobileData)
     private val transfer = ModelTransfer(network::open)
+    private val downloadId = inputData.getString("downloadId")
     override fun onStopped() {
         transfer.interrupt()
         OcrRuntime.initialize(applicationContext)
-        val state=OcrRuntime.models.state()
-        if(state.optString("downloadId")==id.toString() && state.optString("status") in
-            setOf("queued","downloading","verifying")) OcrRuntime.models.status("paused")
+        // Android runs it again by itself, after a lost network as soon as there is one.
+        val lostWifi=!allowMobileData && Build.VERSION.SDK_INT>=31 &&
+            stopReason==WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY
+        if(isOurs) OcrRuntime.models.download.report(downloadId,"queued",if(lostWifi) "wifi_required" else null)
         super.onStopped()
     }
-    override fun doWork(): Result = synchronized(transferLock) {
-        if(isStopped) return@synchronized Result.success()
-        perform()
-    }
-    private fun perform(): Result {
-        OcrRuntime.initialize(applicationContext)
+    override fun perform(): Result {
         val pack = OcrRuntime.models
+        val download = pack.download
         if (pack.installed()) return Result.success()
         val started = System.currentTimeMillis()
-        fun cancelled() = isStopped || pack.state().optString("status") == "cancelled" ||
-            pack.state().optString("downloadId")!=id.toString()
+        fun cancelled() = isStopped || !download.isWanted(downloadId)
         return try {
-            if (cancelled()) return Result.success()
-            pack.status("downloading")
+            if (isStopped || !download.report(downloadId, "downloading")) return Result.success()
             // cancelled() re-reads download.json; once a second is plenty for a 64 KB loop.
             var checkedAt = 0L
             fun stopped(): Boolean {
@@ -221,23 +206,17 @@ class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Work
                 return cancelled()
             }
             for (spec in pack.files) transfer.download(spec, File(pack.staging, spec.name), ::stopped)
-            if (cancelled()) return Result.success()
-            pack.status("verifying")
-            pack.install()
+            if (isStopped || !download.report(downloadId, "verifying")) return Result.success()
+            pack.install(downloadId)
             Result.success()
         } catch (_: CancellationException) {
             if (cancelled()) Result.success() else {
-                pack.status("queued"); Result.retry()
+                download.report(downloadId, "queued"); Result.retry()
             }
         } catch (error: Exception) {
             if (cancelled()) Result.success() else if (error.message == "wifi_required") {
-                pack.status("queued", "wifi_required"); Result.retry()
-            } else if (runAttemptCount < 3 &&
-                error.message != "insufficient_storage") {
-                pack.status("queued", reason(error)); Result.retry()
-            } else {
-                pack.status("failed", reason(error)); Result.failure()
-            }
+                download.report(downloadId, "queued", "wifi_required"); Result.retry()
+            } else if (download.fail(downloadId, reason(error))) Result.retry() else Result.failure()
         }
     }
 
@@ -247,5 +226,4 @@ class ModelDownloadWorker(context: Context, parameters: WorkerParameters) : Work
         is java.net.UnknownHostException, is javax.net.ssl.SSLException -> "network_error"
         else -> error.message
     }
-    companion object { private val transferLock=Any() }
 }

@@ -1,10 +1,19 @@
 package moe.matthew.mekuru.ocr
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+
+/** Why the last processes of this app ended, the newest first. Empty before Android 11,
+ * which doesn't say, and on phones that throw when they are asked. */
+fun processExits(context: Context): List<ApplicationExitInfo> =
+    if(Build.VERSION.SDK_INT<30) emptyList() else try {
+        context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null,0,0)
+    } catch(_: RuntimeException) { emptyList() }
 
 /** Opt-in troubleshooting. No book text, paths, account data, or uploads. */
 object OcrDiagnostics {
@@ -13,12 +22,10 @@ object OcrDiagnostics {
         val manager=context.getSystemService(ActivityManager::class.java)
         val memory=ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
         val exits=JSONArray()
-        if(Build.VERSION.SDK_INT>=30) {
-            for(exit in manager.getHistoricalProcessExitReasons(context.packageName,0,5)) {
-                exits.put(JSONObject().put("timestamp",exit.timestamp).put("reason",exit.reason)
-                    .put("status",exit.status).put("pssKb",exit.pss).put("rssKb",exit.rss)
-                    .put("description",exit.description))
-            }
+        for(exit in processExits(context).take(5)) {
+            exits.put(JSONObject().put("timestamp",exit.timestamp).put("reason",exit.reason)
+                .put("status",exit.status).put("pssKb",exit.pss).put("rssKb",exit.rss)
+                .put("description",exit.description))
         }
         val latest=File(context.noBackupFilesDir,"local_manga_ocr/last-diagnostics.json")
         return JSONObject().put("device",Build.MANUFACTURER+" "+Build.MODEL)

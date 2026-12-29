@@ -1,7 +1,6 @@
 package moe.matthew.mekuru
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,6 +24,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import moe.matthew.mekuru.ocr.Avif
+import moe.matthew.mekuru.ocr.processExits
 import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -218,18 +218,8 @@ class MainActivity : FlutterActivity() {
         // answer.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PROCESS_EXIT_CHANNEL_NAME)
             .setMethodCallHandler { _, result ->
-                if (processExitReported || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                    result.success(null)
-                    return@setMethodCallHandler
-                }
+                val exit = if (processExitReported) null else processExits(this).firstOrNull()
                 processExitReported = true
-                val exit = try {
-                    getSystemService(ActivityManager::class.java)
-                        ?.getHistoricalProcessExitReasons(packageName, 0, 1)
-                        ?.firstOrNull()
-                } catch (e: Exception) {
-                    null
-                }
                 result.success(exit?.let { mapOf("reason" to it.reason, "importance" to it.importance) })
             }
     }

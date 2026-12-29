@@ -1,11 +1,12 @@
 package moe.matthew.mekuru.ocr
 
+import android.app.ApplicationExitInfo
+import android.app.NotificationManager
 import android.content.Context
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
+import androidx.work.*
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.withLock
 
@@ -25,21 +26,49 @@ object OcrRuntime {
         context=ctx.applicationContext
         store=OcrStore(File(context.filesDir,"local_manga_ocr/jobs"))
         models=ModelPack(context)
-        val waiting=store.recover()
+        // Of a run that the last process took down. The next one shows it again.
+        context.getSystemService(NotificationManager::class.java).cancel(OcrJobWorker.NOTIFICATION)
+        val waiting=store.recover(::endedByUser)
         initialized=true
-        // KEEP: only when no run is pending, i.e. the work was cancelled or never enqueued.
-        if(waiting) enqueue(ExistingWorkPolicy.KEEP)
+        if(waiting) enqueueScan(ExistingWorkPolicy.REPLACE)
+        if(models.state().optString("status") in DownloadRecord.unfinished) enqueueDownload()
     }
+    private fun endedByUser(writtenAt: Long)=endedByUser(
+        processExits(context).map { ProcessExit(it.processName,it.timestamp,it.reason) },context.packageName,writtenAt)
     /** Set while the device speed test holds an engine: downloads, removal and
      * jobs then wait for it exactly as they wait for a running job. */
     @Volatile var benchmarking=false
     fun hasModelLease()=workerRunning.get() || currentId!=null || benchmarking
     /** APPEND: a start that lands while a worker is finishing runs after it. No
      * expedited work: below API 31 that would bring back a foreground service. */
-    fun startWorker() { enqueue(ExistingWorkPolicy.APPEND_OR_REPLACE).result.get() }
-    private fun enqueue(policy: ExistingWorkPolicy) = WorkManager.getInstance(context)
-        .enqueueUniqueWork(JOBS,policy,OneTimeWorkRequestBuilder<OcrJobWorker>().build())
+    fun startWorker() { enqueueScan(ExistingWorkPolicy.APPEND_OR_REPLACE).result.get() }
+    /** LINEAR: Android ends a run after ten minutes, and the pause that WorkManager then
+     * counts from the start is long over. Doubled each time, it would outgrow a long scan. */
+    private fun enqueueScan(policy: ExistingWorkPolicy) = WorkManager.getInstance(context)
+        .enqueueUniqueWork(JOBS,policy,WatchedWorker.request<OcrJobWorker>()
+            .setBackoffCriteria(BackoffPolicy.LINEAR,30,TimeUnit.SECONDS).build())
+    fun startDownload(allowMobileData: Boolean) {
+        models.download.begin(allowMobileData)
+        enqueueDownload().result.get()
+    }
+    /** Registers the download that is saved. */
+    private fun enqueueDownload(): Operation {
+        val download=models.download
+        val saved=download.read()
+        return WorkManager.getInstance(context).enqueueUniqueWork(DOWNLOAD,ExistingWorkPolicy.REPLACE,
+            WatchedWorker.request<ModelDownloadWorker>()
+                .setInputData(workDataOf("downloadId" to saved.optString("downloadId"),
+                    "allowMobileData" to saved.optBoolean("allowMobileData")))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,download.pauseSeconds(),TimeUnit.SECONDS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(download.network()).build()).build())
+    }
+    fun cancelDownload() {
+        models.download.forget()
+        WorkManager.getInstance(context).cancelUniqueWork(DOWNLOAD).result.get()
+    }
+    fun removeModels() { models.remove(); cancelDownload() }
     private const val JOBS="mekuru_local_ocr_jobs"
+    private const val DOWNLOAD="mekuru_local_ocr_models"
     fun requestStop(id: String,cancel: Boolean) = OcrWrites.lock.withLock {
         val job=store.read(id)
         val status=job.getString("status")
@@ -52,7 +81,9 @@ object OcrRuntime {
             engine?.cancel()
         } else store.transition(id,if(cancel) "cancelled" else "paused")
     }
+    /** Ends all work for a restore, which then cancels what WorkManager has. */
     fun quiesce() {
+        if(models.state().optString("status") in DownloadRecord.unfinished) cancelDownload()
         for(job in store.all().filter { it.optString("backend")=="remote" && it.getString("status") in OcrStore.active }) {
             store.transition(job.getString("id"),"paused","interrupted")
         }
@@ -72,3 +103,14 @@ object OcrRuntime {
         return file
     }
 }
+
+class ProcessExit(val process: String?,val at: Long,val reason: Int)
+
+/** Whether the user ended the run of a scan whose journal was last written at [writtenAt],
+ * by swiping Mekuru away or updating it: it then goes on. After a crash or a kill for lack
+ * of memory it would only do the same again. The process that ran it is the first [process]
+ * to end after that write. There is none when the phone restarted, as Android doesn't
+ * record that. [exits] are the newest first. */
+fun endedByUser(exits: List<ProcessExit>,process: String,writtenAt: Long)=
+    exits.lastOrNull { it.process==process && it.at>=writtenAt }?.reason in
+        setOf(ApplicationExitInfo.REASON_USER_REQUESTED,ApplicationExitInfo.REASON_PACKAGE_UPDATED)

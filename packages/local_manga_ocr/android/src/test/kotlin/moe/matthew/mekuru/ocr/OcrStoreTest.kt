@@ -6,6 +6,7 @@ import org.junit.*
 import org.junit.Assert.*
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -24,11 +25,19 @@ class OcrStoreTest {
         store=OcrStore(File(root,"jobs"))
     }
     @After fun cleanup() { root.deleteRecursively() }
-    private fun create(replace: Boolean=false,pages: List<Int> = listOf(0,1,2,3)) =
+    private fun create(replace: Boolean=false,pages: List<Int> = listOf(0,1,2,3),backend: String="onDevice") =
         store.create(JSONObject().put("bookId",1).put("title","Test")
-            .put("cachePath",cache.path).put("pages",JSONArray(pages)).put("replace",replace),"model-v1")
+            .put("cachePath",cache.path).put("pages",JSONArray(pages)).put("replace",replace),"model-v1",backend)
     private fun start(job: JSONObject): String {
         val id=job.getString("id"); store.transition(id,"preparing"); store.transition(id,"running"); return id
+    }
+    /** Runs the job to its end, and says which pages it read. */
+    private fun pagesRead(id: String): List<Int> {
+        val read=mutableListOf<Int>()
+        OcrRunner(store,id).run { _,page,_,_ ->
+            read.add(page.getInt("pageIndex")); OcrPageOutput(JSONArray(),"next")
+        }
+        return read
     }
     @Test fun regionProgressResetsForEachPageAndStopsAfterCancellation() {
         val id=start(create())
@@ -70,6 +79,26 @@ class OcrStoreTest {
         assertEquals("done",job.getJSONObject("outcomes").getString("0"))
         assertFalse(job.getJSONObject("outcomes").has("1"))
     }
+    @Test fun aRunThatAndroidEndsInsideAPageGoesBackToTheQueue() {
+        val id=create().getString("id")
+        // What comes out of the engine once onStopped has cancelled it.
+        for(error in listOf(CancellationException("stopped"),OcrPause("runtime_error"))) {
+            var ended=false
+            OcrRunner(store,id).run({ if(ended) throw OcrPause("deferred") }) { _,_,_,_ -> ended=true; throw error }
+            assertEquals("queued",store.read(id).getString("status"))
+        }
+    }
+    @Test fun aFailedEngineIsNamedUnlessTheChecksKnowTheReason() {
+        for((found,reason) in listOf(null to "runtime_error","low_memory" to "low_memory")) {
+            val id=create().getString("id")
+            var failed=false
+            OcrRunner(store,id).run({ if(failed && found!=null) throw OcrPause(found) }) { _,_,_,_ ->
+                failed=true; throw OcrPause("runtime_error")
+            }
+            assertEquals("paused",store.read(id).getString("status"))
+            assertEquals(reason,store.read(id).getString("reason"))
+        }
+    }
     @Test fun requeueLeavesAUserPauseAlone() {
         val id=start(create())
         store.transition(id,"pausing")
@@ -79,13 +108,12 @@ class OcrStoreTest {
     @Test fun recoverKeepsQueuedJobsForTheWorker() {
         val id=create().getString("id")
         store=OcrStore(File(root,"jobs"))
-        assertTrue(store.recover())
+        assertTrue(store.recover { throw AssertionError("No run was interrupted") })
         assertEquals("queued",store.read(id).getString("status"))
     }
     @Test fun leaseThatDiedBeforeItRanIsInterruptedNotQueued() {
         // No worker takes a lease from the queue, and queued it kept the book busy.
-        val id=store.create(JSONObject().put("bookId",1).put("cachePath",cache.path)
-            .put("pages",JSONArray(listOf(0,1))),"remote","remote").getString("id")
+        val id=create(backend="remote").getString("id")
         store=OcrStore(File(root,"jobs"))
         assertFalse(store.recover())
         assertEquals("paused",store.read(id).getString("status"))
@@ -100,6 +128,38 @@ class OcrStoreTest {
         val recovered=store.read(id)
         assertEquals("paused",recovered.getString("status"))
         assertEquals("done",recovered.getJSONObject("outcomes").getString("0"))
+    }
+    @Test fun aSwipedAwayRunGoesOnWithThePagesItHasNot() {
+        val id=start(create())
+        store.commit(id,0,JSONArray(),"hash")
+        File(File(root,"jobs"),"$id.json").setLastModified(5000)
+        store=OcrStore(File(root,"jobs"))
+        assertTrue(store.recover { writtenAt -> writtenAt==5000L })
+        assertEquals("queued",store.read(id).getString("status"))
+        assertEquals(listOf(1,2,3),pagesRead(id))
+    }
+    @Test fun aSwipedAwayRunIsPausedWhenTheDiskIsFull() {
+        val id=start(create())
+        store=OcrStore(File(root,"jobs")) { _,_ -> throw java.io.IOException("disk full") }
+        assertFalse(store.recover { true })
+        assertEquals("paused",store.read(id).getString("status"))
+        assertEquals("storage_error",store.read(id).getString("reason"))
+    }
+    @Test fun aSwipedAwayRunThatWasToStopStaysStopped() {
+        for((asked,stopped) in listOf("pausing" to "paused","cancelling" to "cancelled")) {
+            val id=start(create())
+            store.transition(id,asked)
+            store=OcrStore(File(root,"jobs"))
+            assertFalse(store.recover { true })
+            assertEquals(stopped,store.read(id).getString("status"))
+        }
+    }
+    @Test fun aSwipedAwayServerScanWaitsForItsOwnWorker() {
+        val id=start(create(backend="remote"))
+        assertFalse(store.recover { true })
+        // What ensureRemoteLease takes up again.
+        assertEquals("paused",store.read(id).getString("status"))
+        assertEquals("interrupted",store.read(id).getString("reason"))
     }
     @Test fun duplicatePageCommitDoesNotIncreaseRevision() {
         val id=start(create())
@@ -137,11 +197,7 @@ class OcrStoreTest {
         store.commit(id,0,JSONArray(),"new")
         store.transition(id,"paused")
         store.resume(id,false)
-        val called=mutableListOf<Int>()
-        OcrRunner(store,id).run { _,page,_,_ ->
-            called.add(page.getInt("pageIndex")); OcrPageOutput(JSONArray(),"next")
-        }
-        assertEquals(listOf(1,2,3),called)
+        assertEquals(listOf(1,2,3),pagesRead(id))
         assertEquals("completed",store.read(id).getString("status"))
     }
     @Test fun threeConsecutiveFailuresStopAndCanRetry() {

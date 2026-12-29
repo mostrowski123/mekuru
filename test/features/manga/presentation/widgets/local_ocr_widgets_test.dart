@@ -156,14 +156,19 @@ void main() {
     expect(find.byType(CheckboxListTile), findsNothing);
     expect(find.byType(Card), findsNothing);
   });
-  Widget modelDownload({int downloaded = 0}) => ProviderScope(
+  Widget modelDownload({
+    int downloaded = 0,
+    String status = 'missing',
+    String? error,
+  }) => ProviderScope(
     overrides: [
       localOcrModelProvider.overrideWith(
         (ref) => Stream.value(
           OcrModelState({
             'supported': true,
             'installed': false,
-            'status': 'missing',
+            'status': status,
+            'error': error,
             'totalBytes': 296173655,
             'downloadedBytes': downloaded,
           }),
@@ -172,6 +177,19 @@ void main() {
     ],
     child: host(const LocalOcrDownloadTile()),
   );
+
+  testWidgets('a download that waits for Wi-Fi says so and can be cancelled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      modelDownload(status: 'queued', error: 'wifi_required'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(AppLocalizationsEn().localOcrWaitingWifi), findsOneWidget);
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pumpAndSettle();
+    expect(calls.map((c) => c.method), ['cancelDownload']);
+  });
 
   testWidgets('non-Wi-Fi download confirms size before transferring', (
     tester,

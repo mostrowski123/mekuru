@@ -173,9 +173,9 @@ class OcrStore(private val directory: File,
         save(job); job
     }
 
-    /** Android stopped the worker mid-job (WorkManager's execution window, quota):
-     * back to the queue with its outcomes, for the rescheduled run. False when the
-     * user's Pause or Cancel got there first; that request wins. */
+    /** Android stopped the worker mid-job (WorkManager's execution window, quota), or
+     * the user closed Mekuru: back to the queue with its outcomes, for the next run.
+     * False when the user's Pause or Cancel got there first; that request wins. */
     fun requeue(id: String): Boolean = OcrWrites.lock.withLock {
         if (read(id).getString("status") !in setOf("preparing", "running")) return@withLock false
         transition(id, "queued"); true
@@ -198,8 +198,10 @@ class OcrStore(private val directory: File,
     }
 
     /** Called once on native process initialization, never on each UI attach.
-     * True when an on-device job is still queued for the worker. */
-    fun recover(): Boolean = OcrWrites.lock.withLock {
+     * True when an on-device job is queued for the worker. A run that the last process
+     * took down is paused, or goes back to the queue if [goOn] says so, which is told
+     * when that run last wrote its journal. */
+    fun recover(goOn: (writtenAt: Long) -> Boolean = { false }): Boolean = OcrWrites.lock.withLock {
         val stale = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         val jobs = all()
         var waiting = false
@@ -221,6 +223,11 @@ class OcrStore(private val directory: File,
             // A remote lease is queued only for a moment while it is claimed, so one
             // found here was interrupted then.
             if (job.getString("status") == "queued" && job.optString("backend") == "onDevice") {
+                waiting = true
+                continue
+            }
+            if (job.optString("backend") == "onDevice" && goOn(file(job.getString("id")).lastModified()) &&
+                try { requeue(job.getString("id")) } catch (_: java.io.IOException) { false }) {
                 waiting = true
                 continue
             }

@@ -2,7 +2,6 @@ package moe.matthew.mekuru.ocr
 
 import android.os.Handler
 import android.os.Looper
-import androidx.work.*
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -117,20 +116,10 @@ class LocalMangaOcrPlugin : FlutterPlugin,MethodChannel.MethodCallHandler {
             "download" -> {
                 check(OcrRuntime.models.supported) { "unsupported_device" }
                 check(!OcrRuntime.hasModelLease()) { "model_busy" }
-                val work=OneTimeWorkRequestBuilder<ModelDownloadWorker>()
-                    .setInputData(workDataOf("allowMobileData" to args.optBoolean("allowMetered")))
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-                OcrRuntime.models.status("queued",downloadId=work.id.toString())
-                WorkManager.getInstance(OcrRuntime.context).enqueueUniqueWork(DOWNLOAD,
-                    ExistingWorkPolicy.REPLACE,work).result.get()
-                null
+                OcrRuntime.startDownload(args.optBoolean("allowMetered")); null
             }
-            "cancelDownload" -> {
-                OcrRuntime.models.status("cancelled")
-                WorkManager.getInstance(OcrRuntime.context).cancelUniqueWork(DOWNLOAD).result.get()
-                null
-            }
-            "removeModels" -> { OcrRuntime.models.remove(); null }
+            "cancelDownload" -> { OcrRuntime.cancelDownload(); null }
+            "removeModels" -> { OcrRuntime.removeModels(); null }
             "benchmark" -> benchmark(args)
             "benchmarkCancel" -> { benchmarkCancelled=true; benchmarkEngine?.cancel(); null }
             "jobs" -> JSONArray(store.all().filter { it.optString("backend")=="onDevice" })
@@ -228,8 +217,5 @@ class LocalMangaOcrPlugin : FlutterPlugin,MethodChannel.MethodCallHandler {
         is JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }
         is JSONArray -> (0 until value.length()).map { plain(value.get(it)) }
         else -> value
-    }
-    companion object {
-        const val DOWNLOAD="mekuru_local_ocr_models"
     }
 }

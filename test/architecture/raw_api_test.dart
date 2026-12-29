@@ -24,11 +24,11 @@ class _Row {
   /// Only files in [dir] whose path contains this are scanned.
   final String within;
 
-  /// The folder the row scans: `lib` or `test`.
+  /// The folder the row scans: `lib` or `test`, or '' for every one.
   final String dir;
 
-  /// The kind of file the row scans: Dart, or the English messages
-  /// (`.arb`).
+  /// The kind of file the row scans: Dart, Kotlin (`.kt`), or the English
+  /// messages (`.arb`).
   final String ext;
 
   /// The line of each use in a file's source, comment lines blanked.
@@ -43,6 +43,9 @@ class _Row {
   /// Uses read and judged legitimate: uses per file today, and why.
   final Map<String, (int, String)> allowed;
 }
+
+const _appKotlin = 'android/app/src/main';
+const _ocrKotlin = 'packages/local_manga_ocr/android/src/main';
 
 final _rows = [
   // Counted as found at e3e39d7d, not judged use by use.
@@ -291,6 +294,20 @@ final _rows = [
         '(lib/core/services/watched_job.dart)',
     allowed: {
       'lib/core/services/watched_job.dart': (2, 'the job and its watch'),
+    },
+  ),
+  _Row(
+    'A WorkManager job registered in Kotlin',
+    _matching(r'\bOneTimeWorkRequest'),
+    'WatchedWorker.request, for a worker that is a WatchedWorker: its work '
+        'goes on when Mekuru is swiped away (WatchedWorker.kt)',
+    dir: '',
+    ext: '.kt',
+    allowed: {
+      '$_ocrKotlin/kotlin/moe/matthew/mekuru/ocr/WatchedWorker.kt': (
+        2,
+        'the request itself, and the watch',
+      ),
     },
   ),
   _Row(
@@ -584,11 +601,14 @@ int _lineOf(String source, int offset) {
 void main() {
   // Comment lines are blanked, not dropped, so line numbers stay true.
   final sources = <String, String>{
-    for (final dir in ['lib', 'test'])
+    for (final (dir, ext) in [
+      ('lib', '.dart'),
+      ('test', '.dart'),
+      (_appKotlin, '.kt'),
+      (_ocrKotlin, '.kt'),
+    ])
       for (final f in Directory(dir).listSync(recursive: true))
-        if (f is File &&
-            f.path.endsWith('.dart') &&
-            !f.path.endsWith('.g.dart'))
+        if (f is File && f.path.endsWith(ext) && !f.path.endsWith('.g.dart'))
           if (f.path.replaceAll(r'\', '/') case final path
               when !path.startsWith('lib/l10n/generated/'))
             path: [
@@ -598,7 +618,7 @@ void main() {
     'lib/l10n/app_en.arb': File('lib/l10n/app_en.arb').readAsStringSync(),
   };
 
-  test('scans the hand-written Dart files under lib and test', () {
+  test('scans the hand-written files', () {
     expect(sources, isNotEmpty);
   });
 
@@ -606,7 +626,7 @@ void main() {
     test(row.what, () {
       final found = <String, List<int>>{};
       sources.forEach((path, source) {
-        if (!path.startsWith('${row.dir}/') ||
+        if (!path.startsWith(row.dir) ||
             !path.endsWith(row.ext) ||
             !path.contains(row.within)) {
           return;

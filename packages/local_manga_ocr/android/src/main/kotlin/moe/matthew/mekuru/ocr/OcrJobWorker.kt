@@ -4,7 +4,6 @@ import android.app.*
 import android.content.*
 import android.os.*
 import androidx.core.app.NotificationCompat
-import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.io.File
@@ -13,12 +12,10 @@ import java.io.File
  * Play rejected the mediaProcessing one (1.43.8) because a scan can wait. When
  * Android stops the work (execution window, quota) the current job goes back to
  * queued and WorkManager runs it again later; the journal carries the progress. */
-class OcrJobWorker(context: Context,parameters: WorkerParameters) : Worker(context,parameters) {
+class OcrJobWorker(context: Context,parameters: WorkerParameters) : WatchedWorker(context,parameters) {
     private val notifications get()=applicationContext.getSystemService(NotificationManager::class.java)
-    override fun doWork(): Result {
-        OcrRuntime.initialize(applicationContext)
-        // A rescheduled run can start while the stopped one is still winding down.
-        if(!OcrRuntime.workerRunning.compareAndSet(false,true)) return Result.retry()
+    override fun perform(): Result {
+        OcrRuntime.workerRunning.set(true)
         // Journal reads take the process-wide cache lock, which this thread holds across
         // full pages_cache.json fsyncs. The 1 Hz notification ticker gets its own thread.
         val tickerThread=HandlerThread("mekuru-ocr-ticker").also { it.start() }
@@ -116,11 +113,7 @@ class OcrJobWorker(context: Context,parameters: WorkerParameters) : Worker(conte
                             OcrPageOutput(engine.process(source,checkpoint,phase),hash)
                         }
                     } catch(error: ai.onnxruntime.OrtException) {
-                        throw OcrPause(when {
-                            isStopped -> "deferred"
-                            OcrRuntime.store.read(id).getString("status")=="running" -> "runtime_error"
-                            else -> "stopped"
-                        })
+                        throw OcrPause("runtime_error")
                     }
                 }
             } catch(error: Throwable) {

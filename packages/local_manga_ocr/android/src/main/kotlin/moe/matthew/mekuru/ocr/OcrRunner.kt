@@ -42,9 +42,11 @@ class OcrRunner(private val store: OcrStore,private val id: String) {
                     checkpoint(true)
                     store.commit(id,index,output.blocks,output.inputHash,(System.nanoTime()-started)/1e6)
                     consecutiveFailures=0
-                } catch(stop: CancellationException) { throw stop }
-                catch(error: Exception) {
+                } catch(error: Exception) {
+                    // Says who stopped the run, if anybody did. The engine only knows that it
+                    // was cancelled, and when that was Android the scan goes on later.
                     checkpoint(true)
+                    if(error is CancellationException) throw error
                     store.outcome(id,index,"failed",error.message ?: "page_failed")
                     consecutiveFailures++
                     if(consecutiveFailures>=3) {
