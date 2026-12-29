@@ -219,7 +219,7 @@ const inChapter = (js) => `(() => { const doc = rendition.getContents()[0].docum
 // they differ from those of any font on this computer.
 const latePicture = `const i = doc.createElement('img'); i.src = 'http://viewer.localhost/late/i.svg'; doc.querySelector('p').append(i);`;
 const lateFont = `const s = doc.createElement('style'); s.textContent =
-  '@font-face { font-family: Late; ascent-override: 180%; src: url(http://viewer.localhost/late/f.otf); } p { font-family: Late; }';
+  '@font-face { font-family: Late; ascent-override: 180%; src: url(http://viewer.localhost/late/f.otf); } p { font-family: Late, "Times New Roman", Square; }';
   doc.head.append(s);`;
 const serveLate = (p) => p.route('http://viewer.localhost/late/*', async (route) => {
   await new Promise((resolve) => setTimeout(resolve, 400));
