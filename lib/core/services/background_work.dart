@@ -41,6 +41,11 @@ class BackgroundWork {
   bool _listening = false;
   final _jobs = <String, _Job>{};
 
+  /// What ended since iOS was asked. The progress is of that too, and so is the
+  /// text while more of its kind is under way: else both would fall back after
+  /// each of several books, and iOS ends a task that gets nowhere.
+  final _ended = <String, BackgroundJobKind>{};
+
   /// Whether iOS was asked to keep Mekuru running, and has neither refused nor
   /// ended it since. [_asked] tells the answers apart: one can come late.
   bool _open = false;
@@ -69,8 +74,10 @@ class BackgroundWork {
       _channel.setMethodCallHandler(_onNativeCall);
     }
     _jobs[id] = _Job(kind, onStopped);
+    _ended.remove(id);
     if (!_open) {
       _open = true;
+      _ended.clear();
       unawaited(_begin());
     }
     _scheduleUpdate();
@@ -101,9 +108,11 @@ class BackgroundWork {
 
   /// [id] ended (done, failed or cancelled).
   void finish(String id) {
-    if (!_jobs.containsKey(id)) return;
+    final job = _jobs[id];
+    if (job == null) return;
     if (_jobs.length > 1) {
       _jobs.remove(id);
+      _ended[id] = job.kind;
       _scheduleUpdate();
       return;
     }
@@ -150,9 +159,9 @@ class BackgroundWork {
   void _sendUpdate() {
     if (!_open || _jobs.isEmpty) return;
     _lastUpdate = DateTime.now();
-    final total = _jobs.length * 1000;
+    final total = (_jobs.length + _ended.length) * 1000;
     final completed = _jobs.values.fold<int>(
-      0,
+      _ended.length * 1000,
       (sum, job) => sum + (job.fraction * 1000).round(),
     );
     final text = _text(percent: completed * 100 ~/ total);
@@ -169,8 +178,12 @@ class BackgroundWork {
   }
 
   ({String title, String subtitle}) _text({int percent = 0}) {
-    int count(BackgroundJobKind kind) =>
-        _jobs.values.where((j) => j.kind == kind).length;
+    int count(BackgroundJobKind kind) {
+      final running = _jobs.values.where((job) => job.kind == kind).length;
+      if (running == 0) return 0;
+      return running + _ended.values.where((k) => k == kind).length;
+    }
+
     return text?.call(
           downloads: count(BackgroundJobKind.download),
           scans: count(BackgroundJobKind.scan),

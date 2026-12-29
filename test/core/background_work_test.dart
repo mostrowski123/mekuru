@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/services/background_work.dart';
 
+import '../shared/end_background_work.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('test/background_work');
@@ -22,15 +24,6 @@ void main() {
   });
 
   tearDown(() => debugDefaultTargetPlatformOverride = null);
-
-  Future<void> expireFromNative() async {
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          channel.name,
-          channel.codec.encodeMethodCall(const MethodCall('expired')),
-          (_) {},
-        );
-  }
 
   test(
     'one system task covers every job, with their combined progress',
@@ -94,6 +87,127 @@ void main() {
     );
   });
 
+  group('several downloads', () {
+    /// What the Live Activity says: how many books and how much of them, in
+    /// thousandths. Twice a second at most.
+    Future<(String, int)> shown(WidgetTester tester) async {
+      await tester.pump(const Duration(milliseconds: 500));
+      final now = calls.lastWhere((c) => c.method == 'update').arguments;
+      expect(now['subtitle'], '${now['completed'] * 100 ~/ now['total']}%');
+      return (
+        now['title'] as String,
+        now['completed'] * 1000 ~/ now['total'] as int,
+      );
+    }
+
+    void start(int book) =>
+        work.start('$book', BackgroundJobKind.download, onStopped: () {});
+
+    int begun() => calls.where((c) => c.method == 'begin').length;
+
+    void iosTest(String what, Future<void> Function(WidgetTester) body) =>
+        testWidgets(what, (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          work.text =
+              ({
+                required int downloads,
+                required int scans,
+                required int dictionaries,
+                required int wordAudio,
+                required int percent,
+              }) => (
+                title: scans == 0
+                    ? '$downloads books'
+                    : '$downloads books, $scans scans',
+                subtitle: '$percent%',
+              );
+          try {
+            await body(tester);
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+          }
+        });
+
+    iosTest('one after another: each brings it on, and none that ends has it '
+        'fall back', (tester) async {
+      for (var book = 0; book < 50; book++) {
+        start(book);
+      }
+      var before = -1;
+      for (var book = 0; book < 50; book++) {
+        work.progress('$book', 0.5);
+        expect(await shown(tester), ('50 books', book * 20 + 10));
+        // Every third one fails there, or is stopped.
+        if (book % 3 != 0) work.progress('$book', 1);
+        final (_, half) = await shown(tester);
+        expect(half, greaterThan(before));
+        work.finish('$book');
+        if (book == 49) break;
+        final (_, after) = await shown(tester);
+        expect(after, (book + 1) * 20);
+        expect(after, greaterThanOrEqualTo(half));
+        before = after;
+      }
+      expect(calls.last.method, 'end');
+      expect(begun(), 1);
+    });
+
+    iosTest('one that joins later is one more, and one that is tried again is '
+        'not', (tester) async {
+      start(1);
+      start(2);
+      work.finish('1');
+      expect(await shown(tester), ('2 books', 500));
+
+      start(3);
+      start(4);
+      expect(await shown(tester), ('4 books', 250));
+
+      work.finish('2');
+      expect(await shown(tester), ('4 books', 500));
+      start(2);
+      expect(await shown(tester), ('4 books', 250));
+      expect(begun(), 1);
+      for (final book in [2, 3, 4]) {
+        work.finish('$book');
+      }
+    });
+
+    iosTest('that end beside a long scan are named no more, and the progress '
+        'stays', (tester) async {
+      work.start('ocr', BackgroundJobKind.scan, onStopped: () {});
+      work.progress('ocr', 0.1);
+      start(1);
+      start(2);
+      work.finish('1');
+      expect(await shown(tester), ('2 books, 1 scans', 366));
+
+      work.progress('2', 1);
+      expect(await shown(tester), ('2 books, 1 scans', 700));
+      work.finish('2');
+      expect(await shown(tester), ('0 books, 1 scans', 700));
+      work.finish('ocr');
+    });
+
+    for (final (what, ends) in [
+      ('the last one has ended', () async => work.finish('2')),
+      ('iOS has ended the task', () => endBackgroundWork(channel)),
+    ]) {
+      iosTest('once $what, the next begins at nothing', (tester) async {
+        start(1);
+        start(2);
+        work.finish('1');
+        expect(await shown(tester), ('2 books', 500));
+        await ends();
+
+        start(3);
+        expect(await shown(tester), ('1 books', 0));
+        expect(begun(), 2);
+        work.finish('3');
+      });
+    }
+  });
+
   test('when iOS ends the task, every job is stopped', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final stopped = <String>[];
@@ -108,7 +222,7 @@ void main() {
       onStopped: () => stopped.add('1'),
     );
 
-    await expireFromNative();
+    await endBackgroundWork(channel);
 
     expect(stopped, unorderedEquals(['a', '1']));
     expect(work.isRunning('download:a'), isFalse);
@@ -155,6 +269,21 @@ void main() {
       start('download:c');
       await pumpEventQueue();
       expect(answers, hasLength(2));
+    });
+
+    test('what ended until then is no part of the next task', () async {
+      start('download:a');
+      start('download:b');
+      answers.single.complete(false);
+      await pumpEventQueue();
+      work.finish('download:a');
+      start('download:c');
+      answers.last.complete(true);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+
+      final update = calls.lastWhere((c) => c.method == 'update').arguments;
+      expect((update['completed'], update['total']), (0, 2000));
+      work.finish('download:c');
     });
 
     test('an answer that comes late is not taken for the last one', () async {
