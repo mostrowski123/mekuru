@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:image/image.dart' as img;
@@ -280,4 +281,69 @@ Future<String> createFixedLayoutMangaEpub({
   await File(epubPath).writeAsBytes(ZipEncoder().encode(archive));
 
   return epubPath;
+}
+
+/// [epub] as a program writes it that doesn't know how long a file is until it
+/// is written: each has its sizes after it, in 64 bits. The list at the end has
+/// them too, so everybody can read it. `package:archive` reads the size as 0,
+/// which `decodeZip` puts right.
+Uint8List withSizesAfterFiles(Uint8List epub) {
+  final zip = BytesBuilder();
+  final list = BytesBuilder();
+  void write(BytesBuilder to, List<(int value, int bytes)> fields) {
+    for (final (value, bytes) in fields) {
+      final data = ByteData(8)..setUint64(0, value, Endian.little);
+      to.add(Uint8List.sublistView(data, 0, bytes));
+    }
+  }
+
+  final files = ZipDecoder().decodeBytes(epub).files;
+  for (final file in files) {
+    final name = utf8.encode(file.name);
+    final size = file.content.length;
+    final start = zip.length;
+    // Version, flags, method, time and date.
+    const how = [(45, 2), (0x0808, 2), (0, 2), (0, 2), (0x5D98, 2)];
+    write(zip, [
+      (0x04034b50, 4),
+      ...how,
+      (0, 4),
+      (0, 4),
+      (0, 4),
+      (name.length, 2),
+      (0, 2),
+    ]);
+    zip
+      ..add(name)
+      ..add(file.content);
+    write(zip, [(0x08074b50, 4), (file.crc32!, 4), (size, 8), (size, 8)]);
+    write(list, [
+      (0x02014b50, 4),
+      (45, 2),
+      ...how,
+      (file.crc32!, 4),
+      (size, 4),
+      (size, 4),
+      (name.length, 2),
+      (0, 2),
+      (0, 2),
+      (0, 2),
+      (0, 2),
+      (0, 4),
+      (start, 4),
+    ]);
+    list.add(name);
+  }
+  final listStart = zip.length;
+  zip.add(list.toBytes());
+  write(zip, [
+    (0x06054b50, 4),
+    (0, 4),
+    (files.length, 2),
+    (files.length, 2),
+    (list.length, 4),
+    (listStart, 4),
+    (0, 2),
+  ]);
+  return zip.toBytes();
 }

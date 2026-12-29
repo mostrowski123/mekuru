@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mekuru/core/utils/japanese_text.dart';
+import 'package:mekuru/features/backup/data/services/full_backup_zip.dart'
+    show readZipDirectory;
 import 'package:mekuru/features/library/data/services/epub_furigana_export.dart';
 import 'package:mekuru/features/library/presentation/widgets/furigana_export_action.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
@@ -12,6 +14,7 @@ import 'package:mekuru/features/reader/data/services/furigana_generator.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
+import '../../shared/epub_fixtures.dart' show withSizesAfterFiles;
 import '../../shared/fake_furigana_tokenizer.dart';
 
 /// [writeFuriganaEpub]'s output as bytes. The app never reads it this way:
@@ -380,6 +383,33 @@ void main() {
         buildFuriganaEpub(path, mode: FuriganaMode.hide),
         throwsFormatException,
       );
+    });
+
+    test('a book whose files have their sizes after them comes out '
+        'whole', () async {
+      final path = await writeEpub(
+        withSizesAfterFiles(
+          buildTestEpub(chapter('<p><ruby>猫<rt>ねこ</rt></ruby></p>')),
+        ),
+      );
+      final out = p.join(tempDir.path, 'out.epub');
+
+      expect(
+        await writeFuriganaEpub(path, out, mode: FuriganaMode.hide),
+        isTrue,
+      );
+
+      // What the list at its end says of each file, which the reader goes by.
+      final contents = ZipDecoder().decodeBytes(File(out).readAsBytesSync());
+      final listed = readZipDirectory(out);
+      expect(listed, hasLength(6));
+      for (final file in listed) {
+        expect(
+          file.uncompressedSize,
+          contents.findFile(file.filename)!.content.length,
+          reason: file.filename,
+        );
+      }
     });
 
     test('returns null when the tokenizer cannot come up', () async {
