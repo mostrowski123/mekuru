@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:pdfrx/pdfrx.dart' show Pdfrx;
+
 /// What a page of [buildPdf] holds.
 sealed class PdfTestPage {
   const PdfTestPage();
@@ -24,8 +26,24 @@ class ScannedPage extends PdfTestPage {
   final bool inForm;
 }
 
-/// The bytes of a PDF of A4 pages.
+/// Points PDFium at the library that `flutter test` built for this machine.
+/// Left to itself it looks for the one `dart run` leaves in .dart_tool, here
+/// or in a folder above: a machine that has one passes, and CI, which has
+/// none, fails.
+void _useBuiltPdfium() {
+  final manifest = File(
+    'build/native_assets/${Platform.operatingSystem}/native_assets.json',
+  );
+  final assets =
+      jsonDecode(manifest.readAsStringSync())['native-assets'] as Map;
+  final [_, path] =
+      (assets.values.single as Map)['package:pdfium_dart/libpdfium'] as List;
+  Pdfrx.pdfiumModulePath = path as String;
+}
+
+/// The bytes of a PDF of A4 pages, for PDFium to read in this test.
 Uint8List buildPdf(List<PdfTestPage> pages) {
+  _useBuiltPdfium();
   const w = 595;
   const h = 842;
   final objects = <List<int>>[]; // object n is objects[n - 1]
