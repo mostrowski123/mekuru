@@ -36,6 +36,8 @@ typedef UsageCountSink =
 typedef UsageAnalyticsSink =
     void Function(String name, Map<String, Object>? parameters);
 typedef UsageIssueSink = void Function(Object error, StackTrace stackTrace);
+typedef UsageScreenSink = void Function(String name);
+typedef UsageSaleSink = void Function(String transactionId);
 
 /// Test seams — production code must never set these.
 @visibleForTesting
@@ -46,6 +48,10 @@ UsageCountSink? usageCountSinkOverride;
 UsageAnalyticsSink? usageAnalyticsSinkOverride;
 @visibleForTesting
 UsageIssueSink? usageIssueSinkOverride;
+@visibleForTesting
+UsageScreenSink? usageScreenSinkOverride;
+@visibleForTesting
+UsageSaleSink? usageSaleSinkOverride;
 @visibleForTesting
 void resetUsageTagsForTest() {
   _usageTags.clear();
@@ -61,8 +67,10 @@ Map<String, SentryAttribute> _tagAttrs = const {};
 /// Sets a segmentation tag: a Sentry scope tag (so issues filter by it), a
 /// Firebase user property, and an attribute on every subsequent usage log,
 /// count and duration. Values must be enums or buckets — never counts,
-/// identifiers, or anything a single install could be picked out by.
+/// identifiers, or anything a single install could be picked out by. A value
+/// that has not changed costs nothing, so a build method may call this.
 void setUsageTag(String key, String value) {
+  if (_usageTags[key] == value) return;
   _guarded(() {
     _usageTags[key] = value;
     _tagAttrs = _toSentryAttributes(_usageTags);
@@ -188,6 +196,24 @@ void durationUsage(
   });
 }
 
+/// Reports the screen in view to Firebase Analytics. Sentry follows screens
+/// through its own navigator observer.
+void logScreen(String name) {
+  _guarded(() {
+    final sink = usageScreenSinkOverride ?? AnalyticsService.instance.logScreen;
+    sink(name);
+  });
+}
+
+/// Reports a paid App Store purchase to Firebase Analytics as revenue. Call
+/// it once per sale: Analytics counts a repeated app purchase again.
+void logAppStoreSale(String transactionId) {
+  _guarded(() {
+    final sink = usageSaleSinkOverride ?? _defaultSaleSink;
+    sink(transactionId);
+  });
+}
+
 /// Emits once-per-launch "state of the install" gauges so aggregate dashboards
 /// can answer what a typical install looks like (library size, dictionaries
 /// enabled, vocabulary size, Pro share) without any per-user tracking.
@@ -278,6 +304,14 @@ void _defaultCountSink(
 
 void _defaultAnalyticsSink(String name, Map<String, Object>? parameters) {
   AnalyticsService.instance.logEvent(name, parameters);
+}
+
+void _defaultSaleSink(String transactionId) {
+  AnalyticsService.instance
+      .logAppStoreSale(transactionId)
+      .catchError(
+        (Object error) => logFailure('pro.sale_report_failed', error),
+      );
 }
 
 void _defaultIssueSink(Object error, StackTrace stackTrace) {

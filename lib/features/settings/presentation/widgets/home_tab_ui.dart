@@ -61,11 +61,15 @@ extension HomeTabUi on HomeTab {
     HomeTab.settings => SettingsScreen(key: key),
   };
 
-  /// [page] pushed over the bar, named like the app's other routes to it.
-  Route<void> pageRoute() => namedRoute(switch (this) {
+  /// The page's route name, the same as the app's other routes to it, so
+  /// telemetry counts a page as one screen, as a tab or pushed.
+  String get screenName => switch (this) {
     HomeTab.dictionary => 'dictionary_search',
     HomeTab.recent => 'recently_read',
     HomeTab.freeBooks => 'free_books',
     _ => name,
-  }, (_) => page());
+  };
+
+  /// [page] pushed over the bar.
+  Route<void> pageRoute() => namedRoute(screenName, (_) => page());
 }

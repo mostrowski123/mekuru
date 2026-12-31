@@ -13,6 +13,11 @@ const _releaseWorkflows = {'build-release.yml', 'release-ios.yml'};
 String _withoutXmlComments(String source) =>
     source.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
 
+RegExp _androidOff(String name) =>
+    RegExp('<meta-data\\s+android:name="$name"\\s+android:value="false"\\s*/>');
+
+RegExp _iosOff(String key) => RegExp('<key>$key</key>\\s*<false/>');
+
 /// Each `flutter build` command in the workflow's steps, from `flutter
 /// build` to the next one in the same step or the step's end.
 List<String> _buildCommands(String workflow) {
@@ -65,28 +70,39 @@ void main() {
     );
   });
 
-  // Off until AnalyticsService decides, so the native SDK's own events
-  // (first_open, session_start) never come from a build that should not
-  // report.
-  for (final (platform, path, setting) in [
+  // Collection stays off until AnalyticsService decides, so the native SDK's
+  // own events (first_open, session_start) never come from a build that should
+  // not report. Its screen reports stay off for good: it sees one native class
+  // for every Flutter screen (`MainActivity`, `FlutterViewController`), which
+  // hides the ones ScreenViewObserver sends.
+  for (final (what, path, setting) in [
     (
-      'Android',
+      'Android starts with Firebase Analytics off',
       'android/app/src/main/AndroidManifest.xml',
-      r'<meta-data\s+android:name="firebase_analytics_collection_enabled"'
-          r'\s+android:value="false"\s*/>',
+      _androidOff('firebase_analytics_collection_enabled'),
     ),
     (
-      'iOS',
+      'iOS starts with Firebase Analytics off',
       'ios/Runner/Info.plist',
-      r'<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>\s*<false/>',
+      _iosOff('FIREBASE_ANALYTICS_COLLECTION_ENABLED'),
+    ),
+    (
+      'Android reports no native screens',
+      'android/app/src/main/AndroidManifest.xml',
+      _androidOff('google_analytics_automatic_screen_reporting_enabled'),
+    ),
+    (
+      'iOS reports no native screens',
+      'ios/Runner/Info.plist',
+      _iosOff('FirebaseAutomaticScreenReportingEnabled'),
     ),
   ]) {
-    test('$platform starts with Firebase Analytics off', () {
+    test(what, () {
       final source = _withoutXmlComments(File(path).readAsStringSync());
       expect(
-        RegExp(setting).hasMatch(source),
+        setting.hasMatch(source),
         isTrue,
-        reason: '$path does not turn Firebase Analytics collection off.',
+        reason: '$path has no match for ${setting.pattern}.',
       );
     });
   }

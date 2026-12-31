@@ -41,6 +41,8 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | Pure-logic files import no Flutter above `foundation.dart` | nothing |
 | No personal data in telemetry; book and manga titles and their file or folder names are allowed anywhere | partly: `test/core/usage_telemetry_test.dart` (paths in error text; a file error's path, a platform error's message and a socket error's host never sent), `test/server_settings_screen_test.dart` (a Komga or Kavita server's address) |
 | Firebase Analytics reports only from release-workflow builds on real devices | `test/architecture/analytics_gate_test.dart` |
+| Firebase Analytics gets screen names from `ScreenViewObserver`, never the native classes | `test/architecture/analytics_gate_test.dart` (native reporting off), `test/core/screen_and_language_telemetry_test.dart` |
+| An App Store sale is reported once, a Google Play sale never (Firebase's Google Play link records it) | `test/features/manga/data/services/ocr_store_service_test.dart` |
 | Append-only schema, a `schemaVersion` bump, an `if (from < N)` block | partly: `test/database_migration_test.dart` |
 | Late columns also re-added by `_repairMissingColumns` | partly: `test/database_migration_test.dart` |
 | `applyStagedFullRestoreIfAny()` first in `_bootApp`, `IosFullBackup.start()` after it | nothing |

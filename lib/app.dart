@@ -8,8 +8,8 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/platform/device_memory.dart';
 import 'core/platform/opened_files.dart';
-import 'core/services/analytics_service.dart';
 import 'core/services/background_work.dart';
+import 'core/services/screen_view_observer.dart';
 import 'core/services/usage_telemetry.dart';
 import 'features/ankidroid/presentation/providers/ankidroid_providers.dart';
 import 'features/backup/data/services/staged_full_restore.dart';
@@ -50,6 +50,8 @@ class MekuruApp extends ConsumerStatefulWidget {
 
 class _MekuruAppState extends ConsumerState<MekuruApp>
     with WidgetsBindingObserver {
+  final _screenViews = ScreenViewObserver();
+
   @override
   void initState() {
     super.initState();
@@ -281,11 +283,14 @@ class _MekuruAppState extends ConsumerState<MekuruApp>
       // background (state restoration; see openBookReader).
       restorationScopeId: 'app',
       onGenerateRoute: onGenerateAppRoute,
-      navigatorObservers: [
-        SentryNavigatorObserver(),
-        ?AnalyticsService.instance.navigatorObserver,
-      ],
+      navigatorObservers: [SentryNavigatorObserver(), _screenViews],
       builder: (context, child) {
+        // The language on screen: the setting, or what the system's resolves
+        // to. Without the script, as there is one Chinese translation.
+        setUsageTag(
+          'app_language',
+          Localizations.localeOf(context).languageCode,
+        );
         final mediaQuery = MediaQuery.of(context);
         // Low RAM mode stills what follows the system's reduce motion
         // setting: the cover tilt, manga page turns, the stats charts.
@@ -309,7 +314,7 @@ class _MekuruAppState extends ConsumerState<MekuruApp>
           ),
         );
       },
-      home: const _MainShell(),
+      home: _MainShell(screenViews: _screenViews),
     );
   }
 }
@@ -333,7 +338,10 @@ class _InstantPageTransitions extends PageTransitionsBuilder {
 
 /// Main shell with bottom navigation.
 class _MainShell extends ConsumerStatefulWidget {
-  const _MainShell();
+  const _MainShell({required this.screenViews});
+
+  /// Told which tab shows: the navigator only knows the shell as a whole.
+  final ScreenViewObserver screenViews;
 
   @override
   ConsumerState<_MainShell> createState() => _MainShellState();
@@ -365,6 +373,15 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // restored after the system killed the app. The startup screen is for
     // fresh launches, and must not wait to apply until that reader closes.
     _hasAppliedStartup = Navigator.of(context).canPop();
+    // Build again once the startup screen is known. The default one changes
+    // no state, so nothing else would.
+    unawaited(
+      ref.read(startupScreenProvider.notifier).loadPersistedSettings().then((
+        _,
+      ) {
+        if (mounted) setState(() {});
+      }),
+    );
     listenForOpenedFiles(_importOpenedFiles);
     _startedWithFiles = _importOpenedFiles();
   }
@@ -428,8 +445,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     }
     _hasAppliedStartup = true;
     setState(() => _currentTab = tab);
-    // The tabs are an IndexedStack, not routes, so the navigator observers
-    // never see them; this is the only screen-usage signal for the tabs.
+    // Sentry's only signal for the tabs, which its navigator observer never
+    // sees. Firebase also gets them as screens, from build().
     logUsage('screen.tab_selected', attrs: {'tab': tab.name});
     if (tab == HomeTab.dictionary) {
       _focusDictionarySearchIfNeeded();
@@ -473,6 +490,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
     // Hiding the current tab in settings leaves Library showing.
     if (!tabs.contains(_currentTab)) _currentTab = HomeTab.library;
+    // Not before the startup screen applied: Library shows until then.
+    if (_hasAppliedStartup) widget.screenViews.showTab(_currentTab.screenName);
     // Low RAM mode keeps only the current tab built; a tab comes back fresh.
     final lowRamMode = ref.watch(lowRamModeProvider);
     _loadedScreens.removeWhere(

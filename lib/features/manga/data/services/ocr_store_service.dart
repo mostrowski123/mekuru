@@ -79,13 +79,25 @@ bool isOwnedAppStorePurchase(PurchaseDetails details) {
 /// cannot be read counts as not revoked: it only reaches here for a
 /// transaction StoreKit already verified, and locking out a payer is worse
 /// than a refund staying unlocked until the next ownership sync.
-bool isRevokedAppStoreTransaction(String? transactionJson) {
-  if (transactionJson == null || transactionJson.isEmpty) return false;
+bool isRevokedAppStoreTransaction(String? transactionJson) =>
+    _transactionFields(transactionJson)['revocationDate'] != null;
+
+/// Whether this App Store transaction brought in money from this account: not
+/// a sandbox purchase (TestFlight, App Review) and not a Family Sharing copy
+/// of someone else's. What the JSON leaves out counts as a sale.
+bool isAppStoreSale(String transactionJson) {
+  final fields = _transactionFields(transactionJson);
+  return (fields['environment'] ?? 'Production') == 'Production' &&
+      fields['inAppOwnershipType'] != 'FAMILY_SHARED';
+}
+
+/// The fields of a StoreKit 2 transaction's JSON, none if it cannot be read.
+Map<Object?, Object?> _transactionFields(String? transactionJson) {
   try {
-    final decoded = jsonDecode(transactionJson);
-    return decoded is Map && decoded['revocationDate'] != null;
+    final decoded = jsonDecode(transactionJson ?? '');
+    return decoded is Map ? decoded : const {};
   } on FormatException {
-    return false;
+    return const {};
   }
 }
 
@@ -143,6 +155,13 @@ class OcrStoreService {
   };
   final Map<String, ProductDetails> _productCache = {};
   final Map<String, List<Completer<PurchaseGrantResult>>> _pendingWaiters = {};
+
+  /// Products whose payment sheet this process opened and whose sale is not
+  /// reported yet. StoreKit also delivers a purchase to the buyer's other
+  /// devices, and again on a launch after one it could not finish; only the
+  /// device that sold it reports it. A purchase a parent approves after
+  /// Mekuru was closed goes unreported.
+  final Set<String> _startedPurchases = {};
 
   /// Called when a purchase is verified successfully but no waiter was active
   /// (e.g. a pending payment that completed after the UI dismissed the
@@ -280,6 +299,7 @@ class OcrStoreService {
     bool started = false;
     try {
       _log('starting purchase', {'productId': productId});
+      _startedPurchases.add(productId);
       if (ocrCreditProductIds.contains(productId)) {
         started = await _inAppPurchase.buyConsumable(
           purchaseParam: purchaseParam,
@@ -686,6 +706,15 @@ class OcrStoreService {
           grantedCredits: 0,
         ),
       );
+    }
+
+    // iOS only. Play's sales reach Firebase through its link with Google
+    // Play; reporting them here as well would count each one twice.
+    if (details is SK2PurchaseDetails &&
+        details.status == PurchaseStatus.purchased &&
+        _startedPurchases.remove(details.productID) &&
+        isAppStoreSale(details.verificationData.localVerificationData)) {
+      logAppStoreSale(details.purchaseID!);
     }
 
     // Keep the server ledger fresh for already-signed-in users (existing

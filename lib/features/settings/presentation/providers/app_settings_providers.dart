@@ -270,7 +270,7 @@ enum StartupScreen {
 
 /// Manages the startup screen preference.
 class StartupScreenNotifier extends Notifier<StartupScreen> {
-  bool _hasLoadedPersistedSettings = false;
+  Future<void>? _loading;
   bool _doneLoading = false;
 
   /// Whether the persisted value has been loaded from storage.
@@ -279,11 +279,11 @@ class StartupScreenNotifier extends Notifier<StartupScreen> {
   @override
   StartupScreen build() => StartupScreen.library;
 
-  /// Load persisted startup screen from storage (called once).
-  Future<void> loadPersistedSettings() async {
-    if (_hasLoadedPersistedSettings) return;
-    _hasLoadedPersistedSettings = true;
+  /// Load persisted startup screen from storage. Later calls wait for the
+  /// first one.
+  Future<void> loadPersistedSettings() => _loading ??= _load();
 
+  Future<void> _load() async {
     final persisted = await ref
         .read(appSettingsStorageProvider)
         .loadStartupScreen();

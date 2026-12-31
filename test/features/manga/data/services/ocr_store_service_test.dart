@@ -489,6 +489,25 @@ void main() {
     });
   });
 
+  // Firebase's link with Google Play records Android sales; one reported from
+  // the app as well would count twice.
+  test('a Google Play purchase is not reported as a sale', () async {
+    final sales = <String>[];
+    usageSaleSinkOverride = sales.add;
+    final h = _Harness();
+    addTearDown(() async {
+      usageSaleSinkOverride = null;
+      await h.dispose();
+      PreloadedProEntitlement.setInitialSnapshot(null);
+    });
+
+    await h.buyAndDeliver(proUnlockProductId, _ownedProPurchase());
+    await pumpEventQueue();
+
+    expect(h.hasEntitlement, isTrue);
+    expect(sales, isEmpty);
+  });
+
   group('OcrStoreService on iOS', () {
     late _Harness h;
 
@@ -566,6 +585,97 @@ void main() {
         h.callLog.indexOf('setPlayEntitlement(true)'),
         lessThan(h.callLog.indexOf('completePurchase($proUnlockProductId)')),
       );
+    });
+
+    group('sales reported to Firebase Analytics', () {
+      late List<String> sales;
+
+      setUp(() {
+        sales = [];
+        usageSaleSinkOverride = sales.add;
+      });
+
+      tearDown(() => usageSaleSinkOverride = null);
+
+      /// An update StoreKit sends by itself, with no sheet open.
+      Future<void> deliver(PurchaseDetails update) async {
+        await h.service.initialize();
+        h.iap.purchaseUpdates.add([update]);
+        await pumpEventQueue();
+      }
+
+      test('a purchase counts once, and its later restore does not', () async {
+        await h.buyAndDeliver(proUnlockProductId, _appStorePurchase());
+        await pumpEventQueue();
+        expect(sales, ['1']);
+
+        await deliver(_appStorePurchase(status: PurchaseStatus.restored));
+        expect(sales, ['1']);
+      });
+
+      test('a purchase approved later (Ask to Buy) counts once', () async {
+        await expectLater(
+          h.buyAndDeliver(
+            proUnlockProductId,
+            _appStorePurchase(status: PurchaseStatus.pending),
+          ),
+          throwsA(isA<OcrBillingException>()),
+        );
+        expect(sales, isEmpty);
+
+        await deliver(_appStorePurchase());
+        await deliver(_appStorePurchase());
+        expect(sales, ['1']);
+      });
+
+      test('a purchase made on another device grants Pro but does not '
+          'count', () async {
+        await deliver(_appStorePurchase());
+        expect(h.hasEntitlement, isTrue);
+        expect(sales, isEmpty);
+      });
+
+      for (final (what, json) in [
+        ('a refund', _revokedJson),
+        ('a sandbox purchase', '{"environment":"Sandbox"}'),
+        (
+          'a Family Sharing copy',
+          '{"environment":"Production","inAppOwnershipType":"FAMILY_SHARED"}',
+        ),
+      ]) {
+        test('$what does not count', () async {
+          h.iap.onBuy = (_) =>
+              h.iap.purchaseUpdates.add([_appStorePurchase(json: json)]);
+          unawaited(
+            h.service
+                .purchaseProduct(proUnlockProductId)
+                .then<void>((_) {}, onError: (_) {}),
+          );
+          await pumpEventQueue();
+          expect(h.acknowledgeCalls, hasLength(1));
+          expect(sales, isEmpty);
+        });
+      }
+
+      test('a purchase StoreKit sends again, because it could not be '
+          'finished, counts once', () async {
+        h.iap.completePurchaseError = StateError('boom');
+        await h.buyAndDeliver(proUnlockProductId, _appStorePurchase());
+
+        h.iap.completePurchaseError = null;
+        await deliver(_appStorePurchase());
+        expect(sales, ['1']);
+      });
+
+      test('a failed report leaves the buyer with Pro', () async {
+        usageSaleSinkOverride = (_) => throw StateError('boom');
+        final result = await h.buyAndDeliver(
+          proUnlockProductId,
+          _appStorePurchase(),
+        );
+        expect(result.ocrUnlocked, isTrue);
+        expect(h.hasEntitlement, isTrue);
+      });
     });
 
     for (final (status, code) in [
