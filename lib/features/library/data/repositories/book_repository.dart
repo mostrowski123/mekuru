@@ -568,7 +568,6 @@ class BookRepository {
           final fileName = CbzParser.pageFileName(i + 1, 'page.jpg');
           final page = await pdf.render(
             i,
-            widthPx: _pdfPageWidthPx,
             outPath: p.join(imagesDir.path, fileName),
           );
           // Pages encode while the next renders, a few at a time (each one
@@ -623,10 +622,6 @@ class BookRepository {
       }
     });
   }
-
-  /// Page images for imported PDFs: about 210 dpi on an A5 page, sharp on
-  /// phones and tablets.
-  static const _pdfPageWidthPx = 1240;
 
   /// Writes a manga-type book's `pages_cache.json` into [dir] and inserts
   /// its Books row. Pages with text are word-segmented first; Mokuro text

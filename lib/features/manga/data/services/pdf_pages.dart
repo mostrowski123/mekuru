@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/bgra_jpeg.dart';
@@ -18,9 +19,15 @@ class PdfPages {
 
   final PdfDocument _document;
 
-  /// Pixels per page at most (an A4 page 1240 px wide has 1.8 million): a
-  /// very tall page renders narrower instead of exhausting memory.
-  static const _maxPixels = 4000000;
+  /// Pixels per page: an A4 page gets 1682 x 2378, as an 11-inch tablet
+  /// shows it. An import holds a few pages in memory at a time, 4 bytes a
+  /// pixel.
+  static const _pagePixels = 4000000;
+
+  /// Image pixels per point for a page [width] x [height] points large.
+  @visibleForTesting
+  static double renderScale(double width, double height) =>
+      math.sqrt(_pagePixels / (width * height));
 
   /// Opens [path]. Throws [PdfPasswordException] for an encrypted PDF and
   /// [PdfException] for one PDFium cannot read.
@@ -42,17 +49,13 @@ class PdfPages {
     }
   }
 
-  /// Renders page [index] (0-based) at most [widthPx] wide and returns its
-  /// size and glyphs, boxed in the image's pixels. The JPEG is encoded and
-  /// written to [outPath] in another isolate; [written] completes once it
-  /// is on disk.
+  /// Renders page [index] (0-based) and returns its size and glyphs, boxed
+  /// in the image's pixels. The JPEG is encoded and written to [outPath] in
+  /// another isolate; [written] completes once it is on disk.
   Future<({int width, int height, List<PdfGlyph> glyphs, Future<void> written})>
-  render(int index, {required int widthPx, required String outPath}) async {
+  render(int index, {required String outPath}) async {
     final page = _document.pages[index];
-    final scale = math.min(
-      widthPx / page.width,
-      math.sqrt(_maxPixels / (page.width * page.height)),
-    );
+    final scale = renderScale(page.width, page.height);
     final image = await page.render(
       fullWidth: page.width * scale,
       fullHeight: page.height * scale,

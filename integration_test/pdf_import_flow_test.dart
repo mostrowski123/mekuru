@@ -100,6 +100,8 @@ void main() {
     expect(manga.ocrSource, 'pdf');
     expect(manga.ocrCompleted, isTrue);
     final [horizontal, vertical] = manga.pages;
+    // As wide as an 11-inch iPad's screen, or the page is blown up and blurry.
+    expect(horizontal.imgWidth, greaterThanOrEqualTo(1668));
     expect(horizontal.blocks.every((block) => !block.vertical), isTrue);
     expect(vertical.blocks.every((block) => block.vertical), isTrue);
     for (final page in manga.pages) {
