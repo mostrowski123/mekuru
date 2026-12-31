@@ -116,6 +116,10 @@ dependencies:
   # PDF import: PDFium renders pages and reads their text layer, the same
   # engine on Android and iOS (scripts/verify_native_libs.py checks its .so)
   pdfrx: ^2.6.5
+  # What pdfrx has no call for: the size of the pictures on a page. The same
+  # PDFium, so both follow pdfrx's versions.
+  pdfium_dart: ^0.3.1
+  ffi: ^2.1.4
   liquid_glass_widgets: ^1.9.0
   audioplayers: 6.8.1
   material_ui: ^1.12.0

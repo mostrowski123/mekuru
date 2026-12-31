@@ -24,6 +24,7 @@ import '../../data/services/model_download.dart';
 import '../../data/services/ndl_text_model.dart';
 import '../../data/services/ocr_background_worker.dart';
 import '../../data/services/ocr_page_selection.dart';
+import '../../data/services/pdf_pages.dart';
 import '../providers/local_ocr_providers.dart';
 import '../providers/ocr_progress_provider.dart';
 import '../services/ocr_purchase_flow.dart';
@@ -96,6 +97,9 @@ Future<bool> startOcr(
   OcrExistingPolicy policy = OcrExistingPolicy.missingOnly,
   bool onlyWhileCharging = false,
 }) async {
+  // Not [ref]: the pictures of many pages take a while, and the scan starts
+  // also when its sheet was closed meanwhile.
+  final container = ProviderScope.containerOf(context, listen: false);
   final cachePath = p.join(book.filePath, mangaPagesCacheFileName);
   final replace = policy == OcrExistingPolicy.replace;
   backend = ocrBackendFor(book, backend);
@@ -110,15 +114,28 @@ Future<bool> startOcr(
     await prefs.setString(ocrPreferredBackendKey, backend.name);
   }
 
+  /// For a background job, which cannot draw a PDF's pages itself.
+  Future<void> savePictures({bool Function()? stopped}) async {
+    try {
+      await PdfPages.savePictures(manga, [
+        for (final i in pages) manga.pages[i],
+      ], stopped: stopped);
+    } catch (e) {
+      logFailure('ocr.page_pictures_failed', e);
+      rethrow;
+    }
+  }
+
   /// The Dart page loop: a server per page, or Apple Vision when [onDevice].
   Future<bool> runPageLoop({bool onDevice = false, String? ndlModelDir}) async {
     // Before any run, not only a replacing one: Delete OCR restores the text
     // the book came with, also around what a run adds to a PDF's pages.
-    await ref
+    await container
         .read(bookRepositoryProvider)
         .backupOriginalMokuroOcrIfNeeded(book);
+    if (longWork != LongWork.inApp) await savePictures();
     await rememberBackend();
-    await ref.read(ocrTaskSchedulerProvider)(
+    await container.read(ocrTaskSchedulerProvider)(
       bookId: book.id,
       cacheFilePath: cachePath,
       imageDir: manga.imageDirPath,
@@ -127,7 +144,7 @@ Future<bool> startOcr(
       onDevice: onDevice,
       ndlModelDir: ndlModelDir,
     );
-    ref.invalidate(ocrProgressProvider(book.id));
+    container.invalidate(ocrProgressProvider(book.id));
     return true;
   }
 
@@ -196,6 +213,11 @@ Future<bool> startOcr(
   unawaited(
     ref.read(localOcrLaunchesProvider.notifier).start(spec, () async {
       await repository.backupOriginalMokuroOcrIfNeeded(book);
+      await savePictures(
+        stopped: () =>
+            container.read(localOcrLaunchesProvider)[book.id]?.cancelling ??
+            false,
+      );
       await rememberBackend();
       await client.requestNotifications();
     }),

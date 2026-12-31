@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/presentation/utils/crop_display_geometry.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_picture.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_highlight_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_zoom_viewer.dart';
@@ -115,8 +116,13 @@ class _MangaPageViewState extends State<MangaPageView> {
             clipTranslateY = 0;
           }
 
-          final shownWidth =
-              (containerW * MediaQuery.devicePixelRatioOf(context)).toInt();
+          final image = mangaPageImage(
+            widget.mokuroBook,
+            widget.page,
+            constraints.biggest,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            crop: useCrop ? contentBounds : null,
+          );
 
           return Stack(
             clipBehavior: Clip.hardEdge,
@@ -138,16 +144,14 @@ class _MangaPageViewState extends State<MangaPageView> {
                         child: SizedBox(
                           width: imgW * scale,
                           height: imgH * scale,
-                          child: _buildImage(shownWidth),
+                          child: _buildImage(image, BoxFit.fill),
                         ),
                       ),
                     ),
                   ),
                 )
               else
-                Positioned.fill(
-                  child: _buildImage(shownWidth, fit: BoxFit.contain),
-                ),
+                Positioned.fill(child: _buildImage(image, BoxFit.contain)),
 
               // Word tap targets (hidden during active OCR)
               if (widget.enableWordOverlays && widget.page.blocks.isNotEmpty)
@@ -178,10 +182,11 @@ class _MangaPageViewState extends State<MangaPageView> {
     );
   }
 
-  Widget _buildImage(int width, {BoxFit fit = BoxFit.fill}) => Image(
-    image: mangaPageImage(widget.mokuroBook, widget.page, width),
+  Widget _buildImage(ImageProvider image, BoxFit fit) => MangaPagePicture(
+    book: widget.mokuroBook,
+    page: widget.page,
+    image: image,
     fit: fit,
-    filterQuality: FilterQuality.medium,
     errorBuilder: (_, _, _) => _buildImageError(context),
   );
 

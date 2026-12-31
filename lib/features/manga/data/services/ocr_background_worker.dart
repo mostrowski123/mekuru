@@ -36,6 +36,7 @@ import 'mokuro_word_segmenter.dart';
 import 'ocr_failure.dart';
 import 'ocr_billing_client.dart';
 import 'ocr_page_selection.dart';
+import 'pdf_pages.dart';
 
 /// WorkManager task name for OCR processing.
 const ocrTaskName = 'mekuru_ocr_processing';
@@ -1122,6 +1123,18 @@ Future<Uint8List?> _readOcrPageImageBytes({
   }
 
   final imageFile = File(p.join(imageDir, page.imageFileName));
+  // A page drawn from a PDF has no file. Here the scan runs in the app, where
+  // PDFium may be called; for a job, startOcr saved the files beforehand.
+  if (page.drawn && longWork == LongWork.inApp) {
+    try {
+      return await PdfPages.withPictures(mokuroBook, [
+        page,
+      ], imageFile.readAsBytes);
+    } catch (e) {
+      logFailure('ocr.page_picture_failed', e);
+      return null;
+    }
+  }
   if (!imageFile.existsSync()) {
     return null;
   }

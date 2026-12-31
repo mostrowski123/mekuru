@@ -296,9 +296,10 @@ What is in this file
 --------------------
 Books/         Your EPUB books, one folder per title. Each folder holds the
                original .epub file and the unpacked copy Mekuru reads from.
-Manga/         Your manga, one folder per title: the page images and the
-               page data Mekuru builds for them. For manga you linked from a
-               folder outside Mekuru, the pages were copied in under pages/.
+Manga/         Your manga and PDFs, one folder per title: the page images
+               and the page data Mekuru builds for them. A PDF made from text
+               is there as book.pdf. For manga you linked from a folder
+               outside Mekuru, the pages were copied in under pages/.
 Mekuru data/   Mekuru's own files. mekuru_db.sqlite holds your dictionaries,
                reading progress, vocabulary, statistics and collections;
                settings.mekuru holds the app settings; covers/ holds custom

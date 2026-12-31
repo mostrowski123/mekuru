@@ -110,7 +110,6 @@ final _rows = [
           1,
       'lib/features/library/data/services/epub_parser.dart': 1,
       'lib/features/manga/data/services/cbz_parser.dart': 2,
-      'lib/features/manga/data/services/pdf_pages.dart': 1,
       'lib/features/reader/data/services/mecab_service.dart': 1,
       'lib/features/settings/data/services/enhanced_furigana_dict_download_service.dart':
           1,
@@ -122,6 +121,26 @@ final _rows = [
     },
     allowed: {
       'lib/core/utils/atomic_file.dart': (1, 'the atomic write itself'),
+    },
+  ),
+  _Row(
+    'pdfrx or PDFium',
+    _matching(r"import 'package:(pdfrx|pdfium_dart)/"),
+    'PdfPageDrawer for a page on screen, PdfPages for an import or for page '
+        'files (lib/features/manga/data/services/). PDFium is not '
+        'thread-safe: call neither from an isolate of your own or a '
+        'WorkManager task, which run beside the reader',
+    allowed: {
+      for (final file in ['pdf_contents', 'pdf_page_drawer', 'pdf_pages'])
+        'lib/features/manga/data/services/$file.dart': (1, 'an owner'),
+      'lib/features/manga/data/services/pdf_page_pictures.dart': (
+        2,
+        "an owner, on pdfrx's worker",
+      ),
+      'lib/features/library/presentation/providers/library_providers.dart': (
+        1,
+        'only the exceptions, to word a failed import',
+      ),
     },
   ),
   _Row(
@@ -356,7 +375,7 @@ final _rows = [
       'lib/features/manga/presentation/providers/local_ocr_providers.dart': 2,
       'lib/features/manga/presentation/screens/manga_reader_screen.dart': 4,
       'lib/features/manga/presentation/widgets/local_ocr_page_overlay.dart': 1,
-      'lib/features/manga/presentation/widgets/ocr_action_sheet.dart': 7,
+      'lib/features/manga/presentation/widgets/ocr_action_sheet.dart': 5,
       'lib/features/reader/presentation/screens/reader_screen.dart': 1,
       'lib/features/settings/presentation/providers/app_settings_providers.dart':
           1,

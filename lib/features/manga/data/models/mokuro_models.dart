@@ -5,6 +5,10 @@ import 'package:path/path.dart' as p;
 /// File name of the cached page/OCR data inside a manga book's directory.
 const String mangaPagesCacheFileName = 'pages_cache.json';
 
+/// File name of the PDF kept beside it for the pages the reader draws from it
+/// ([MokuroPage.drawn]).
+const String mangaPdfFileName = 'book.pdf';
+
 /// Why a manga's pages cannot be read or changed. Whoever shows it words it.
 enum MangaPagesUnavailable implements Exception {
   /// The book is no longer in the library.
@@ -83,7 +87,8 @@ class MokuroBook {
 
   /// Imported from a PDF. Unlike [ocrSource], which OCR and Delete OCR
   /// rewrite, this stays: it gives the book its own page direction, and its
-  /// page images are JPEGs of exactly the pages' size.
+  /// page images are JPEGs of exactly the pages' size. Pages can also be
+  /// [MokuroPage.drawn].
   final bool fromPdf;
 
   /// The table of contents, empty for a book without one.
@@ -109,6 +114,10 @@ class MokuroBook {
   /// version of the algorithm).
   bool get hasAutoCropBounds =>
       autoCropVersion > 0 || pages.any((page) => page.contentBounds != null);
+
+  /// The PDF that [MokuroPage.drawn] pages are drawn from. Found from the
+  /// images' folder, which a restore and a moved iOS container keep right.
+  String get pdfPath => p.join(p.dirname(imageDirPath), mangaPdfFileName);
 
   /// SAF tree-relative path of [page]'s image, or `null` when this book is
   /// not SAF-backed (read it from `imageDirPath` instead).
@@ -223,6 +232,11 @@ class MokuroPage {
   /// The page's declared place in a two-page spread; null when undeclared.
   final MangaPageSpread? spread;
 
+  /// The reader draws this page from the book's PDF ([MokuroBook.pdfPath]).
+  /// Its image file is there only once something needed one
+  /// (`PdfPages.savePictures`), or for the cover.
+  final bool drawn;
+
   const MokuroPage({
     required this.pageIndex,
     required this.imageFileName,
@@ -233,6 +247,7 @@ class MokuroPage {
     this.ocr,
     this.segmentationDictionary,
     this.spread,
+    this.drawn = false,
   });
 
   MokuroPage copyWith({
@@ -252,6 +267,7 @@ class MokuroPage {
     segmentationDictionary:
         segmentationDictionary ?? this.segmentationDictionary,
     spread: spread ?? this.spread,
+    drawn: drawn,
   );
 
   Map<String, dynamic> toJson() => {
@@ -266,6 +282,7 @@ class MokuroPage {
     // Every writer goes through toJson, so a declared spread is never lost:
     // cache merges drop keys a writer leaves out.
     if (spread != null) 'spread': spread!.name,
+    if (drawn) 'drawn': true,
     if (contentBounds != null)
       'contentBounds': [
         contentBounds!.left,
@@ -288,6 +305,7 @@ class MokuroPage {
       segmentationDictionary: json['segmentationDictionary'] as String?,
       ocr: (json['ocr'] as Map?)?.cast<String, dynamic>(),
       spread: MangaPageSpread.values.asNameMap()[json['spread']],
+      drawn: json['drawn'] == true,
       contentBounds: cb != null
           ? Rect.fromLTRB(
               (cb[0] as num).toDouble(),

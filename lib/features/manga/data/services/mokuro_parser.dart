@@ -12,6 +12,7 @@ import 'package:mekuru/core/services/usage_telemetry.dart';
 import 'package:mekuru/core/utils/xhtml.dart';
 import 'package:mekuru/features/manga/data/services/cbz_parser.dart';
 import 'package:mekuru/features/manga/data/services/manga_folder_scan.dart';
+import 'package:mekuru/features/manga/data/services/pdf_page_drawer.dart';
 import 'package:path/path.dart' as p;
 
 import '../models/mokuro_models.dart';
@@ -679,14 +680,26 @@ class MokuroParser {
       bytes,
       () => ui.instantiateImageCodec(bytes),
     );
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    return _contentBoundsOf(
+      image,
+      padding: padding,
+      whiteThreshold: whiteThreshold,
+    );
+  }
+
+  /// [computeImageContentBounds] for [image], which is disposed.
+  static Future<ui.Rect?> _contentBoundsOf(
+    ui.Image image, {
+    double padding = 2.0,
+    required int whiteThreshold,
+  }) async {
     final width = image.width;
     final height = image.height;
 
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
-    codec.dispose();
     if (byteData == null) return null;
 
     final pixels = byteData.buffer.asUint8List();
@@ -1316,20 +1329,22 @@ class MokuroParser {
       pixels[offset + 1] >= whiteThreshold &&
       pixels[offset + 2] >= whiteThreshold;
 
-  /// Computes [contentBounds] for all pages by scanning their images.
+  /// Computes [contentBounds] for all pages of [book] by scanning their
+  /// images.
   static Future<List<MokuroPage>> computeAllContentBounds(
-    List<MokuroPage> pages,
-    String imageDirPath, {
+    MokuroBook book, {
     int whiteThreshold = 240,
   }) async {
+    final pages = book.pages;
     final result = <MokuroPage>[];
     for (int i = 0; i < pages.length; i++) {
       final page = pages[i];
-      final imagePath = p.join(imageDirPath, page.imageFileName);
-      final bounds = await computeImageContentBounds(
-        imagePath,
-        whiteThreshold: whiteThreshold,
-      );
+      final bounds = page.drawn
+          ? await _drawnContentBounds(book, page, whiteThreshold)
+          : await computeImageContentBounds(
+              p.join(book.imageDirPath, page.imageFileName),
+              whiteThreshold: whiteThreshold,
+            );
       result.add(page.copyWith(contentBounds: bounds));
       // Yield to the event loop every 10 pages to keep UI responsive
       if (i % 10 == 9) {
@@ -1340,6 +1355,26 @@ class MokuroParser {
       '[MokuroParser] Computed content bounds for ${result.length} pages',
     );
     return result;
+  }
+
+  /// [computeImageContentBounds] for a page the reader draws from the PDF.
+  static Future<ui.Rect?> _drawnContentBounds(
+    MokuroBook book,
+    MokuroPage page,
+    int whiteThreshold,
+  ) async {
+    final ui.Image image;
+    try {
+      image = await PdfPageDrawer.draw(
+        book.pdfPath,
+        page.pageIndex,
+        width: page.imgWidth,
+        height: page.imgHeight,
+      );
+    } catch (_) {
+      return null; // the drawer logged it
+    }
+    return _contentBoundsOf(image, whiteThreshold: whiteThreshold);
   }
 
   /// Computes [contentBounds] for all pages using an Android SAF tree grant.

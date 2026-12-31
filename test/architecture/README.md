@@ -75,6 +75,7 @@ Each rule of this repo, whether `CLAUDE.md`, `.claude/rules/` or a comment in th
 | Runtime permissions through `FullBackupJobBridge` | nothing |
 | Keep rules for JNI-built classes; OCR changes tested on `--release` | nothing |
 | `fileImage()`, not `Image.file` | `test/architecture/raw_api_test.dart` |
+| PDFium is called only through `PdfPageDrawer` and `PdfPages`, never from a WorkManager task or an isolate of your own: it is not thread-safe, and the reader draws pages with it | partly: `test/architecture/raw_api_test.dart` (no other file imports it); nothing sees where the two are called from |
 | `avif_manga_test.dart` on an iOS simulator after AVIF changes | partly: `integration-android.yml` runs it on Android; nothing runs it on iOS |
 | OCR scans never in a foreground service | nothing |
 | OCR model manifest only from `tools/prepare_ocr_manifest.py` | partly: `test/features/manga/data/services/ocr_distribution_test.dart` |

@@ -3,6 +3,8 @@
 // page once, also for a book in the user's folder, whose pages come through
 // a method channel.
 
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,15 +17,19 @@ import 'package:mekuru/features/manga/presentation/providers/ocr_progress_provid
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/presentation/screens/manga_reader_screen.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_backdrop.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_picture.dart';
 import 'package:mekuru/features/reader/data/models/reader_settings.dart';
 import 'package:mekuru/features/reader/presentation/providers/reader_providers.dart';
 import 'package:mekuru/features/reader/presentation/widgets/reader_page_navigation.dart';
 import 'package:mekuru/l10n/generated/app_localizations_en.dart';
 import 'package:mekuru/main.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
+import '../../../../shared/fake_path_provider.dart';
+import '../../../../shared/pdf_builder.dart';
 import '../../../../shared/reader_settings_test_helpers.dart';
 import '../../../../shared/saf_image_fixtures.dart';
 import '../../../../shared/test_database.dart';
@@ -61,11 +67,14 @@ Future<void> _openReader(
   MangaBackground background, {
   MangaViewMode viewMode = MangaViewMode.twoPageSpread,
   bool fromPdf = false,
+  Directory? drawnFrom,
+  bool autoCrop = false,
 }) async {
   SharedPreferences.setMockInitialValues({
     'reader.manga_page_turn_animation': false,
     'reader.manga_view_mode': viewMode.storageValue,
     'reader.manga_background': background.storageValue,
+    'reader.manga_auto_crop': autoCrop,
   });
   final db = createTestDatabase();
   addTearDown(db.close);
@@ -76,6 +85,32 @@ Future<void> _openReader(
       mangaPagesProvider(_book.id).overrideWith((ref) async {
         // After the saved settings, so no page is shown in Single view first.
         await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (drawnFrom != null) {
+          return MokuroBook(
+            title: 'Book',
+            imageDirPath: p.join(drawnFrom.path, 'images'),
+            fromPdf: true,
+            autoCropVersion: MokuroBook.currentAutoCropVersion,
+            pages: [
+              for (var i = 0; i < 5; i++)
+                MokuroPage(
+                  pageIndex: i,
+                  imageFileName: 'p$i.jpg',
+                  imgWidth: 1681,
+                  imgHeight: 2379,
+                  blocks: const [],
+                  drawn: true,
+                  // No two pages have the same margins.
+                  contentBounds: Rect.fromLTRB(
+                    200 + i * 20,
+                    300 + i * 30,
+                    1400,
+                    2000,
+                  ),
+                ),
+            ],
+          );
+        }
         return MokuroBook(
           title: 'Manga',
           imageDirPath: '/unused',
@@ -96,7 +131,7 @@ Future<void> _openReader(
       }),
       ocrProgressProvider(_book.id).overrideWith((ref) => Stream.value(null)),
       readerBrightnessProvider.overrideWith(FakeReaderBrightnessNotifier.new),
-      proUnlockedProvider.overrideWith(() => FakeProUnlockedNotifier(false)),
+      proUnlockedProvider.overrideWith(() => FakeProUnlockedNotifier(autoCrop)),
     ],
   );
   addTearDown(container.dispose);
@@ -127,7 +162,7 @@ void main() {
   /// How many times each page was read, by page index.
   Map<int, int> reads() => {
     for (var i = 0; i < 5; i++)
-      i: readPaths.where((p) => p == 'imgs/p$i.png').length,
+      i: readPaths.where((path) => path == 'imgs/p$i.png').length,
   };
 
   for (final background in [MangaBackground.blur, MangaBackground.auto]) {
@@ -178,5 +213,76 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     });
+  }
+
+  // The page view, the read-ahead and the background each ask for a page by
+  // the size it is shown at. Any that asked for another would draw it twice.
+  for (final viewMode in MangaViewMode.values) {
+    for (final (name, screen) in [
+      ('upright', const Size(834, 1194)),
+      ('on its side', const Size(1194, 834)),
+    ]) {
+      for (final autoCrop in [false, true]) {
+        testWidgets('${viewMode.name}, $name${autoCrop ? ', cropped' : ''}: '
+            'each page of a PDF is drawn once', (tester) async {
+          tester.view
+            ..physicalSize = screen
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final dir = Directory.systemTemp.createTempSync('drawn_once_');
+          addTearDown(() => dir.deleteSync(recursive: true));
+          useFakePathProvider(dir.path);
+          File(p.join(dir.path, mangaPdfFileName)).writeAsBytesSync(
+            buildPdf([for (var i = 0; i < 5; i++) const DrawnPage()]),
+          );
+          final cache = PaintingBinding.instance.imageCache..clear();
+
+          await _openReader(
+            tester,
+            MangaBackground.blur,
+            viewMode: viewMode,
+            drawnFrom: dir,
+            autoCrop: autoCrop,
+          );
+          final pages = <int>{};
+          Future<void> drawAll({required int current}) async {
+            // PDFium runs outside the test's clock.
+            for (var i = 0; i < 100 && cache.pendingImageCount > 0; i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump();
+            }
+            pages.addAll([
+              for (final picture in tester.widgetList<MangaPagePicture>(
+                find.byType(MangaPagePicture, skipOffstage: false),
+              ))
+                picture.page.pageIndex,
+              // Read ahead; the spread view builds its neighbours instead.
+              if (viewMode != MangaViewMode.twoPageSpread) ...[
+                current + 1,
+                current + 2,
+              ],
+            ]);
+            expect(pages, contains(current));
+            expect(cache.currentSize, pages.length);
+          }
+
+          await drawAll(current: 0);
+          if (viewMode == MangaViewMode.scroll) {
+            // On to the page that was read ahead.
+            tester
+                .state<ScrollableState>(find.byType(Scrollable).first)
+                .position
+                .jumpTo(screen.width * 2379 / 1681 + 10);
+            await tester.pump();
+            await drawAll(current: 1);
+          }
+
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 3));
+        });
+      }
+    }
   }
 }

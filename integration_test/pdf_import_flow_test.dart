@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
@@ -109,12 +110,70 @@ void main() {
       // Furigana is drawn beside the text, never looked up.
       expect(textOf(page), isNot(contains('きょう')));
       expect(page.blocks.expand((block) => block.words), isNotEmpty);
+      // The reader draws text pages from the PDF: only the cover is a file.
+      expect(page.drawn, isTrue);
       expect(
         File(p.join(manga.imageDirPath, page.imageFileName)).existsSync(),
-        isTrue,
+        page == horizontal,
       );
     }
+    expect(File(manga.pdfPath).existsSync(), isTrue);
   });
+
+  testWidgets(
+    'a text page has a pixel for each of the screen, also zoomed in',
+    (tester) async {
+      final db = createTestDatabase();
+      addTearDown(db.close);
+      final path = await writeFixture('graded_reader.pdf', textPdfBase64);
+      final book = (await BookRepository(db).importPdf(path)).book;
+      await openReader(tester, db, book);
+
+      // The page on screen, then what is drawn over it while zoomed in.
+      final viewer = find.byType(InteractiveViewer).hitTestable();
+      List<Size> shown() => [
+        for (final raw in tester.widgetList<RawImage>(
+          find.descendant(of: viewer, matching: find.byType(RawImage)),
+        ))
+          if (raw.image case final image?)
+            Size(image.width.toDouble(), image.height.toDouble()),
+      ];
+      Future<void> pumpUntilShown(int count) async {
+        for (var i = 0; i < 100 && shown().length != count; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(shown(), hasLength(count));
+      }
+
+      await pumpUntilShown(1);
+      final screen = tester.view.physicalSize;
+      final fitted = applyBoxFit(
+        BoxFit.contain,
+        const Size(420, 595),
+        screen,
+      ).destination;
+      expect(shown().single.width, closeTo(fitted.width, 3));
+      expect(shown().single.height, closeTo(fitted.height, 3));
+
+      final transform = tester
+          .widget<InteractiveViewer>(viewer)
+          .transformationController!;
+      final center = tester.getCenter(viewer);
+      transform.value = Matrix4.identity()
+        ..translateByDouble(-center.dx * 2, -center.dy * 2, 0, 1)
+        ..scaleByDouble(3, 3, 1, 1);
+      await pumpUntilShown(2);
+      // Three times the page is more than the screen: what is on it, no more.
+      expect(shown().last.width, closeTo(screen.width, 3));
+      expect(
+        shown().last.height,
+        closeTo(math.min(fitted.height * 3, screen.height), 3),
+      );
+
+      transform.value = Matrix4.identity();
+      await pumpUntilShown(1);
+    },
+  );
 
   testWidgets("a PDF's outline becomes the reader's contents list", (
     tester,

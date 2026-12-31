@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:local_manga_ocr/local_manga_ocr.dart';
+import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/ocr_background_worker.dart';
 import 'package:mekuru/features/manga/data/services/ocr_failure.dart';
 import 'package:mekuru/features/settings/data/services/ocr_server_config.dart'
@@ -16,8 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:workmanager_platform_interface/workmanager_platform_interface.dart';
 
+import '../../../../shared/fake_path_provider.dart';
 import '../../../../shared/fake_workmanager.dart';
 import '../../../../shared/loopback_http.dart';
+import '../../../../shared/pdf_builder.dart';
 import '../../../../shared/self_signed_cert.dart';
 
 void main() {
@@ -331,6 +334,52 @@ void main() {
 
       expect(workmanager.registered.single.tag, '${ocrTaskTagPrefix}42');
       expect(workmanager.watches.single.tag, '${ocrTaskTagPrefix}42');
+    });
+
+    test('on iOS it draws each page of a PDF that it reads, and leaves no '
+        'picture behind', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      useFakePathProvider(dir.path);
+      final images = Directory(p.join(dir.path, 'images'))..createSync();
+      final book = MokuroBook(
+        title: 'PDF',
+        imageDirPath: images.path,
+        fromPdf: true,
+        pages: [
+          for (var i = 0; i < 2; i++)
+            MokuroPage(
+              pageIndex: i,
+              imageFileName: '$i.jpg',
+              imgWidth: 100,
+              imgHeight: 142,
+              blocks: const [],
+              drawn: true,
+            ),
+        ],
+      );
+      File(
+        book.pdfPath,
+      ).writeAsBytesSync(buildPdf(const [DrawnPage(), DrawnPage()]));
+      final cache = File(p.join(dir.path, mangaPagesCacheFileName))
+        ..writeAsStringSync(jsonEncode(book.toJson()));
+
+      await scheduleOcrTask(
+        bookId: 42,
+        cacheFilePath: cache.path,
+        imageDir: images.path,
+      );
+      for (
+        var i = 0;
+        i < 100 && (await progress()).status == OcrStatus.running;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+
+      expect((await progress()).status, OcrStatus.completed);
+      expect(sent, 2);
+      expect(images.listSync(), isEmpty);
     });
 
     test('reads only the pages that a run before it had not', () async {

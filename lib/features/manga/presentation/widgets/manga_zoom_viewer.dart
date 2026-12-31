@@ -6,6 +6,35 @@ import 'package:mekuru/features/reader/presentation/reader_interaction_logic.dar
 /// a one-finger drag becomes a page swipe.
 const double _swipeSlop = 8;
 
+/// From this scale on a page counts as zoomed: a small tolerance, to avoid
+/// float jitter.
+const double _zoomedScale = 1.05;
+
+/// Tells the pages in a [MangaZoomViewer] how it shows them.
+class MangaZoomScope extends InheritedWidget {
+  const MangaZoomScope({
+    super.key,
+    required this.transform,
+    required this.viewer,
+    required super.child,
+  });
+
+  /// The zoom and pan, which change on every frame of a gesture.
+  final TransformationController transform;
+
+  /// The viewer's own context: what lies in its box is on screen.
+  final BuildContext viewer;
+
+  bool get isZoomed => transform.value.getMaxScaleOnAxis() > _zoomedScale;
+
+  static MangaZoomScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MangaZoomScope>();
+
+  @override
+  bool updateShouldNotify(MangaZoomScope oldWidget) =>
+      transform != oldWidget.transform;
+}
+
 /// Pinch-zoom for one item of a manga [PageView] whose own drag is off.
 ///
 /// A PageView's drag recognizer races [InteractiveViewer]'s scale
@@ -80,8 +109,7 @@ class _MangaZoomViewerState extends State<MangaZoomViewer> {
   }
 
   void _onTransformChanged() {
-    final scale = _transform.value.getMaxScaleOnAxis();
-    final zoomed = scale > 1.05; // small tolerance to avoid float jitter
+    final zoomed = _transform.value.getMaxScaleOnAxis() > _zoomedScale;
     if (zoomed != _isZoomed) {
       _isZoomed = zoomed;
       widget.onZoomChanged?.call(zoomed);
@@ -225,7 +253,11 @@ class _MangaZoomViewerState extends State<MangaZoomViewer> {
         onInteractionStart: _onInteractionStart,
         onInteractionUpdate: _onInteractionUpdate,
         onInteractionEnd: _onInteractionEnd,
-        child: widget.child,
+        child: MangaZoomScope(
+          transform: _transform,
+          viewer: context,
+          child: widget.child,
+        ),
       ),
     );
   }

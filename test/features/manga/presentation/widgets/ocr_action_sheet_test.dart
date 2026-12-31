@@ -16,6 +16,7 @@ import 'package:mekuru/features/manga/presentation/services/ocr_purchase_flow.da
 import 'package:mekuru/features/manga/presentation/providers/local_ocr_providers.dart';
 import 'package:mekuru/features/manga/presentation/providers/ocr_progress_provider.dart';
 import 'package:mekuru/features/manga/presentation/widgets/ocr_action_sheet.dart';
+import 'package:mekuru/features/settings/presentation/providers/app_settings_providers.dart';
 import 'package:mekuru/features/settings/presentation/screens/downloads_screen.dart';
 import 'package:mekuru/l10n/generated/app_localizations.dart';
 import 'package:mekuru/features/library/data/repositories/book_repository.dart';
@@ -28,9 +29,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../shared/fake_download_notifiers.dart';
 import '../../../../shared/fake_path_provider.dart';
 import '../../../../shared/navigation_bar_view.dart';
+import '../../../../shared/pdf_builder.dart';
 import '../../../../shared/test_database.dart';
 
 class _FreeClient implements LocalOcrClient {
+  _FreeClient({required this.onStart});
+
+  final void Function() onStart;
   final List<OcrJobSpec> started = [];
   var installed = true;
   @override
@@ -42,6 +47,7 @@ class _FreeClient implements LocalOcrClient {
   Future<bool> requestNotifications() async => false;
   @override
   Future<OcrJobProgress> start(OcrJobSpec spec) async {
+    onStart();
     started.add(spec);
     return OcrJobProgress({
       'id': 'fake',
@@ -50,6 +56,11 @@ class _FreeClient implements LocalOcrClient {
       'pages': spec.pages,
     });
   }
+}
+
+class _OwnServer extends OcrServerUrlNotifier {
+  @override
+  String build() => 'https://ocr.example.test';
 }
 
 void main() {
@@ -63,8 +74,14 @@ void main() {
   late PathProviderPlatform originalPaths;
   // Page-loop scans (iOS) as startOcr scheduled them.
   late List<({bool onDevice, String? ndlModelDir})> scheduled;
+  // The page pictures there were when the scan started.
+  late List<String> picturesAtStart;
   var unlocked = true;
   var proOpens = 0;
+  void notePictures() => picturesAtStart = [
+    for (final file in root.listSync(recursive: true))
+      if (p.extension(file.path) == '.png') p.basename(file.path),
+  ]..sort();
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     unlocked = true;
@@ -72,6 +89,7 @@ void main() {
     originalFlow = OcrPurchaseFlow.instance;
     OcrPurchaseFlow.instance = OcrPurchaseFlow(
       readProUnlocked: () async => unlocked,
+      loadCustomServerBearerKey: () async => 'key',
       openProUpgradeScreen: (_) async {
         proOpens++;
       },
@@ -114,7 +132,8 @@ void main() {
         ],
       }),
     );
-    client = _FreeClient();
+    picturesAtStart = [];
+    client = _FreeClient(onStart: notePictures);
   });
   tearDown(() async {
     await db.close();
@@ -128,6 +147,7 @@ void main() {
     OcrProgress? progress,
     Book? book,
     bool fromPdf = false,
+    bool drawn = false,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -135,6 +155,7 @@ void main() {
           // Every run first backs up the text the book came with.
           bookRepositoryProvider.overrideWithValue(repository),
           localOcrClientProvider.overrideWithValue(client),
+          ocrServerUrlProvider.overrideWith(_OwnServer.new),
           ocrTaskSchedulerProvider.overrideWithValue(({
             required bookId,
             required cacheFilePath,
@@ -144,12 +165,13 @@ void main() {
             onDevice = false,
             ndlModelDir,
           }) async {
+            notePictures();
             scheduled.add((onDevice: onDevice, ndlModelDir: ndlModelDir));
           }),
           ocrBookLoaderProvider.overrideWithValue(
             (_) async => MokuroBook(
               title: 'Test manga',
-              imageDirPath: root.path,
+              imageDirPath: drawn ? p.join(root.path, 'images') : root.path,
               pages: [
                 for (var i = 0; i < 3; i++)
                   MokuroPage(
@@ -161,6 +183,7 @@ void main() {
                     ocr: i == 0
                         ? {'completed': true, 'source': 'onDevice'}
                         : null,
+                    drawn: drawn,
                   ),
               ],
               fromPdf: fromPdf,
@@ -509,6 +532,61 @@ void main() {
       expect(client.started.single.ndlModelDir, isNull);
     });
 
+    // The engines read files, and the reader draws these pages from the PDF.
+    Future<void> scansDrawnPages(
+      WidgetTester tester, {
+      bool closeSheet = false,
+    }) async {
+      Directory(p.join(root.path, 'images')).createSync();
+      File(p.join(root.path, mangaPdfFileName)).writeAsBytesSync(
+        buildPdf(const [DrawnPage(), DrawnPage(), DrawnPage()]),
+      );
+      await open(tester, fromPdf: true, drawn: true);
+      if (closeSheet) {
+        await tester.tap(find.text('Recognize 2 pages'));
+        await tester.pump();
+        expect(scheduled, isEmpty, reason: 'the pictures take longer');
+        Navigator.of(tester.element(find.text('Recognize 2 pages'))).pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Recognize 2 pages'), findsNothing);
+        expect(scheduled, isEmpty, reason: 'the pictures take longer');
+      } else {
+        await tapStart(tester);
+      }
+      // PDFium and the encoder run outside the test's clock.
+      for (
+        var i = 0;
+        i < 100 && client.started.isEmpty && scheduled.isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      // Page 0 already has its text.
+      expect(picturesAtStart, ['1.png', '2.png']);
+    }
+
+    testWidgets('pages drawn from a PDF get their pictures before the scan', (
+      tester,
+    ) async {
+      await scansDrawnPages(tester);
+      expect(client.started, hasLength(1));
+    });
+
+    testWidgets('a scan by a server starts also when its sheet is closed '
+        'before the pictures are there', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ocrPreferredBackendKey: 'remote',
+      });
+      await scansDrawnPages(tester, closeSheet: true);
+      expect(scheduled, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a manga that is not a PDF does not use it', (tester) async {
       await installModel(tester);
       await open(tester);
@@ -550,6 +628,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(prompt), findsNothing);
       expect(scheduled, [(onDevice: true, ndlModelDir: dir)]);
+    });
+
+    testIos('the scan itself draws the pages of a PDF: it starts at once', (
+      tester,
+    ) async {
+      await open(tester, fromPdf: true, drawn: true);
+      await tapStart(tester);
+      await tester.pumpAndSettle();
+      expect(scheduled, hasLength(1));
+      expect(picturesAtStart, isEmpty);
     });
 
     testIos('a PDF that is not a free book reads with it, without asking', (

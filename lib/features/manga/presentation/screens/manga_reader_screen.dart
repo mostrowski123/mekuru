@@ -21,6 +21,7 @@ import 'package:mekuru/features/manga/presentation/providers/manga_reader_provid
 import 'package:mekuru/features/manga/presentation/providers/pro_access_provider.dart';
 import 'package:mekuru/features/manga/data/services/page_char_counter.dart';
 import 'package:mekuru/features/manga/data/services/page_spread_calculator.dart';
+import 'package:mekuru/features/manga/data/services/pdf_page_drawer.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_backdrop.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
@@ -210,6 +211,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     // Release cached manga page bitmaps so memory is reclaimed immediately
     // when returning to the library.
     PaintingBinding.instance.imageCache.clear();
+    _closePdf?.call();
     super.dispose();
   }
 
@@ -363,33 +365,70 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     // Forward pages first (the common reading direction), then one backward
     // so instant (no-animation) back-taps also have pixels ready. Kept small:
     // decoded pages are large relative to the image cache budget. Low RAM
-    // mode's smaller budget holds only the next page. On an iPad it holds
-    // three pages of a PDF, and a fourth would be decoded again every build.
-    final offsets = ref.read(lowRamModeProvider)
+    // mode's smaller budget holds only the next page.
+    final offsets = mokuroBook.fromPdf
+        ? _pdfPagesAhead(mokuroBook)
+        : ref.read(lowRamModeProvider)
         ? const [1]
-        : mokuroBook.fromPdf
-        ? const [1, 2]
         : const [1, 2, 3, -1];
-    final cacheWidth = _pageCacheWidth;
 
     for (final offset in offsets) {
       final idx = _currentPage + offset;
       if (idx < 0 || idx >= mokuroBook.pages.length) continue;
 
       precacheImage(
-        mangaPageImage(mokuroBook, mokuroBook.pages[idx], cacheWidth),
+        _pageImage(mokuroBook, mokuroBook.pages[idx]),
         context,
         onError: (_, _) {}, // missing/unreadable page images fail on display
       );
     }
   }
 
-  /// The width single-page view asks [mangaPageImage] for: an image asked for
-  /// at this width is the one already on screen or precached.
-  int get _pageCacheWidth =>
-      (MediaQuery.sizeOf(context).width *
-              MediaQuery.devicePixelRatioOf(context))
-          .toInt();
+  /// Whether pages are shown cropped as of the last build, for what runs
+  /// outside it.
+  bool _autoCrop = false;
+
+  /// Closes the PDF that a PDF book's pages are drawn from.
+  VoidCallback? _closePdf;
+
+  /// The pages of a PDF to read ahead, from the page on screen: two when the
+  /// image cache holds all three, but one in Low RAM mode. More would push out
+  /// what was just read, and be decoded again every build; so would one that
+  /// is larger than the cache.
+  List<int> _pdfPagesAhead(MokuroBook book) {
+    final page = book.pages[_currentPage];
+    final size = pdfPageSize(
+      page,
+      _pageBox(page),
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
+      crop: _autoCrop ? page.contentBounds : null,
+    );
+    final bytes = size.width * size.height * 4;
+    final cache = PaintingBinding.instance.imageCache.maximumSizeBytes;
+    return switch (cache ~/ bytes) {
+      0 => const [],
+      >= 3 when !ref.read(lowRamModeProvider) => const [1, 2],
+      _ => const [1],
+    };
+  }
+
+  /// The image the single-page and scroll views show [page] with, so the one
+  /// already on screen or precached.
+  ImageProvider _pageImage(MokuroBook book, MokuroPage page) => mangaPageImage(
+    book,
+    page,
+    _pageBox(page),
+    pixelRatio: MediaQuery.devicePixelRatioOf(context),
+    crop: _autoCrop ? page.contentBounds : null,
+  );
+
+  /// The room [page] has: the screen, or in scroll view its width.
+  Size _pageBox(MokuroPage page) {
+    final screen = MediaQuery.sizeOf(context);
+    return _viewMode == MangaViewMode.scroll
+        ? Size(screen.width, screen.width / mangaPageAspectRatio(page))
+        : screen;
+  }
 
   Future<void> _acknowledgeCompletedOcrOverlay() async {
     final prefs = await SharedPreferences.getInstance();
@@ -1247,7 +1286,7 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     final viewMode = _viewMode;
     final animatePageTurns = _animatePageTurns;
     final isProUnlocked = proUnlockedValue(ref.watch(proUnlockedProvider));
-    final autoCrop = isProUnlocked && mangaAutoCropEnabled;
+    final autoCrop = _autoCrop = isProUnlocked && mangaAutoCropEnabled;
     ref.listen(
       localOcrJobProvider(widget.book.id).select((job) => job?.succeeded),
       (previous, next) {
@@ -1278,6 +1317,9 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
       value: readerSystemBarsOverlayStyle,
       child: Scaffold(
         backgroundColor: Colors.black,
+        // The keyboard of a sheet over the page leaves the page as it is: a
+        // smaller one would be decoded again on every frame of its slide.
+        resizeToAvoidBottomInset: false,
         body: pagesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(
@@ -1374,6 +1416,9 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
                   )
                 : <PageSpread>[];
 
+            if (mokuroBook.fromPdf) {
+              _closePdf ??= PdfPageDrawer.keepOpen(mokuroBook.pdfPath);
+            }
             _visiblePages = _visiblePageIndexes(viewMode, spreads);
             void onIntent(ReaderNavigationIntent intent) =>
                 _runIntent(intent, totalPages, spreads);
@@ -1400,19 +1445,19 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
                       mode: background,
                       pageImage: switch (viewMode) {
                         // The decode the page view already holds.
-                        MangaViewMode.singlePage => mangaPageImage(
+                        MangaViewMode.singlePage => _pageImage(
                           mokuroBook,
                           mokuroBook.pages[_currentPage],
-                          _pageCacheWidth,
                         ),
                         // The decode the spread view already holds: it
-                        // fills the screen's width.
+                        // fills the screen.
                         MangaViewMode.twoPageSpread => spreadPageImage(
                           context,
                           mokuroBook,
                           spreads[spreadIndexForPage(spreads, _currentPage)],
                           mokuroBook.pages[_currentPage],
-                          MediaQuery.sizeOf(context).width,
+                          MediaQuery.sizeOf(context),
+                          autoCrop: autoCrop,
                         ),
                         // Pages fill the width: the backdrop never shows.
                         MangaViewMode.scroll => null,

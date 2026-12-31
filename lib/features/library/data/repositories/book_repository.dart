@@ -522,12 +522,14 @@ class BookRepository {
     });
   }
 
-  /// Imports a PDF as a manga-type book: one JPEG per page, with the PDF's
-  /// own text laid out as tappable blocks, so text PDFs need no OCR. Pages
-  /// without text (scanned) stay open to OCR. [title] defaults to the file
+  /// Imports a PDF as a manga-type book, with the PDF's own text laid out as
+  /// tappable blocks, so text PDFs need no OCR. Pages without text (scanned)
+  /// stay open to OCR. The reader draws pages from a copy of the PDF, which
+  /// is as sharp as the screen at any zoom; scanned pages, slow to draw, are
+  /// saved as one JPEG each ([PdfPages.plan]). [title] defaults to the file
   /// name, like CBZ (servers name downloads after their title, which their
-  /// re-linking matches). The caller keeps [sourcePath]; only page images
-  /// are stored. [sourceId] marks a downloaded free book ([Books.sourceId]).
+  /// re-linking matches). The caller keeps [sourcePath]. [sourceId] marks a
+  /// downloaded free book ([Books.sourceId]).
   /// [scanned] is true when most pages had no text: the user is told why its
   /// words can't be tapped.
   Future<({Book book, bool scanned})> importPdf(
@@ -561,34 +563,38 @@ class BookRepository {
       final imagesDir = await Directory(p.join(dir.path, 'images')).create();
       final pdf = await PdfPages.open(sourcePath);
       try {
-        final pages = <MokuroPage>[];
-        final writes = <Future<void>>[];
-        var verticalPages = 0;
-        for (var i = 0; i < pdf.pageCount; i++) {
-          final fileName = CbzParser.pageFileName(i + 1, 'page.jpg');
-          final page = await pdf.render(
-            i,
-            outPath: p.join(imagesDir.path, fileName),
+        final plan = await pdf.plan();
+        if (plan.contains(null)) {
+          await copyFileAtomic(
+            File(sourcePath),
+            File(p.join(dir.path, mangaPdfFileName)),
           );
-          // Pages encode while the next renders, a few at a time (each one
-          // waiting holds its pixels). ignore(): a failure surfaces when it
-          // is awaited, not as an unhandled error before that.
-          writes.add(page.written..ignore());
-          if (writes.length >= 3) await writes.removeAt(0);
-          final blocks = pdfPageBlocks(page.glyphs);
+        }
+        final pages = <MokuroPage>[];
+        var verticalPages = 0;
+        for (final (i, picturePixels) in plan.indexed) {
+          final fileName = CbzParser.pageFileName(i + 1, 'page.jpg');
+          final size = pdf.sizeOf(i, picturePixels);
+          final drawn = picturePixels == null;
+          // The first page is the cover, which is a file.
+          if (!drawn || i == 0) {
+            await pdf.savePicture(i, size, p.join(imagesDir.path, fileName));
+          }
+          final blocks = pdfPageBlocks(await pdf.glyphs(i, size));
           if (blocks.isNotEmpty && blocks.first.vertical) verticalPages++;
           pages.add(
             MokuroPage(
               pageIndex: i,
               imageFileName: fileName,
-              imgWidth: page.width,
-              imgHeight: page.height,
+              imgWidth: size.width,
+              imgHeight: size.height,
               blocks: blocks,
+              drawn: drawn,
             ),
           );
-          onProgress?.call((i + 1) / pdf.pageCount);
+          onProgress?.call((i + 1) / plan.length);
         }
-        await Future.wait(writes);
+        await pdf.picturesWritten();
         _requirePages(pages.length);
         final pagesWithText = [
           for (final page in pages) page.blocks.isNotEmpty,
@@ -834,12 +840,15 @@ class BookRepository {
     }
     final outPath = p.join((await getTemporaryDirectory()).path, fileName);
     // The zip streams every page file — keep it off the UI isolate.
-    final pageCount = await compute(_writeCbzForExport, (
-      book.filePath,
-      outPath,
-      book.title,
-      rtl,
-    ));
+    Future<int> write() =>
+        compute(_writeCbzForExport, (book.filePath, outPath, book.title, rtl));
+    // The reader draws the pages of a kept PDF, so they may have no file.
+    final keepsPdf = File(p.join(book.filePath, mangaPdfFileName)).existsSync();
+    if (!keepsPdf) return (outPath, await write());
+    final manga = await MangaCacheStore.read(
+      p.join(book.filePath, mangaPagesCacheFileName),
+    );
+    final pageCount = await PdfPages.withPictures(manga, manga.pages, write);
     return (outPath, pageCount);
   }
 
@@ -1203,8 +1212,7 @@ class BookRepository {
             whiteThreshold: whiteThreshold,
           )
         : await MokuroParser.computeAllContentBounds(
-            mokuroBook.pages,
-            mokuroBook.imageDirPath,
+            mokuroBook,
             whiteThreshold: whiteThreshold,
           );
 

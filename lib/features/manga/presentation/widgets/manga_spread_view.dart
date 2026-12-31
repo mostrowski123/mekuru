@@ -4,12 +4,13 @@ import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/page_spread_calculator.dart';
 import 'package:mekuru/features/manga/presentation/utils/crop_display_geometry.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_picture.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_highlight_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_zoom_viewer.dart';
 
 /// The image [MangaSpreadView] shows [page] of [spread] with when the view is
-/// [viewWidth] wide: a page of a pair fills half of it, a page that stands
+/// [view] large: a page of a pair fills half its width, a page that stands
 /// alone all of it. The reader's background asks for this same image, so a
 /// page turn decodes each page once.
 ImageProvider spreadPageImage(
@@ -17,14 +18,58 @@ ImageProvider spreadPageImage(
   MokuroBook book,
   PageSpread spread,
   MokuroPage page,
-  double viewWidth,
-) => mangaPageImage(
-  book,
-  page,
-  ((spread.isSinglePage ? viewWidth : viewWidth / 2) *
-          MediaQuery.devicePixelRatioOf(context))
-      .toInt(),
-);
+  Size view, {
+  required bool autoCrop,
+}) {
+  final crop = autoCrop ? _sharedCrop(book, spread, view) : null;
+  return mangaPageImage(
+    book,
+    page,
+    spread.isSinglePage ? view : Size(view.width / 2, view.height),
+    pixelRatio: MediaQuery.devicePixelRatioOf(context),
+    crop: autoCrop ? page.contentBounds : null,
+    scale: crop?.scale,
+  );
+}
+
+/// How auto-crop shows the two pages of [spread] in a view [view] large: at
+/// one scale and equally high, with their tops and bottoms aligned. Null for
+/// a page that stands alone, or when either page has no bounds yet.
+({Rect left, Rect right, double scale})? _sharedCrop(
+  MokuroBook book,
+  PageSpread spread,
+  Size view,
+) {
+  final pages = book.pages;
+  final leftIndex = spread.leftPageIndex;
+  final rightIndex = spread.rightPageIndex;
+  if (leftIndex == null ||
+      rightIndex == null ||
+      leftIndex < 0 ||
+      rightIndex < 0 ||
+      leftIndex >= pages.length ||
+      rightIndex >= pages.length) {
+    return null;
+  }
+  final leftPage = pages[leftIndex];
+  final rightPage = pages[rightIndex];
+  final (left, right) = computeSharedCropBounds(
+    leftContentBounds: leftPage.contentBounds,
+    rightContentBounds: rightPage.contentBounds,
+    leftImgW: leftPage.imgWidth.toDouble(),
+    leftImgH: leftPage.imgHeight.toDouble(),
+    rightImgW: rightPage.imgWidth.toDouble(),
+    rightImgH: rightPage.imgHeight.toDouble(),
+  );
+  if (left == null || right == null) return null;
+  final scale = computeSharedScale(
+    leftCrop: left,
+    rightCrop: right,
+    halfWidth: view.width / 2,
+    maxHeight: view.height,
+  );
+  return (left: left, right: right, scale: scale);
+}
 
 /// Two-page spread view for manga reading.
 ///
@@ -153,36 +198,18 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
             context,
             spread,
             spread.primaryPageIndex,
-            constraints.maxWidth,
+            constraints.biggest,
           ),
         ),
       );
     }
 
-    final sharedCropBounds = _resolveSharedCropBounds(spread);
-
     // Two pages side by side
     return LayoutBuilder(
       builder: (context, constraints) {
-        final halfWidth = constraints.maxWidth / 2;
-        final maxHeight = constraints.maxHeight;
-
-        // Compute a shared scale so both pages display at the same height.
-        // _resolveSharedCropBounds ensures both crops have the same height
-        // (assuming same image dimensions). Using the minimum scale of both
-        // pages guarantees both fit within their half and display identically
-        // tall with aligned tops and bottoms.
-        double? sharedScale;
-        if (widget.autoCrop &&
-            sharedCropBounds.$1 != null &&
-            sharedCropBounds.$2 != null) {
-          sharedScale = computeSharedScale(
-            leftCrop: sharedCropBounds.$1!,
-            rightCrop: sharedCropBounds.$2!,
-            halfWidth: halfWidth,
-            maxHeight: maxHeight,
-          );
-        }
+        final crop = widget.autoCrop
+            ? _sharedCrop(widget.mokuroBook, spread, constraints.biggest)
+            : null;
 
         return Row(
           children: [
@@ -191,9 +218,9 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
                 context,
                 spread,
                 spread.leftPageIndex!,
-                constraints.maxWidth,
-                cropBoundsOverride: sharedCropBounds.$1,
-                scaleOverride: sharedScale,
+                constraints.biggest,
+                cropBoundsOverride: crop?.left,
+                scaleOverride: crop?.scale,
               ),
             ),
             Expanded(
@@ -201,9 +228,9 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
                 context,
                 spread,
                 spread.rightPageIndex!,
-                constraints.maxWidth,
-                cropBoundsOverride: sharedCropBounds.$2,
-                scaleOverride: sharedScale,
+                constraints.biggest,
+                cropBoundsOverride: crop?.right,
+                scaleOverride: crop?.scale,
               ),
             ),
           ],
@@ -212,42 +239,14 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
     );
   }
 
-  (Rect?, Rect?) _resolveSharedCropBounds(PageSpread spread) {
-    if (!widget.autoCrop) return (null, null);
-
-    final pages = widget.mokuroBook.pages;
-    final leftIndex = spread.leftPageIndex;
-    final rightIndex = spread.rightPageIndex;
-    if (leftIndex == null ||
-        rightIndex == null ||
-        leftIndex < 0 ||
-        rightIndex < 0 ||
-        leftIndex >= pages.length ||
-        rightIndex >= pages.length) {
-      return (null, null);
-    }
-
-    final leftPage = pages[leftIndex];
-    final rightPage = pages[rightIndex];
-
-    return computeSharedCropBounds(
-      leftContentBounds: leftPage.contentBounds,
-      rightContentBounds: rightPage.contentBounds,
-      leftImgW: leftPage.imgWidth.toDouble(),
-      leftImgH: leftPage.imgHeight.toDouble(),
-      rightImgW: rightPage.imgWidth.toDouble(),
-      rightImgH: rightPage.imgHeight.toDouble(),
-    );
-  }
-
   /// Renders a single page's image and word overlay, scaled to fit its
   /// allocation (either full width for solo pages, or half-width in a spread)
-  /// in a view [viewWidth] wide.
+  /// in a view [view] large.
   Widget _buildPageContent(
     BuildContext context,
     PageSpread spread,
     int pageIndex,
-    double viewWidth, {
+    Size view, {
     Rect? cropBoundsOverride,
     double? scaleOverride,
   }) {
@@ -268,7 +267,8 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
       widget.mokuroBook,
       spread,
       page,
-      viewWidth,
+      view,
+      autoCrop: widget.autoCrop,
     );
 
     return LayoutBuilder(
@@ -381,10 +381,11 @@ class MangaSpreadViewState extends State<MangaSpreadView> {
   }
 
   Widget _buildPageImage(MokuroPage page, ImageProvider image, BoxFit fit) =>
-      Image(
+      MangaPagePicture(
+        book: widget.mokuroBook,
+        page: page,
         image: image,
         fit: fit,
-        filterQuality: FilterQuality.medium,
         // As AndroidSafImage: a page the user's folder does not give shows
         // nothing.
         errorBuilder: widget.mokuroBook.safImagePathFor(page) == null
