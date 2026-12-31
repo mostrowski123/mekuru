@@ -26,14 +26,14 @@ Mekuru takes the title, author and cover from the book. Books written in tategak
 3. Tap **Import PDF**.
 4. Choose one or more `.pdf` files.
 
-Mekuru turns each page into an image and keeps those images, not the PDF file. You read the book page by page, like manga.
+Mekuru keeps its own copy of the book, so you can move or delete the file afterwards. You read the book page by page, like manga.
 
-PDFs you imported before Mekuru 1.86.5 can look blurry on a tablet. To make one sharp, delete it from the library and import the file again.
+PDFs you imported before Mekuru 1.86.5 can look blurry on a tablet or when you zoom in. To make one sharp, delete it from the library and import the file again.
 
-- **PDFs made from text**, like most ebooks, work right away. You can tap their words.
-- **Scanned PDFs** are pictures of pages. Mekuru tells you **This PDF looks like a scan**. You can still read the book, but you can't tap its words yet. OCR (reading the text in an image) can make them tappable. OCR is a Pro feature. Tap **Run OCR** to start, or **OK** to read without it. See [On-device OCR](../manga/on-device-ocr.md).
+- **PDFs made from text**, like most ebooks, work right away. You can tap their words, and pages stay sharp however far you zoom in.
+- **Scanned PDFs** are pictures of pages. Mekuru saves them at up to 300 dpi, so they look as sharp as the scan itself. Mekuru tells you **This PDF looks like a scan**. You can still read the book, but you can't tap its words yet. OCR (reading the text in an image) can make them tappable. OCR is a Pro feature. Tap **Run OCR** to start, or **OK** to read without it. See [On-device OCR](../manga/on-device-ocr.md).
 
-If the PDF has a table of contents, the reader shows a **Table of Contents** button (list icon) at the top. Tap a chapter to go to its page. PDFs you imported before Mekuru 1.82 don't have the button, because Mekuru doesn't keep the PDF. Import the file again to get it.
+If the PDF has a table of contents, the reader shows a **Table of Contents** button (list icon) at the top. Tap a chapter to go to its page. PDFs you imported before Mekuru 1.82 don't have the button. Import the file again to get it.
 
 ## Open a file from another app
 
