@@ -28,6 +28,8 @@ Mekuru takes the title, author and cover from the book. Books written in tategak
 
 Mekuru turns each page into an image and keeps those images, not the PDF file. You read the book page by page, like manga.
 
+PDFs you imported before Mekuru 1.86.5 can look blurry on a tablet. To make one sharp, delete it from the library and import the file again.
+
 - **PDFs made from text**, like most ebooks, work right away. You can tap their words.
 - **Scanned PDFs** are pictures of pages. Mekuru tells you **This PDF looks like a scan**. You can still read the book, but you can't tap its words yet. OCR (reading the text in an image) can make them tappable. OCR is a Pro feature. Tap **Run OCR** to start, or **OK** to read without it. See [On-device OCR](../manga/on-device-ocr.md).
 
