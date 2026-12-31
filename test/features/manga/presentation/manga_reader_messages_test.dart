@@ -32,6 +32,11 @@ void main() {
         locale: _japanese,
         home: const Scaffold(
           body: MangaPageView(
+            mokuroBook: MokuroBook(
+              title: 'Manga',
+              imageDirPath: 'Z:/does-not-exist',
+              pages: [],
+            ),
             pageIndex: 0,
             page: MokuroPage(
               pageIndex: 0,
@@ -40,7 +45,6 @@ void main() {
               imgHeight: 150,
               blocks: [],
             ),
-            imageDirPath: 'Z:/does-not-exist',
           ),
         ),
       ),

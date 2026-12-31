@@ -54,15 +54,17 @@ final _book = Book(
   dateAdded: DateTime(2026, 11, 22),
 );
 
-/// Opens five portrait pages from the user's folder in Spread view, read
+/// Opens five portrait pages from the user's folder, in Spread view read
 /// right to left: [0], [2,1], [4,3].
 Future<void> _openReader(
   WidgetTester tester,
-  MangaBackground background,
-) async {
+  MangaBackground background, {
+  MangaViewMode viewMode = MangaViewMode.twoPageSpread,
+  bool fromPdf = false,
+}) async {
   SharedPreferences.setMockInitialValues({
     'reader.manga_page_turn_animation': false,
-    'reader.manga_view_mode': MangaViewMode.twoPageSpread.storageValue,
+    'reader.manga_view_mode': viewMode.storageValue,
     'reader.manga_background': background.storageValue,
   });
   final db = createTestDatabase();
@@ -79,6 +81,7 @@ Future<void> _openReader(
           imageDirPath: '/unused',
           safTreeUri: 'content://tree/test',
           safImageDirRelativePath: 'imgs',
+          fromPdf: fromPdf,
           pages: [
             for (var i = 0; i < 5; i++)
               MokuroPage(
@@ -155,6 +158,23 @@ void main() {
       );
 
       // Closing the reader lets the progress sync's debounce run out.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
+  for (final (fromPdf, ahead) in [(false, 3), (true, 2)]) {
+    testWidgets('Single view, ${fromPdf ? 'a PDF' : 'a manga'}: the next '
+        '$ahead pages are read ahead', (tester) async {
+      await _openReader(
+        tester,
+        MangaBackground.black,
+        viewMode: MangaViewMode.singlePage,
+        fromPdf: fromPdf,
+      );
+      // Pages of a PDF are larger: the image cache holds fewer on an iPad.
+      expect(reads(), {for (var i = 0; i < 5; i++) i: i <= ahead ? 1 : 0});
+
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     });

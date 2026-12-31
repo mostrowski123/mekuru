@@ -167,11 +167,9 @@ class MangaScrollViewState extends State<MangaScrollView> {
         return AspectRatio(
           aspectRatio: _aspectRatio(page),
           child: MangaPageView(
+            mokuroBook: widget.mokuroBook,
             pageIndex: index,
             page: page,
-            imageDirPath: widget.mokuroBook.imageDirPath,
-            safTreeUri: widget.mokuroBook.safTreeUri,
-            safImageDirRelativePath: widget.mokuroBook.safImageDirRelativePath,
             debugOverlay: widget.debugOverlay,
             autoCrop: widget.autoCrop,
             enableWordOverlays: widget.enableWordOverlays,

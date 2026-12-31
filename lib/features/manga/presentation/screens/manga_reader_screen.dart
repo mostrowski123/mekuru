@@ -23,6 +23,7 @@ import 'package:mekuru/features/manga/data/services/page_char_counter.dart';
 import 'package:mekuru/features/manga/data/services/page_spread_calculator.dart';
 import 'package:mekuru/features/manga/presentation/screens/pro_upgrade_screen.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_backdrop.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_page_view.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_reader_settings_sheet.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_scroll_view.dart';
@@ -362,9 +363,12 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     // Forward pages first (the common reading direction), then one backward
     // so instant (no-animation) back-taps also have pixels ready. Kept small:
     // decoded pages are large relative to the image cache budget. Low RAM
-    // mode's smaller budget holds only the next page.
+    // mode's smaller budget holds only the next page. On an iPad it holds
+    // three pages of a PDF, and a fourth would be decoded again every build.
     final offsets = ref.read(lowRamModeProvider)
         ? const [1]
+        : mokuroBook.fromPdf
+        ? const [1, 2]
         : const [1, 2, 3, -1];
     final cacheWidth = _pageCacheWidth;
 
@@ -380,8 +384,8 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
     }
   }
 
-  /// The width single-page view decodes its pages at: an image asked for at
-  /// this width is the one already on screen or precached.
+  /// The width single-page view asks [mangaPageImage] for: an image asked for
+  /// at this width is the one already on screen or precached.
   int get _pageCacheWidth =>
       (MediaQuery.sizeOf(context).width *
               MediaQuery.devicePixelRatioOf(context))
@@ -1618,11 +1622,9 @@ class _MangaReaderScreenState extends ConsumerState<MangaReaderScreen>
           itemBuilder: (context, index) {
             final page = mokuroBook.pages[index];
             return MangaPageView(
+              mokuroBook: mokuroBook,
               pageIndex: index,
               page: page,
-              imageDirPath: mokuroBook.imageDirPath,
-              safTreeUri: mokuroBook.safTreeUri,
-              safImageDirRelativePath: mokuroBook.safImageDirRelativePath,
               debugOverlay: debugOverlay,
               autoCrop: autoCrop,
               highlightedRects: _highlight?.rects ?? const [],

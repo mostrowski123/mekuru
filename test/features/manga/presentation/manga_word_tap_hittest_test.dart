@@ -83,9 +83,13 @@ void main() {
                 child: PageView.builder(
                   itemCount: 1,
                   itemBuilder: (_, _) => MangaPageView(
+                    mokuroBook: const MokuroBook(
+                      title: 'Manga',
+                      imageDirPath: 'Z:/does-not-exist',
+                      pages: [],
+                    ),
                     pageIndex: pageIndex,
                     page: buildPage(),
-                    imageDirPath: 'Z:/does-not-exist',
                     onWordTapped: (p, w, _, _) {
                       pages.add(p);
                       words.add(w.surface);

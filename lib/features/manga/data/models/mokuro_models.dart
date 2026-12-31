@@ -82,7 +82,8 @@ class MokuroBook {
   final List<MokuroPage> pages;
 
   /// Imported from a PDF. Unlike [ocrSource], which OCR and Delete OCR
-  /// rewrite, this stays: it gives the book its own page direction.
+  /// rewrite, this stays: it gives the book its own page direction, and its
+  /// page images are JPEGs of exactly the pages' size.
   final bool fromPdf;
 
   /// The table of contents, empty for a book without one.

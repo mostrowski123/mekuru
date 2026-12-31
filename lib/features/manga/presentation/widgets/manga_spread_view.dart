@@ -1,33 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mekuru/core/platform/image_convert.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/data/services/page_spread_calculator.dart';
 import 'package:mekuru/features/manga/presentation/utils/crop_display_geometry.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_highlight_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_zoom_viewer.dart';
-import 'package:mekuru/shared/widgets/android_saf_image.dart';
-
-/// A manga page's image decoded [cacheWidth] physical pixels wide, read from
-/// the user's folder (SAF) or from a file.
-ImageProvider mangaPageImage(MokuroBook book, MokuroPage page, int cacheWidth) {
-  final safImagePath = book.safImagePathFor(page);
-  return safImagePath != null
-      ? ResizeImage(
-          AndroidSafImageProvider(
-            treeUri: book.safTreeUri,
-            relativePath: safImagePath,
-          ),
-          width: cacheWidth,
-        )
-      : fileImage(
-          File('${book.imageDirPath}/${page.imageFileName}'),
-          cacheWidth: cacheWidth,
-        );
-}
 
 /// The image [MangaSpreadView] shows [page] of [spread] with when the view is
 /// [viewWidth] wide: a page of a pair fills half of it, a page that stands

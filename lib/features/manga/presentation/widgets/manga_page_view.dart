@@ -1,16 +1,13 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mekuru/core/platform/image_convert.dart';
 import 'package:mekuru/features/manga/data/models/mokuro_models.dart';
 import 'package:mekuru/features/manga/presentation/utils/crop_display_geometry.dart';
+import 'package:mekuru/features/manga/presentation/widgets/manga_page_image.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_highlight_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_word_overlay.dart';
 import 'package:mekuru/features/manga/presentation/widgets/manga_zoom_viewer.dart';
 import 'package:mekuru/l10n/l10n.dart';
-import 'package:mekuru/shared/widgets/android_saf_image.dart';
-import 'package:path/path.dart' as p;
 
 /// Renders a single manga page image with pinch-to-zoom and word tap targets.
 ///
@@ -22,11 +19,9 @@ import 'package:path/path.dart' as p;
 /// Reports zoom state changes via [onZoomChanged] so the reader can turn
 /// off tap navigation while the user is zoomed in.
 class MangaPageView extends StatefulWidget {
+  final MokuroBook mokuroBook;
   final int pageIndex;
   final MokuroPage page;
-  final String imageDirPath;
-  final String? safTreeUri;
-  final String? safImageDirRelativePath;
   final bool debugOverlay;
   final bool autoCrop;
   final bool enableWordOverlays;
@@ -45,11 +40,9 @@ class MangaPageView extends StatefulWidget {
 
   const MangaPageView({
     super.key,
+    required this.mokuroBook,
     required this.pageIndex,
     required this.page,
-    required this.imageDirPath,
-    this.safTreeUri,
-    this.safImageDirRelativePath,
     this.debugOverlay = false,
     this.autoCrop = false,
     this.enableWordOverlays = true,
@@ -68,15 +61,6 @@ class MangaPageView extends StatefulWidget {
 class _MangaPageViewState extends State<MangaPageView> {
   @override
   Widget build(BuildContext context) {
-    final imagePath = '${widget.imageDirPath}/${widget.page.imageFileName}';
-    final safImageRelPath =
-        widget.safTreeUri != null && widget.safImageDirRelativePath != null
-        ? p.posix.join(
-            widget.safImageDirRelativePath!,
-            widget.page.imageFileName,
-          )
-        : null;
-
     return MangaZoomViewer(
       pageIndex: widget.pageIndex,
       pageController: widget.pageController,
@@ -131,7 +115,7 @@ class _MangaPageViewState extends State<MangaPageView> {
             clipTranslateY = 0;
           }
 
-          final decodeCacheWidth =
+          final shownWidth =
               (containerW * MediaQuery.devicePixelRatioOf(context)).toInt();
 
           return Stack(
@@ -154,11 +138,7 @@ class _MangaPageViewState extends State<MangaPageView> {
                         child: SizedBox(
                           width: imgW * scale,
                           height: imgH * scale,
-                          child: _buildImage(
-                            imagePath,
-                            safImageRelPath: safImageRelPath,
-                            cacheWidth: decodeCacheWidth,
-                          ),
+                          child: _buildImage(shownWidth),
                         ),
                       ),
                     ),
@@ -166,12 +146,7 @@ class _MangaPageViewState extends State<MangaPageView> {
                 )
               else
                 Positioned.fill(
-                  child: _buildImage(
-                    imagePath,
-                    safImageRelPath: safImageRelPath,
-                    fit: BoxFit.contain,
-                    cacheWidth: decodeCacheWidth,
-                  ),
+                  child: _buildImage(shownWidth, fit: BoxFit.contain),
                 ),
 
               // Word tap targets (hidden during active OCR)
@@ -203,30 +178,12 @@ class _MangaPageViewState extends State<MangaPageView> {
     );
   }
 
-  Widget _buildImage(
-    String imagePath, {
-    String? safImageRelPath,
-    BoxFit fit = BoxFit.fill,
-    int? cacheWidth,
-  }) {
-    if (widget.safTreeUri != null && safImageRelPath != null) {
-      return AndroidSafImage(
-        treeUri: widget.safTreeUri,
-        relativePath: safImageRelPath,
-        fit: fit,
-        cacheWidth: cacheWidth,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, error, _) => _buildImageError(context),
-      );
-    }
-
-    return Image(
-      image: fileImage(File(imagePath), cacheWidth: cacheWidth),
-      fit: fit,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (_, error, _) => _buildImageError(context),
-    );
-  }
+  Widget _buildImage(int width, {BoxFit fit = BoxFit.fill}) => Image(
+    image: mangaPageImage(widget.mokuroBook, widget.page, width),
+    fit: fit,
+    filterQuality: FilterQuality.medium,
+    errorBuilder: (_, _, _) => _buildImageError(context),
+  );
 
   Widget _buildImageError(BuildContext context) {
     return Center(
